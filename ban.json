@@ -1,12 +1,15 @@
 {
- "ban": "18.13",
+ "ban": "18.14",
  "moi": [
-  "Nút Bắt đầu farm, Dừng farm và tổng kết nằm trong plugin Profit map (Cài đặt chung, mục Profit map) và trên bảng trong game. Cửa sổ Overlay PoE không còn phần farm. Phím Ctrl+Alt+F vẫn dùng được.",
-  "Chỗ nào đặt số cũng là ô gõ bằng bàn phím: mức \"Chỉ tính món từ\", cost, mức báo hideout, điểm rune, cỡ chữ, khoảng cách và các số khác. Gõ 1,2 hay 1.2 đều được. Ngừng gõ là tool nhận. Số ngoài mức cho",
-  "Trên web, gõ dấu phẩy trong ô số không còn bị mất.",
-  "Pickup Helper làm lại: giữ phím (F5) thì tool tự đưa chuột tới từng món dưới đất rồi bấm nhặt, thả phím là dừng. Chỉ nhặt món mà loot filter của bạn đang hiện và có trong Bộ lọc của plugin. Không nhặt"
+  "Thêm phần Giới thiệu, ghi tên tác giả Onehandbadluck. Trên web là nút Giới thiệu ở cột trái, trong Overlay PoE là Cài đặt chung, mục Giới thiệu."
  ],
  "nhat_ky": [
+  [
+   "18.14",
+   [
+    "Thêm phần Giới thiệu, ghi tên tác giả Onehandbadluck. Trên web là nút Giới thiệu ở cột trái, trong Overlay PoE là Cài đặt chung, mục Giới thiệu."
+   ]
+  ],
   [
    "18.13",
    [
@@ -154,12 +157,6 @@
     "Thư mục gọn lại: chỉ còn hai icon để bấm, mọi file khác nằm trong thư mục tool.",
     "Overlay mở riêng bằng icon Overlay PoE, không cần mở trang web. Số liệu vẫn chung với web."
    ]
-  ],
-  [
-   "17.4",
-   [
-    "Tool và trang web đổi tên từ Flip PoE thành Tổng hợp PoE. File mở tool và dữ liệu cũ giữ nguyên."
-   ]
   ]
  ],
  "tep": {
@@ -175,12 +172,12 @@
   "tui_so.py": "cfc6fe37b803c3ef7650dabc030f41c37bb7a1391e4262b37643db426b2550b4",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "3b6407fc204c66194dfd7c92e97a65511e39f0fe19e435f5346d027103841fb2",
+  "flip_poe2.py": "a31f3b3dae5526bbb3f3e2033ccef7c5257d249724c60a4eec912eb67ab1b90b",
   "overlay.py": "1be3492a0903c58946c4956509bcfacdcaef99a515083973ed0d7169a3a3b654",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
   "capnhat.py": "8a2e58f7c09cd7479c285593336cdac1bd23103790af88fac42f51dd35799483",
-  "giaodien.html": "5f2d0324132155ce06192c10e87a3fc9ae8f46fef9d685863a728bd811d0b54c",
+  "giaodien.html": "d78908c165228af38260208561a4bc6623face81dc54c24b8160f70ced111b55",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "6719deb3584837598102f264c853ff5e225d60eebb5120a7efff9f57a6ddd134",
   "craft.json": "ffcc6d7e73b860dab84cc282e7bec5940ac1554428de075b7b64247d332eaea5",
@@ -193,7 +190,7 @@
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "07fccfa44ce5acb51ad81cb4e804dbd36eaaa7c95520d538ac02baa97ac88a7a",
+  "tui_may.py": "6e6ec12a0534225cd5de0b1c140c67ef6ca132d8c85d6bb41af8e0b6b567726f",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -229,7 +226,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "bae1a5bda8b1e7379ac2af0bdfdf670e93d12b5cfecf7610e4170fd917173ac4",
+  "DOC TRUOC.txt": "e4fb15cb1dc3b58e6ee6e648f738db40816a66e093e7df743fd82cc6ddf8f0a4",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

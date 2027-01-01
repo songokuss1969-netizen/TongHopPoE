@@ -11,6 +11,7 @@ from tui_so import GoSo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEN = "Path of Exile 2"
+TAC_GIA = "Onehandbadluck"
 _in = threading.Lock()
 
 
@@ -1878,7 +1879,7 @@ TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
 CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ rơi của map mới nhất", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
 NHOM = {"guong":("Grand Mirror",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
-        "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt")))}
+        "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt"), ("gioi", "Giới thiệu")))}
 PLUGIN = (("guong","Grand Mirror","Đang phát triển – Đừng dùng"), ("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
           ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Giữ phím để tự nhặt đồ dưới đất"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
@@ -2394,6 +2395,17 @@ class Bang:
             N(h, t, cho, d.get("cho", "trai") == v).pack(side="left", padx=(0, px(4)))
         L(than, "Kéo khung để dời. Góc khung có ổ khóa và dấu X.", MO, 12, wraplength=px(300)).pack(anchor="w", pady=(px(2), px(6)))
         self.ve_co(L, N, hang, px, d, CO)
+
+    def ve_gioi(self, than, L, N, hang, px, d):
+        import capnhat
+        L(than, "Tổng hợp PoE", VANG, 18, True).pack(anchor="w", pady=(px(4), 0))
+        L(than, "Bản " + str(capnhat.so_ban(HERE) or "?"), MO, 12).pack(anchor="w")
+        h = hang()
+        L(h, "Tác giả: ", CHU, 14).pack(side="left")
+        L(h, TAC_GIA, VANG, 14, True).pack(side="left")
+        for t in ("Công cụ miễn phí cho người chơi Path of Exile: tìm kèo lời, tra cứu, theo dõi farm và overlay trong game.",
+                  "Tool do người chơi làm, không thuộc và không được Grinding Gear Games bảo trợ. Có dùng Path of Building, giấy phép ghi trong DOC TRUOC.txt."):
+            L(than, t, MO, 12, wraplength=px(405)).pack(anchor="w", pady=(px(5), 0))
 
     def ve_phim(self, than, L, N, hang, px, d):
         phim = d.get("phim") or {}
