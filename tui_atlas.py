@@ -1,7 +1,7 @@
 """Atlas của Flip. Tk chỉ nhận kết quả đã đọc, không chạm vào tiến trình game."""
 import ctypes,json,threading,time,tempfile
 from pathlib import Path
-from tui_atlas_luat import CHINH,HO_DIV,MUC_HIEN,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
+from tui_atlas_luat import CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
 
 NEN="#010203"
 LOP=("canh","duong","cham","nhan","chu","noi","noi_chu")
@@ -10,7 +10,7 @@ LOP=("canh","duong","cham","nhan","chu","noi","noi_chu")
 def cai_dat(b,than,L,N,hang,px,d):
     cfg=cau_hinh(d.get("atlas_cfg"))
     if not b.chon:
-        dat=lambda **k:b.dat(atlas_cfg={**cfg,**k})
+        dat=lambda **k:b.dat(atlas_cfg={**cau_hinh(b.d.get("atlas_cfg")),**k})
         h=hang()
         N(h,"Bật Atlas và mở Tìm map" if tat_atlas(d) else "Mở Tìm map & chỉ đường",lambda:mo_ngoai(b),True).pack(side="left",padx=(0,8))
         L(h,"Trong game thì cứ mở Atlas, thanh tìm tự hiện").pack(side="left")
@@ -26,9 +26,7 @@ def cai_dat(b,than,L,N,hang,px,d):
         if cfg["ho_bao"]:
             h=hang()
             L(h,"Báo hideout từ").pack(side="left",padx=(0,8))
-            for v in HO_DIV:
-                N(h,str(v),lambda v=v:dat(ho_div=v),cfg["ho_div"]==v,width=3).pack(side="left",padx=(0,4))
-            L(h,"div").pack(side="left")
+            b.o_so(h,"ho_div",cfg["ho_div"],lambda v:dat(ho_div=v),*SO["ho_div"][1:],"div trở lên")
             L(than,"Muốn báo thêm món khác: bấm nút Mở ở trên, vào trang Hideout.","#adbac4",12,wraplength=px(390)).pack(anchor="w")
     b.ve_phim(than,L,N,hang,px,d)
 
@@ -469,6 +467,11 @@ class Atlas:
         self.cfg_moi=None                                 # vừa đổi trong bảng, đang chờ server nhận
         self.data=doc_du_lieu()
         self.icon=Icon(lop.tk,lop.r,self.data)
+        from tui_may import CO_GUONG
+        self.guong=None
+        if CO_GUONG:
+            from tui_guong import GrandMirror
+            self.guong=GrandMirror(self)
         lop.r.after(200,self.nhip)
 
     @property
@@ -492,6 +495,10 @@ class Atlas:
             self.m.dat["atlas_cfg"]=c[0]
             self.cfg_moi=c[0],time.time()
             self.gui(su="atlas_cfg",atlas_cfg=c[0])
+
+    def guong_bat(self):
+        d=self.m.dat
+        return bool(self.guong) and d.get("hien",True) and (d.get("plugin") or {}).get("guong",False)
 
     def bat(self):
         d=self.m.dat
@@ -581,7 +588,7 @@ class Atlas:
         luc=0
         try:
             self.tran=Tran(self.loi,self.data)
-            while self.bat():
+            while self.bat() or self.guong_bat():
                 try:
                     h=self.game()
                     kh=m.khung(h) if h else None
@@ -607,20 +614,20 @@ class Atlas:
                     t=time.perf_counter()
                     a=bo.doc_bang(kh[2:])
                     loi=bo.loi
-                    if a:
+                    if a and self.bat():
                         chuan_bi(a,self.cfg,self.data,self.chuot(kh),list(self.chon.values()))
                         self.ghi_nk(a)
                     self.anh=(kh,a) if a else None
                     self.lydo=("Game UI → Atlas   %d map • %d cạnh\nĐọc lại %d • %.1f ms   Vẽ %.1f ms"%
                         (len(a["nodes"]),len(a["canh"]),a["doc_lai"],1000*(time.perf_counter()-t),self.ve_ms)) if a else loi
-                    if time.time()-luc>.5:
+                    if self.bat() and time.time()-luc>.5:
                         luc=time.time()
                         self.doc_tran(bo,dt,kh,a)
                         bo.wh=kh[2:]
                     if not a:
                         time.sleep(.2)
                         continue
-                    while self.bat() and not self.lai and time.perf_counter()-t<.33:
+                    while (self.bat() or self.guong_bat()) and not self.lai and time.perf_counter()-t<.33:
                         time.sleep(.025)
                         if not self.game():
                             break
@@ -681,7 +688,7 @@ class Atlas:
         try:
             bat=self.bat()
             cfg=self.cfg
-            if bat and not self.chay:
+            if (bat or self.guong_bat()) and not self.chay:
                 self.chay=True
                 threading.Thread(target=self.doc,daemon=True).start()
             g=self.m.m.truoc() if bat else None

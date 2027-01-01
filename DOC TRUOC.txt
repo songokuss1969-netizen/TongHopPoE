@@ -1,7 +1,7 @@
 TỔNG HỢP POE
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự bấm chuột để nhặt đồ.
+Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -240,6 +240,12 @@ BẢN 18.12
 - Mỗi map có nút Xem loot: món nào được tính, món nào dưới mức, filter ẩn hay nghi trùng.
 - Cost có lại: giá map, từng loại tablet với số lượng và giá riêng. Nút + Tiền ở mỗi map vẫn giữ.
 - Cài đặt Atlas của bản 18.11 được chuyển sang mức Vừa, map muốn tới vẫn giữ. Bảng faction tắt sẵn.
+
+BẢN 18.13
+- Nút Bắt đầu farm, Dừng farm và tổng kết nằm trong plugin Profit map (Cài đặt chung, mục Profit map) và trên bảng trong game. Cửa sổ Overlay PoE không còn phần farm. Phím Ctrl+Alt+F vẫn dùng được.
+- Chỗ nào đặt số cũng là ô gõ bằng bàn phím: mức "Chỉ tính món từ", cost, mức báo hideout, điểm rune, cỡ chữ, khoảng cách và các số khác. Gõ 1,2 hay 1.2 đều được. Ngừng gõ là tool nhận. Số ngoài mức cho phép hiện màu đỏ rồi tự về mức gần nhất.
+- Trên web, gõ dấu phẩy trong ô số không còn bị mất.
+- Pickup Helper làm lại: giữ phím (F5) thì tool tự đưa chuột tới từng món dưới đất rồi bấm nhặt, thả phím là dừng. Chỉ nhặt món mà loot filter của bạn đang hiện và có trong Bộ lọc của plugin. Không nhặt thì trong game có dòng chữ cho biết lý do. Tool tự di và bấm chuột nên rủi ro khóa tài khoản cao hơn trước.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor

@@ -579,7 +579,7 @@ def bang_diem(b,than,L,N,hang,px,d):
     if not trang:
         return False
     def dat(k,v):
-        b.dat(rune_cfg={**cfg,k:v})
+        b.dat(rune_cfg={**cau_hinh(b.d.get("rune_cfg")),k:v})
     if trang==1:
         page = getattr(b,"rune_page",0)
         h = hang()
@@ -587,7 +587,7 @@ def bang_diem(b,than,L,N,hang,px,d):
             N(h,str(j+1),lambda j=j:setattr(b,"rune_page",j),page==j).pack(side="left",padx=2)
         N(h,"Mặc định",lambda:b.dat(rune_cfg={**cfg,**DIEM_RUNE})).pack(side="right")
         ds = [(k,k) for k in list(DIEM_RUNE)[8*page:8*page+8]]
-        L(than,"0 điểm để bỏ qua. Bấm số để chọn nhanh 0 / 25 / 50 / 75 / 100.","#9eb1bf",12).pack(anchor="w")
+        L(than,"Gõ điểm từ 0 tới 100. 0 điểm là bỏ qua.","#9eb1bf",12).pack(anchor="w")
     else:
         h = hang()
         for i,t in enumerate(("Monolith","Rune","Rune + Monolith","Party")):
@@ -602,12 +602,8 @@ def bang_diem(b,than,L,N,hang,px,d):
         L(than,"Party • Lấy rune mạnh sớm, rồi tới Remnant nhiều đợt quái. Bỏ qua giá và rương." if cfg["mode"]==3 else "Rune mạnh đi trước để lan sang các đợt sau. Mỗi ô là một đợt quái. Không tính quái ở cọc đầu lâu.","#9eb1bf",12,wraplength=px(370)).pack(anchor="w")
     for k,t in ds:
         h = hang()
-        v = cfg[k]
-        buoc = 1 if k in ("cuoi","o","gia") else 5
         L(h,t,width=18,anchor="w").pack(side="left")
-        N(h,"−",lambda k=k,v=v,s=buoc:dat(k,max(0,v-s)),width=2).pack(side="left")
-        N(h,str(v),lambda k=k,v=v:dat(k,((v//25+1)%5)*25 if k!="cuoi" else 7),v>0,width=5).pack(side="left",padx=3)
-        N(h,"+",lambda k=k,v=v,s=buoc:dat(k,min(16 if k=="cuoi" else 100,v+s)),width=2).pack(side="left")
+        b.o_so(h,"rune_"+k,cfg[k],lambda v,k=k:dat(k,v),0,16 if k=="cuoi" else 100,rong=5)
         N(h,"Bỏ qua" if trang==1 else "Đặt lại",lambda k=k:dat(k,0 if trang==1 else CAU[k])).pack(side="left",padx=6)
     return True
 

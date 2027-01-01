@@ -1136,5 +1136,7 @@ chSo();setInterval(lookNew,60000);lookNew();
 let mnG=[];try{mnG=JSON.parse(localStorage.flip_menu||'[]')}catch{}const mnV=()=>{for(const h of document.querySelectorAll('body>aside nav .more')){const k=h.textContent.trim(),g=mnG.includes(k);h.dataset.nh=k;h.tabIndex=0;h.setAttribute('role','button');h.setAttribute('aria-expanded',!g);for(let e=h.nextElementSibling;e&&!e.classList.contains('more');e=e.nextElementSibling)e.hidden=g&&e.getAttribute('aria-selected')!=='true'}};
 for(const ev of['click','keydown'])document.querySelector('body>aside nav').addEventListener(ev,e=>{const h=e.target.closest('.more');if(h&&(ev==='click'||e.key==='Enter'||e.key===' ')){e.preventDefault();const k=h.dataset.nh;mnG=mnG.includes(k)?mnG.filter(x=>x!==k):[...mnG,k];try{localStorage.flip_menu=JSON.stringify(mnG)}catch{}}setTimeout(mnV)});mnV();
 $('#gsw').onclick=e=>{const g=e.target.dataset.g;if(g&&g!==f.game.value){f.game.value=g;f.game.onchange()}};
+// ô số: gõ dấu phẩy hay dấu chấm đều là phần lẻ
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key!==','||e.ctrlKey||e.metaKey||e.altKey||t.type!=='number')return;e.preventDefault();document.execCommand('insertText',false,'.')});
 loadNews();draw();scan();
 </script></body></html>

@@ -137,12 +137,6 @@ class Noi:
                 pass
 
 
-def tien(ex, div):
-    if div and ex >= div * .5:
-        return ("%.1f div" % (ex / div)).replace(".", ",")
-    return ("%.1f ex" % ex if ex < 10 else "%d ex" % round(ex)).replace(".", ",") if ex >= .05 else "0"
-
-
 def tom(d, noi_loi=""):
     """Từ trạng thái ra chữ cho cửa sổ: (dòng lớn, màu, dòng giải thích, danh sách kiểm)."""
     if not d:
@@ -153,29 +147,13 @@ def tom(d, noi_loi=""):
     ds = [(bool(t.get("game")), "Thấy game đang mở" if t.get("game") else "Chưa thấy Path of Exile 2 đang mở"),
           (bool(t.get("log")), "Đọc được log đổi map" if t.get("log") else "Không tìm thấy file log của game" if t.get("game") else "Chờ game để đọc log"),
           (bool(d["moc"]) and not t.get("den"), "Màn hình chụp ra đen: đổi game sang Windowed Fullscreen" if t.get("den") else "Đã đọc được túi đồ" if d["moc"] else "Chưa thấy túi đồ: cần cho mục Tài sản, vào hideout mở túi khoảng 20 giây")]
-    if d.get("farm_tu"):
-        ds.append((not (d.get("dang") or {}).get("chua"), "Đang farm, đếm đồ rơi trong map"))
     if d["lop"] is False:
         ds.append((False, "Python trên máy thiếu tkinter nên không có khung nổi"))
     if not t.get("game"):
         return "Sẵn sàng, chờ game", XANH, "Mở game là khung nổi tự hiện.", ds
-    if d["dang"] and d["dang"].get("party"):
-        m = d["dang"]
-        phu = "Đang chờ dữ liệu đồ rơi" if m.get("chua") else "Loot map này: " + tien(m.get("thu",0), m.get("div",0))
-        return "Đang ở " + m["ten"], VANG, phu, ds
     if d["dang"]:
-        return "Đang ở " + d["dang"]["ten"], VANG, "Muốn tính profit thì bấm Bắt đầu farm." if not d.get("farm_tu") else "Map này không nằm trong lần farm, map kế mới tính.", ds
-    return "Đang chạy cùng game", XANH, "Vào map là tool bắt đầu đếm đồ rơi." if d.get("farm_tu") else "Muốn tính profit thì bấm Bắt đầu farm.", ds
-
-
-def phien(d):
-    ds = [m for m in (d or {}).get("map", []) if m["id"] >= d["phien"]]
-    if not ds:
-        return "Đang farm, chưa có map nào." if (d or {}).get("farm_tu") else "Chưa farm lần nào."
-    div = next((m["div"] for m in reversed(ds) if m.get("div")), 0)
-    thu = sum(m.get("thu") or 0 for m in ds)
-    lai = thu - sum(m.get("von") or 0 for m in ds)
-    return "%s: %d map, loot %s, lãi %s%s" % ("Đang farm" if d.get("farm_tu") else "Lần farm gần nhất", len(ds), tien(thu, div), "\u2212" if lai < 0 else "", tien(abs(lai), div))
+        return "Đang ở " + d["dang"]["ten"], VANG, "Chỉnh từng plugin trong Cài đặt chung.", ds
+    return "Đang chạy cùng game", XANH, "Chỉnh từng plugin trong Cài đặt chung.", ds
 
 
 class ChiSo:
@@ -934,18 +912,20 @@ class CaiDat:
 
     def tao(self):
         import tkinter as tk
-        from tui_may import Bang, NEN_BANG
+        from tui_may import Bang, CO_GUONG, NEN_BANG
         p = self.cua = tk.Frame(self.chu.r, bg=NEN)
         self.chu.r.bind("<Escape>", lambda e: self.dong())
         trai = tk.Frame(p, bg=NEN2, padx=10, pady=14)
         trai.pack(side="left", fill="y")
         tk.Button(trai, text="‹  Quay lại", command=self.dong, bg=NEN2, fg=VANG, bd=0,
                   font=("Segoe UI", 11, "bold"), cursor="hand2").pack(anchor="w", padx=6, pady=(0,16))
-        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper")):
+        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("guong", "Grand Mirror\nĐang phát triển\nĐừng dùng"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper")):
+            if ma == "guong" and not CO_GUONG:
+                continue
             if ma == "lv":
                 tk.Label(trai, text="PLUGIN", fg=MO, bg=NEN2, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=10, pady=(22,6))
             nut = tk.Button(trai, text=ten, command=lambda ma=ma: self.chon(ma), anchor="w",
-                            font=("Segoe UI", 10, "bold"), width=15, padx=12, pady=9, bd=0,
+                            font=("Segoe UI", 10, "bold"), width=15, padx=12, pady=6, bd=0,
                             activebackground=VIEN, activeforeground=CHU, cursor="hand2")
             nut.pack(fill="x", pady=2)
             self.nut[ma] = nut
@@ -961,6 +941,7 @@ class CaiDat:
         self.chon("cd")
 
     def doi(self, ma=None):
+        self.bang.so.chot_het()
         ma = ma or self.trang
         if ma == "af":
             f = self.chu.flask
@@ -982,11 +963,12 @@ class CaiDat:
         self.cong_tac.lift()
 
     def chon(self, ma):
+        self.bang.so.chot_het()
         self.trang = ma
         self.hien_cong_tac()
         for k, nut in self.nut.items():
             nut.configure(bg=XANH if k == ma else NEN2, fg=NEN if k == ma else CHU)
-        self.tieu_de.configure(text=self.nut[ma].cget("text"))
+        self.tieu_de.configure(text="Grand Mirror" if ma=="guong" else self.nut[ma].cget("text"))
         self.ngung_nghe()
         if ma == "af":
             self.khung.pack_forget()
@@ -998,7 +980,7 @@ class CaiDat:
             self.chu.flask.cua.pack_forget()
         self.khung.pack(fill="both", expand=True)
         b = self.bang
-        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "wisp":"wisp", "nhat":"nhat"}[ma]
+        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "guong":"guong", "wisp":"wisp", "nhat":"nhat"}[ma]
         b.chon = b.xoa = b.cs = b.truoc = None
         b.trang = 0
         b.o = b.loi = b.go = ""
@@ -1039,6 +1021,7 @@ class CaiDat:
         self.cap_nhat(self.noi.tt)
 
     def dong(self):
+        self.bang.so.chot_het()
         self.ngung_nghe()
         self.cua.pack_forget()
         self.chu.r.minsize(1,1)
@@ -1099,12 +1082,8 @@ class CuaSo:
         self.phu.pack(fill="x", pady=(px(2), px(12)))
         self.kiem = tk.Frame(f, bg=NEN2, padx=px(14), pady=px(10), highlightthickness=1, highlightbackground=VIEN)
         self.kiem.pack(fill="x")
-        self.tong = L(f, "", CHU)
-        self.tong.pack(fill="x", pady=(px(14), px(14)))
-        self.nf = tk.Button(f, text="▶  Bắt đầu farm", command=self.farm, bd=0, relief="flat", cursor="hand2", font=("Segoe UI", -px(14), "bold"), padx=px(14), pady=px(8), disabledforeground="#67727b")
-        self.nf.pack(anchor="w", pady=(0, px(12)))
         h = tk.Frame(f, bg=NEN)
-        h.pack(fill="x")
+        h.pack(fill="x", pady=(px(14), 0))
 
         def N(t, lam, chinh=False):
             b = tk.Button(h, text=t, command=lam, bd=0, relief="flat", cursor="hand2", font=("Segoe UI", -px(14), "bold" if chinh else "normal"), padx=px(14), pady=px(8),
@@ -1183,12 +1162,6 @@ class CuaSo:
             self.nb.configure(state="disabled")
             self.noi.bat(not d["chay"])
 
-    def farm(self):
-        """Bắt đầu hoặc dừng farm, rồi mở trang Profit map để xem tổng kết."""
-        self.noi.lam(lam="farm_chay", bat=not (self.noi.tt or {}).get("farm_tu"))
-        self.cai_dat.mo()
-        self.cai_dat.chon("pm")
-
     def dong(self):
         self.r.withdraw()
         self.flask.ngat()
@@ -1199,7 +1172,7 @@ class CuaSo:
     def ve(self):
         d = self.noi.tt
         lon, mau, phu, ds = tom(d, self.noi.loi)
-        ky = json.dumps([lon, phu, ds, phien(d) if d else "", bool(d and d["chay"]), bool(d and d.get("farm_tu")), self.noi.cong, bool(self.noi.viec)], default=str)
+        ky = json.dumps([lon, phu, ds, bool(d and d["chay"]), self.noi.cong, bool(self.noi.viec)], default=str)
         if ky != self.ky:
             self.ky = ky
             self.lon.configure(text=lon, fg=mau)
@@ -1208,12 +1181,9 @@ class CuaSo:
                 w.destroy()
             for ok, t in ds or [(None, "Đang chờ thông tin từ phần tính toán.")]:
                 self.L(self.kiem, ("" if ok is None else "✓  " if ok else "•  ") + t, XANH if ok else MO, 14, bg=NEN2, rong=self.px(366)).pack(fill="x", pady=self.px(2))
-            self.tong.configure(text=phien(d) if d else "")
             chay = bool(d and d["chay"])
             self.nb.configure(text="Tắt overlay" if chay or not d else "Bật lại", state="normal" if d and not self.noi.viec else "disabled")
 
-            farm = bool(d and d.get("farm_tu"))
-            self.nf.configure(text="■  Dừng farm" if farm else "▶  Bắt đầu farm", bg=NEN2 if farm else XANH, fg=CHU if farm else "#0d1a17", state="normal" if chay and not self.noi.viec else "disabled")
             self.nw.configure(state="normal" if self.noi.cong else "disabled")
         self.flask.cap_nhat(d)
         self.cai_dat.cap_nhat(d)

@@ -232,17 +232,15 @@ class Wisp:
 
 def cai_dat(b, than, L, N, hang, px, d):
     cfg = cau_hinh(d.get("wisp_cfg"))
-    dat = lambda **k: b.dat(wisp_cfg={**cfg, **k})
+    dat = lambda **k: b.dat(wisp_cfg={**cau_hinh(b.d.get("wisp_cfg")), **k})
     L(than, "Vẽ vòng tầm quanh wisp của Ritual. Đứng trong vòng thì vòng đổi màu.", "#adbac4", 12, wraplength=px(405)).pack(anchor="w", pady=(0, px(6)))
     h = hang()
     N(h, "Bật" if cfg["an"] else "Tắt", lambda: dat(an=not cfg["an"]), cfg["an"], width=4).pack(side="left", padx=(0, px(8)))
     L(h, "Ẩn khi game ở nền hoặc đang mở menu Escape").pack(side="left")
-    for k, (ten, _, a, z, buoc, don) in SO.items():
-        h, v = hang(), cfg[k]
+    for k, (ten, _, a, z, _, don) in SO.items():
+        h = hang()
         L(h, ten, width=12, anchor="w").pack(side="left")
-        N(h, "\u2212", lambda k=k, v=max(a, v - buoc): dat(**{k: v}), width=2).pack(side="left")
-        L(h, ("%g" % v).replace(".", ",") + don, "#e9c46a", 13, True, width=9).pack(side="left")
-        N(h, "+", lambda k=k, v=min(z, v + buoc): dat(**{k: v}), width=2).pack(side="left")
+        b.o_so(h, k, cfg[k], lambda v, k=k: dat(**{k: v}), a, z, ("%s, từ %g tới %g" % (don, a, z) if don else "từ %g tới %g" % (a, z)).strip().replace(".", ","), nguyen=False)
     for k, (ten, _) in MAU.items():
         def chon(k=k):
             from tkinter import colorchooser

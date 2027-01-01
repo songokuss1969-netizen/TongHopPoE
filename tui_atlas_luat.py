@@ -54,7 +54,6 @@ MUC_HIEN = (
     ("Đầy đủ","Hiện cả map đã xong và điểm đánh giá từng map.",{"xong":False,"khoa":False,"mo":False,"diem":True,"nd":True,"icon":True,"bien":True,"vung":True}),
 )
 CHINH = (("thanh","Thanh tìm map khi mở Atlas"),("ho_bao","Báo hideout có đồ giá trị"),("ritual","Đoán thưởng Ritual"),("tran","Gợi ý xếp trận Conquerors"),("phe","Bảng faction"))
-HO_DIV = (5,10,20,50,100)
 
 
 def muc_hien(cfg):
