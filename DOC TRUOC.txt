@@ -23,7 +23,8 @@ VIDEO MỚI
 Tool đang mở mà kênh trong kenh.json ra video PoE thì góc dưới bên phải trang hiện một ô nhỏ. Không thích thì tắt trong Cài đặt.
 
 TỰ CẬP NHẬT
-Tool tự tải bản mới từ GitHub của người đưa tool cho bạn (nếu gói có ghi địa chỉ) rồi tự mở lại. Không thích thì tắt trong Cài đặt.
+Mỗi lần mở lên, tool tự tải bản mới từ GitHub của người đưa tool cho bạn (nếu gói có ghi địa chỉ), ghi đè lên bản cũ rồi tự mở lại. Không thích thì tắt trong Cài đặt.
+Lúc nào cũng có thể bấm Cập nhật ở thanh bên trái để kiểm tra, đọc thay đổi và cài.
 
 Trang web chỉ đọc giá công khai. Phần overlay thì xem cảnh báo ở đầu file.
 Số lời là ước lượng, vẫn có thể lỗ.
@@ -209,6 +210,12 @@ BẢN 18.8
 - Profit map chỉ đếm đồ mà loot filter của bạn hiện dưới đất. Tool tự nhận filter đang dùng trong game, cũng chọn tay được. Món bị ẩn vẫn xem được ở từng map nhưng không tính tiền.
 - Giá của Profit map lấy thẳng từ poe.ninja và chọn được league. Cách tính cũ dựa vào một giờ giao dịch nên món ít người đổi bị sai rất xa.
 - Tạm cất phần Cost và Cách farm của Profit map. Dữ liệu đã nhập vẫn còn.
+
+BẢN 18.9
+- Nút Cập nhật ở thanh bên trái: bấm để kiểm tra bản mới, đọc thay đổi rồi cài ngay. Tool ghi đè thẳng lên bản cũ và tự mở lại, không phải tải zip hay giải nén.
+- Cập nhật xong thì tool báo và cho xem có gì mới. Cửa sổ Overlay PoE cũng báo khi có bản mới.
+- Tool tự cập nhật mỗi lần mở lên. Tắt được trong Cài đặt hoặc mục Cập nhật. Lúc đang mở, hoặc khi đã tắt, tool chỉ báo có bản mới chứ không tự cài.
+- Nếu có file không ghi đè được, tool trả lại bản cũ nguyên vẹn. Bộ tính build (pob.zip) giờ cũng tự cập nhật.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor

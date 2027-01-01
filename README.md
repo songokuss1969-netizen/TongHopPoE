@@ -19,7 +19,7 @@ Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là t
 
 ## Bản mới
 
-Tool tự tải bản mới rồi tự mở lại. Sổ sách và cài đặt của bạn được giữ nguyên. Tắt tự cập nhật ở mục Cài đặt.
+Mỗi lần mở lên, tool tự tải bản mới nếu có, ghi đè lên bản cũ rồi tự mở lại, không phải tải zip hay giải nén. Sổ sách và cài đặt của bạn được giữ nguyên. Nút Cập nhật ở thanh bên trái để kiểm tra bản mới, đọc thay đổi và tắt tự cập nhật.
 
 ## Nên biết
 

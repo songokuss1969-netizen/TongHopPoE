@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.8"
+VERSION = "18.9"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -3762,46 +3762,89 @@ def game_arg(q):
     return "poe1" if q.get("game") == "poe1" else "poe2"
 
 
-UPDATE = {"ban": None, "moi": [], "loi": None, "luc": 0}
+UPDATE = {"ban": None, "moi": [], "nhat_ky": [], "loi": None, "luc": 0, "dang": False}
+UP_KHOA = threading.Lock()
+VUA = os.path.join(CACHE, "vua_cap.json")      # vừa đổi từ bản nào sang bản nào, để báo cho người dùng tới khi họ xem
+
+
+def vua_doi():
+    """Gọi lúc mở tool, trước keep_good: bản tốt cất lần trước cũ hơn bản này nghĩa là vừa cập nhật."""
+    cu = capnhat.so_ban(capnhat.GOOD)
+    if cu and capnhat.number(cu) < capnhat.number(VERSION):
+        truoc = bantin.read_json(VUA, None)
+        try:
+            bantin.write_json(VUA, {"tu": truoc["tu"] if isinstance(truoc, dict) and truoc.get("tu") else cu, "den": VERSION})
+        except OSError:
+            pass
+
+
+def vua_cap():
+    d = bantin.read_json(VUA, None)
+    return d if isinstance(d, dict) and d.get("den") == VERSION else None
+
+
+def api_nhatky(q):
+    return {"ban": VERSION, "ds": capnhat.nhat_ky()}
 RESTART = threading.Event()
 
 
 def api_info(q):
     c = capnhat.config()
     return {"ban": VERSION, "ma": capnhat.build_id(), "python": sys.version.split()[0], "may": sys.platform, "khach": KHACH, "nen": NEN, "pid": os.getpid(),
-            "cap_nhat": {"co_nguon": bool(c["repo"]), "tu_dong": c["tu_dong"], **UPDATE}}
+            "cap_nhat": {"co_nguon": bool(c["repo"]), "tu_dong": c["tu_dong"], "vua": vua_cap(), **UPDATE}}
 
 
-def check_update(force=False):
-    """Hỏi GitHub có bản mới không. Bật tự động (hoặc bấm nút) thì cài luôn."""
+def check_update(force=False, chi_hoi=False):
+    """Hỏi GitHub có bản mới không. Bật tự động (hoặc bấm nút) thì cài luôn. chi_hoi: chỉ xem, không cài."""
+    if not UP_KHOA.acquire(blocking=False):
+        return                            # lượt khác đang tải
+    try:
+        if not UPDATE["dang"]:            # đã cài xong và sắp mở lại thì thôi
+            _check_update(force, chi_hoi)
+    finally:
+        UP_KHOA.release()
+
+
+def _check_update(force, chi_hoi):
     UPDATE.update(loi=None, luc=time.time())
     try:
         new = capnhat.look(VERSION)
-        UPDATE.update(ban=new and new["ban"], moi=new["moi"] if new else [])
-        if new and (force or capnhat.config()["tu_dong"]):
+        UPDATE.update(ban=new and new["ban"], moi=new["moi"] if new else [], nhat_ky=new["nhat_ky"] if new else [])
+        if new and not chi_hoi and (force or capnhat.config()["tu_dong"]):
+            UPDATE["dang"] = True
             capnhat.install(new)          # watch_files thấy file đổi sẽ tự mở lại
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        UPDATE["dang"] = False
         UPDATE["loi"] = bantin.why(e) if isinstance(e, OSError) else "bản tải về không hợp lệ nên đã bỏ"
 
 
 def post_update(q):
     if "tu_dong" in q:
         capnhat.set_auto(q["tu_dong"])
+    elif q.get("xem"):
+        try:
+            os.remove(VUA)
+        except OSError:
+            pass
     else:
-        check_update(force=bool(q.get("cai")))
+        check_update(force=bool(q.get("cai")), chi_hoi=not q.get("cai"))
     return api_info(q)
 
 
 def watch_files(srv):
     """Code trong thư mục đổi và đã chép xong thì tắt êm với mã 77 để tiến trình canh mở lại."""
     seen = last = capnhat.stamp(capnhat.CODE)
-    time.sleep(15)
-    capnhat.keep_good()
+    vua_doi()
+    mo_dau, da_tot = True, capnhat.so_ban(capnhat.GOOD) == VERSION
+    if not da_tot:                         # bản này mới chạy lần đầu: chạy êm 15 giây mới cất làm đường lùi, rồi mới cập nhật
+        time.sleep(15)
+        capnhat.keep_good()
     ask = 0
     while True:
         if capnhat.config()["repo"] and time.time() - ask > 6 * 3600:
             ask = time.time()
-            check_update()
+            check_update(chi_hoi=not mo_dau)      # chỉ tự cài lúc vừa mở tool; đang mở thì chỉ báo, khỏi mở lại giữa lúc chơi
+            mo_dau = False
             if UPDATE["loi"]:
                 ask -= 5.5 * 3600      # rớt mạng, hoặc GitHub chưa đưa đủ file mới: nửa tiếng sau thử lại
         time.sleep(2)
@@ -4414,7 +4457,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, share_zip(), "application/zip", [("Content-Disposition", 'attachment; filename="TongHopPoE-cho-ban-be.zip"')])
                 except (SourceError, OSError) as e:
                     return self.send(500, str(e).encode("utf-8"), "text/plain; charset=utf-8")
-            fn = {"/api/scan": api_scan, "/api/compare": api_compare, "/api/craft": api_craft, "/api/farm": api_farm, "/api/gia": api_gia, "/api/mua": api_mua, "/api/pob": api_pob, "/api/wikiu": api_wikiu, "/api/wikivi": api_wikivi, "/api/ythot": api_ythot, "/api/saoluu": api_saoluu, "/api/uqngay": api_uqngay, "/api/so": api_so, "/api/taisan": api_taisan, "/api/tsnghe": api_tsnghe, "/api/theomap": api_theomap, "/api/act": api_act, "/api/flip": api_flip, "/api/loc": api_loc, "/api/meta": api_meta, "/api/news": api_news, "/api/icons": api_icons,
+            fn = {"/api/nhatky": api_nhatky, "/api/scan": api_scan, "/api/compare": api_compare, "/api/craft": api_craft, "/api/farm": api_farm, "/api/gia": api_gia, "/api/mua": api_mua, "/api/pob": api_pob, "/api/wikiu": api_wikiu, "/api/wikivi": api_wikivi, "/api/ythot": api_ythot, "/api/saoluu": api_saoluu, "/api/uqngay": api_uqngay, "/api/so": api_so, "/api/taisan": api_taisan, "/api/tsnghe": api_tsnghe, "/api/theomap": api_theomap, "/api/act": api_act, "/api/flip": api_flip, "/api/loc": api_loc, "/api/meta": api_meta, "/api/news": api_news, "/api/icons": api_icons,
                   "/api/unique": api_unique, "/api/twink": api_twink, "/api/build": api_build, "/api/giong": api_giong, "/api/moi": api_fresh, "/api/live": api_live, "/api/patch": api_patch,
                   "/api/info": api_info}.get(u.path)
             if not fn:

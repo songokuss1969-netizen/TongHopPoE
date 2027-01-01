@@ -1,17 +1,158 @@
 {
- "ban": "18.8",
+ "ban": "18.9",
  "moi": [
-  "Profit map chỉ đếm đồ mà loot filter của bạn hiện dưới đất. Tool tự nhận filter đang dùng trong game, cũng chọn tay được. Món bị ẩn vẫn xem được ở từng map nhưng không tính tiền.",
-  "Giá của Profit map lấy thẳng từ poe.ninja và chọn được league. Cách tính cũ dựa vào một giờ giao dịch nên món ít người đổi bị sai rất xa.",
-  "Tạm cất phần Cost và Cách farm của Profit map. Dữ liệu đã nhập vẫn còn."
+  "Nút Cập nhật ở thanh bên trái: bấm để kiểm tra bản mới, đọc thay đổi rồi cài ngay. Tool ghi đè thẳng lên bản cũ và tự mở lại, không phải tải zip hay giải nén.",
+  "Cập nhật xong thì tool báo và cho xem có gì mới. Cửa sổ Overlay PoE cũng báo khi có bản mới.",
+  "Tool tự cập nhật mỗi lần mở lên. Tắt được trong Cài đặt hoặc mục Cập nhật. Lúc đang mở, hoặc khi đã tắt, tool chỉ báo có bản mới chứ không tự cài.",
+  "Nếu có file không ghi đè được, tool trả lại bản cũ nguyên vẹn. Bộ tính build (pob.zip) giờ cũng tự cập nhật."
+ ],
+ "nhat_ky": [
+  [
+   "18.9",
+   [
+    "Nút Cập nhật ở thanh bên trái: bấm để kiểm tra bản mới, đọc thay đổi rồi cài ngay. Tool ghi đè thẳng lên bản cũ và tự mở lại, không phải tải zip hay giải nén.",
+    "Cập nhật xong thì tool báo và cho xem có gì mới. Cửa sổ Overlay PoE cũng báo khi có bản mới.",
+    "Tool tự cập nhật mỗi lần mở lên. Tắt được trong Cài đặt hoặc mục Cập nhật. Lúc đang mở, hoặc khi đã tắt, tool chỉ báo có bản mới chứ không tự cài.",
+    "Nếu có file không ghi đè được, tool trả lại bản cũ nguyên vẹn. Bộ tính build (pob.zip) giờ cũng tự cập nhật."
+   ]
+  ],
+  [
+   "18.8",
+   [
+    "Profit map chỉ đếm đồ mà loot filter của bạn hiện dưới đất. Tool tự nhận filter đang dùng trong game, cũng chọn tay được. Món bị ẩn vẫn xem được ở từng map nhưng không tính tiền.",
+    "Giá của Profit map lấy thẳng từ poe.ninja và chọn được league. Cách tính cũ dựa vào một giờ giao dịch nên món ít người đổi bị sai rất xa.",
+    "Tạm cất phần Cost và Cách farm của Profit map. Dữ liệu đã nhập vẫn còn."
+   ]
+  ],
+  [
+   "18.7",
+   [
+    "Thêm cảnh báo: Radar, Runecraft Helper, Auto Flask và chế độ Party đọc bộ nhớ game, Auto Flask còn tự bấm phím. Dùng có thể bị khóa tài khoản. Các phần này tắt sẵn.",
+    "Sửa các câu giới thiệu cũ ghi sai là tool không đụng vào game."
+   ]
+  ],
+  [
+   "18.6",
+   [
+    "Mức \"Chỉ tính đồ từ x div\" nhập bằng số, nằm trong Cài đặt của Profit map."
+   ]
+  ],
+  [
+   "18.5",
+   [
+    "Profit tính theo chaos, div, mirror thay cho ex, cả chỗ hiện và chỗ nhập giá."
+   ]
+  ],
+  [
+   "18.4",
+   [
+    "Cộng tiền vào từng map cho món tool không tự đếm được. Trong game: bảng chỉnh, Profit map, Các map, bấm + Tiền rồi Ctrl+C lên món, tool tự tra giá, cả unique. Trên web: nút Cộng tiền ở mỗi map.",
+    "Lọc đồ rác: không tính currency có giá một cái dưới x div. Đồ vẫn nằm trong sổ nên đổi mức lúc nào cũng tính lại được."
+   ]
+  ],
+  [
+   "18.3",
+   [
+    "Profit map tính cả cost: giá map, số tablet, giá tablet, mỗi tablet chạy được mấy map. Cost nhân theo số map đã chạy, trừ ra lãi thật và lãi mỗi giờ. Nhập được trong game (Profit map, mục Cost) và trên web (Sổ profit, mục Theo map), hai bên chung một sổ."
+   ]
+  ],
+  [
+   "18.2",
+   [
+    "Plugin mới Profit map (Ctrl+Alt+P): bảng ghim trong game có tiền phiên này, mỗi giờ, mỗi map, các map gần đây và đồ vừa nhặt. Chung sổ với Sổ profit, mục Theo map trên web.",
+    "Mỗi plugin có cài đặt riêng. Cài đặt chung để bật tắt plugin, giao diện và phím của overlay."
+   ]
+  ],
+  [
+   "18.1",
+   [
+    "Mỗi khung trong game giờ là một cửa sổ riêng: nắm khung nào thì kéo khung đó, chỗ đặt được nhớ riêng. Góc khung có ổ khóa (khóa rồi thì đứng yên, chuột bấm xuyên qua) và dấu X để tắt.",
+    "Khung nhắc và các trang hiện cùng lúc, không còn thay nhau.",
+    "Tạm gỡ plugin DPS kỹ năng."
+   ]
+  ],
+  [
+   "18.0",
+   [
+    "Overlay chia ba mục: Leveling (boss, đường đi, việc trong khu, thưởng, farm exp), DPS kỹ năng, và Cài đặt. Bảng trong game và web giống nhau. Web có nút Overlay ở cột trái.",
+    "Plugin mới DPS kỹ năng (Ctrl+Alt+D): chép mã build từ poe.ninja hoặc link pobb.in, bấm Nạp build vừa chép, overlay hiện DPS từng kỹ năng. Số do bộ tính Path of Building ra, không phải đo trong trận."
+   ]
+  ],
+  [
+   "17.9",
+   [
+    "Overlay báo khi bạn lệch cấp với khu nên bị trừ exp, ghi còn nhận bao nhiêu phần trăm và chỗ farm tốt nhất. Tắt được trong bảng chỉnh.",
+    "Trang mới \"Farm exp ở đâu\" (Ctrl+Alt+E), mở được cả ở hideout lúc chọn Waystone.",
+    "Công thức exp lấy theo mã nguồn Path of Building bản PoE 2, exp quái lấy từ dữ liệu game (RePoE)."
+   ]
+  ],
+  [
+   "17.8",
+   [
+    "Bỏ nút Tính phiên mới trong bảng chỉnh của overlay. Nghỉ quá 3 tiếng thì tool tự tính phiên mới, trên web vẫn có nút Phiên mới."
+   ]
+  ],
+  [
+   "17.7",
+   [
+    "Bảng chỉnh trong game có mục Thưởng: bấm Đã lấy để tool thôi nhắc món đó, bấm nhầm thì sang Đã lấy, bấm Hiện lại.",
+    "Bỏ nút và phím \"Đã lấy thưởng đang nhắc\", mục Thưởng thay cho nó."
+   ]
+  ],
+  [
+   "17.6",
+   [
+    "Overlay hiện được nhiều trang cùng lúc: mẹo boss, thứ tự đi, việc trong khu, thưởng còn thiếu. Bấm trang nào thì bật tắt riêng trang đó.",
+    "Sang khu mới các trang đang mở vẫn giữ và tự đổi theo khu."
+   ]
+  ],
+  [
+   "17.5",
+   [
+    "Thư mục gọn lại: chỉ còn hai icon để bấm, mọi file khác nằm trong thư mục tool.",
+    "Overlay mở riêng bằng icon Overlay PoE, không cần mở trang web. Số liệu vẫn chung với web."
+   ]
+  ],
+  [
+   "17.4",
+   [
+    "Tool và trang web đổi tên từ Flip PoE thành Tổng hợp PoE. File mở tool và dữ liệu cũ giữ nguyên."
+   ]
+  ],
+  [
+   "17.3",
+   [
+    "Gửi tool cho bạn bè bằng file: bấm nút Gửi cho bạn bè, tải gói rồi gửi. Có bản mới thì gửi lại.",
+    "Bản cho bạn bè có giao diện riêng, không có phần AI và không có chỗ nhập key.",
+    "Tự cập nhật chắc hơn: nhận được cả file mới thêm, bản nào hỏng thì không tự tải lại bản đó."
+   ]
+  ],
+  [
+   "17.2",
+   [
+    "Chỉnh overlay ngay trong game: bấm nút bánh răng cạnh khung nổi hoặc phím Ctrl+Alt+M. Đổi cỡ, độ đậm, chỗ đặt, bật tắt từng phần, đổi phím tắt, mở các trang mẹo, tất cả bằng chuột. Game cần để chế độ Windowed Fullscreen thì khung nổi mới hiện được."
+   ]
+  ],
+  [
+   "17.1",
+   [
+    "Bỏ overlay cho bảng Runeshape Combinations. Mục Expedition trên web giữ nguyên. File tui_rune.py không còn dùng, xóa được."
+   ]
+  ],
+  [
+   "17.0",
+   [
+    "Mục Expedition riêng (expedition.js, trong nhóm Farm): giá của 324 công thức rune, tác dụng 33 rune, ý nghĩa 20 tin đồn đảo, cách lấy Boon. Nét rune và tên đảo theo tin đồn lấy từ saxe78/poe2pricer (MIT). Công thức và tên thuộc Grinding Gear Games."
+   ]
+  ]
  ],
  "tep": {
-  "flip_poe2.py": "31c5453d34dd4292f2524e838f6d5da801b0d99c4bb6f25f35c3fe0d0cd361dd",
-  "overlay.py": "ee2259ce1a333006f7689c69e826762c1eab59aff39172a8afebcfd7a050f01f",
+  "flip_poe2.py": "f3a7d40423a8a79f8e09a16dcdca98b8d8fbffd1d7085d990e63d39b46582f8c",
+  "overlay.py": "b092455240c171ba64100addb737d8de2f57db7a54092cd7f2a5954c03f0a93f",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
-  "capnhat.py": "c02ebfca0ca2198663de1a475c5e87fcf22d32730dcb32c85c3d83fc8d3314fb",
-  "giaodien.html": "060f25b683a8e138d99e0208a209943d04df3f400df84c12daa2e585ee8f7889",
+  "capnhat.py": "10bb1e0230d5e6e3217a7efb95ec79a9d2c6ef1e581b811ce3dfa5ecb4173e0d",
+  "giaodien.html": "1bb827d6c6efc900256b3e3003c4caee19efc3162cbffa27a80a597ffce5bd48",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "6719deb3584837598102f264c853ff5e225d60eebb5120a7efff9f57a6ddd134",
   "craft.json": "ffcc6d7e73b860dab84cc282e7bec5940ac1554428de075b7b64247d332eaea5",
@@ -59,7 +200,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "ddaabb5980af27d8f1b30cff87f005968f2eff74d9296b00d7bd43f82aa156ba",
+  "DOC TRUOC.txt": "53761d6e90f3d7a88babe650687eb80b120e46a9cef6af2fd83aba5ed799ca9e",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",
@@ -68,6 +209,7 @@
   "hinh/gg-latin.woff2": "9fd02bf40223268f34e6ddd716e494ed11d46b9939313bd5ea240a09e7a13453",
   "hinh/gg-vietnamese.woff2": "82715778e365de9d07f2a65802b011064884777bf4d42a339d95540401be7739",
   "hinh/giay-phep-phong-chu.txt": "ae6385e72f1d7e0c4cc13013c832cdb8fecde57c55ae161877a6862a0ffe1de8",
-  "hinh/nen.webp": "c32c10aa7947916c8b12075f627906d939653e67165a5d88c628219d36c84686"
+  "hinh/nen.webp": "c32c10aa7947916c8b12075f627906d939653e67165a5d88c628219d36c84686",
+  "pob.zip": "180c352d4a2601bd2e02eef7a27b30d6ebfbfbf81f6d3e20fa6d03e17a9b5a62"
  }
 }

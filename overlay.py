@@ -36,6 +36,7 @@ class Noi:
         self.bao_bang = None
         self.p, self.cong, self.ma, self.muon, self.dong = None, 0, None, True, False
         self.tt, self.loi, self.viec, self.co = None, "", [], threading.Event()
+        self.info, self.cap, self.cap_loi = {}, "", ""      # cap: "" | "hoi" | "cai", việc cập nhật đang chờ làm
 
     def tim(self):
         ban = capnhat.so_ban(HERE)
@@ -77,7 +78,8 @@ class Noi:
         c, ma = 0, None
         try:
             if self.cong and co_nghe(self.cong):
-                ma = goi(self.cong, "/api/info", cho=4).get("pid")
+                self.info = goi(self.cong, "/api/info", cho=4)
+                ma = self.info.get("pid")
                 c = self.cong if ma else 0
         except (OSError, ValueError):
             pass
@@ -103,6 +105,15 @@ class Noi:
                 self.bao_bang = json.load(e).get("error", "Không lưu được cài đặt.")
         self.tt = goi(c, "/api/theomap?bang=1", cho=20)
         self.loi = ""
+        if self.cap:
+            viec, self.cap_loi = self.cap, ""
+            try:
+                self.info = goi(c, "/api/update", {viec: True}, 300)
+                self.cap_loi = (self.info.get("cap_nhat") or {}).get("loi") or ""
+            except (OSError, ValueError):
+                self.cap_loi = "không nối được"
+            finally:
+                self.cap = ""
 
     def chay(self):
         while not self.dong:
@@ -645,14 +656,54 @@ class CuaSo:
         self.cai_dat = CaiDat(self)
         N("Cài đặt chung", self.cai_dat.mo)
         L(f, "Thu nhỏ cửa sổ này rồi chơi. Đóng lại là tắt overlay.", MO, 13).pack(fill="x", pady=(px(14), 0))
+        g = tk.Frame(f, bg=NEN)
+        g.pack(fill="x", pady=(px(8), 0))
+        self.cap_chu = L(g, "", MO, 13, rong=px(290))
+        self.cap_chu.pack(side="left")
+        self.cap_nut = tk.Label(g, text="", bg=NEN, fg=VANG, cursor="hand2", font=("Segoe UI", -px(13), "underline"))
+        self.cap_nut.pack(side="right")
+        self.cap_nut.bind("<Button-1>", lambda e: self.cap_lam and self.cap_lam())
+        self.cap_lam, self.ban = None, capnhat.so_ban(HERE)
         r.protocol("WM_DELETE_WINDOW", self.dong)
         self.ve()
         r.update_idletasks()
         r.geometry("+%d+%d" % ((r.winfo_screenwidth() - r.winfo_reqwidth()) // 2, (r.winfo_screenheight() - r.winfo_reqheight()) // 3))
 
-    def web(self):
+    def web(self, sau=""):
         if self.noi.cong:
-            webbrowser.open("http://127.0.0.1:%d/" % self.noi.cong)
+            webbrowser.open("http://127.0.0.1:%d/%s" % (self.noi.cong, sau))
+
+    def xin(self, viec):
+        self.noi.cap = viec
+        self.noi.co.set()
+
+    def mo_lai(self):
+        """File overlay trên đĩa đã là bản mới: mở cửa sổ mới rồi đóng cửa sổ này."""
+        try:
+            subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(HERE, "overlay.py"), "--mo-lai"], cwd=HERE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError:
+            return
+        self.dong()
+
+    def ve_cap(self):
+        n = self.noi
+        u, nay = n.info.get("cap_nhat") or {}, n.info.get("ban")
+        if n.cap or u.get("dang"):
+            chu, mau, nut, lam = ("Đang hỏi bản mới…" if n.cap == "hoi" else "Đang cài bản mới, overlay sẽ tắt một lát…"), MO, "", None
+        elif nay and nay != self.ban:
+            chu, mau, nut, lam = "Đã có bản %s. Mở lại cửa sổ này để dùng." % nay, VANG, "Mở lại", self.mo_lai
+        elif n.cap_loi:
+            chu, mau, nut, lam = "Chưa cập nhật được: %s." % n.cap_loi, DO, "Thử lại", lambda: self.xin("hoi")
+        elif u.get("ban"):
+            chu, mau, nut, lam = "Có bản mới %s." % u["ban"], VANG, "Cập nhật", lambda: self.xin("cai")
+        elif u.get("vua"):
+            chu, mau, nut, lam = "Vừa cập nhật lên bản %s." % nay, XANH, "Có gì mới", lambda: self.web("#capnhat")
+        else:
+            chu, mau, nut, lam = "Bản %s%s" % (self.ban, ", mới nhất" if u.get("luc") and u.get("co_nguon") else ""), MO, "Kiểm tra bản mới" if u.get("co_nguon") else "", lambda: self.xin("hoi")
+        self.cap_lam = lam
+        if self.cap_chu.cget("text") != chu or self.cap_nut.cget("text") != nut:
+            self.cap_chu.configure(text=chu, fg=mau)
+            self.cap_nut.configure(text=nut)
 
     def doi(self):
         d = self.noi.tt
@@ -684,6 +735,7 @@ class CuaSo:
 
             self.nw.configure(state="normal" if self.noi.cong else "disabled")
         self.cai_dat.cap_nhat(d)
+        self.ve_cap()
         self.r.after(300, self.ve)
 
 
@@ -692,9 +744,13 @@ def mot_ban():
     k, u = ctypes.WinDLL("kernel32", use_last_error=True), ctypes.WinDLL("user32")
     k.CreateMutexW.restype = u.FindWindowW.restype = ctypes.c_void_p
     u.ShowWindow.argtypes, u.SetForegroundWindow.argtypes = [ctypes.c_void_p, ctypes.c_int], [ctypes.c_void_p]
-    mot_ban.giu = k.CreateMutexW(None, False, "TongHopPoE_Overlay_%d" % CONG)
-    if ctypes.get_last_error() != 183:
-        return True
+    k.CloseHandle.argtypes = [ctypes.c_void_p]
+    for _ in range(40 if "--mo-lai" in sys.argv else 1):      # mở lại sau khi cập nhật: đợi cửa sổ cũ đóng hẳn
+        mot_ban.giu = k.CreateMutexW(None, False, "TongHopPoE_Overlay_%d" % CONG)
+        if ctypes.get_last_error() != 183:
+            return True
+        k.CloseHandle(mot_ban.giu)
+        time.sleep(.25 if "--mo-lai" in sys.argv else 0)
     h = u.FindWindowW("TkTopLevel", TEN)
     if h:
         u.ShowWindow(h, 9)
