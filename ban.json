@@ -1,9 +1,25 @@
 {
- "ban": "18.10",
+ "ban": "18.11",
  "moi": [
-  "Cửa sổ Overlay PoE luôn có nút Kiểm tra cập nhật ở dưới cùng. Có bản mới thì nút đó đổi thành Cập nhật, bấm là cài luôn."
+  "Atlas mới trong Overlay PoE: mở Atlas trong game là hiện thanh tìm map theo tên, gợi ý khi gõ, bấm kết quả để chỉ đường tới map đó. Tắt sẵn, bật trong mục Atlas.",
+  "Cửa sổ \"Tìm map & chỉ đường\": chọn map mục tiêu, đoán thưởng Ritual, hideout, xếp trận Conquerors, nhóm màu, bảng faction. Mở bằng nút \"Mở luôn\" hoặc Ctrl+Alt+A.",
+  "Ritual Wisp Alert: vẽ vòng tầm quanh wisp. Tắt sẵn.",
+  "Pickup Helper: giữ phím và rê lên món có trong bộ lọc thì tool bấm chuột nhặt hộ. Tắt sẵn.",
+  "Auto Flask: lưu cài đặt, xét charge và tác dụng của bình, thêm luật tự đặt, có chế độ chạy thử không bấm phím.",
+  "Các phần trên đọc bộ nhớ game nên có thể làm tài khoản bị khóa. Auto Flask và Pickup Helper rủi ro hơn vì tự bấm. Đây là bản đầu, nhãn có thể lệch hoặc thiếu."
  ],
  "nhat_ky": [
+  [
+   "18.11",
+   [
+    "Atlas mới trong Overlay PoE: mở Atlas trong game là hiện thanh tìm map theo tên, gợi ý khi gõ, bấm kết quả để chỉ đường tới map đó. Tắt sẵn, bật trong mục Atlas.",
+    "Cửa sổ \"Tìm map & chỉ đường\": chọn map mục tiêu, đoán thưởng Ritual, hideout, xếp trận Conquerors, nhóm màu, bảng faction. Mở bằng nút \"Mở luôn\" hoặc Ctrl+Alt+A.",
+    "Ritual Wisp Alert: vẽ vòng tầm quanh wisp. Tắt sẵn.",
+    "Pickup Helper: giữ phím và rê lên món có trong bộ lọc thì tool bấm chuột nhặt hộ. Tắt sẵn.",
+    "Auto Flask: lưu cài đặt, xét charge và tác dụng của bình, thêm luật tự đặt, có chế độ chạy thử không bấm phím.",
+    "Các phần trên đọc bộ nhớ game nên có thể làm tài khoản bị khóa. Auto Flask và Pickup Helper rủi ro hơn vì tự bấm. Đây là bản đầu, nhãn có thể lệch hoặc thiếu."
+   ]
+  ],
   [
    "18.10",
    [
@@ -135,20 +151,25 @@
    [
     "Chỉnh overlay ngay trong game: bấm nút bánh răng cạnh khung nổi hoặc phím Ctrl+Alt+M. Đổi cỡ, độ đậm, chỗ đặt, bật tắt từng phần, đổi phím tắt, mở các trang mẹo, tất cả bằng chuột. Game cần để chế độ Windowed Fullscreen thì khung nổi mới hiện được."
    ]
-  ],
-  [
-   "17.1",
-   [
-    "Bỏ overlay cho bảng Runeshape Combinations. Mục Expedition trên web giữ nguyên. File tui_rune.py không còn dùng, xóa được."
-   ]
   ]
  ],
  "tep": {
-  "flip_poe2.py": "00224a960c159e88114d96486d3e839666a052b018e6594dd3f30b37b90a7d20",
-  "overlay.py": "70189df11ec3c902e7869a49c74efd807b4bab6cbc6c0cf25201b94d005d494a",
+  "tui_atlas.py": "097fe8abe0f273f7008b2752d81cbe7467f4614088274bfaa3718f6b057e2b0d",
+  "tui_atlas_doc.py": "7ca6bea2f4e3aea157e90ccb18d3ec61d1dbe0c9f036cdb292ecaaeda10955ca",
+  "tui_atlas_tinh.py": "ea274346eedda55024bd21a45b636fec3f23506ab796fd5f4c49110778f5aad0",
+  "tui_atlas_luat.py": "1cae32b5cb10974da585e0616c4ab5ed75c36767cc03be32c4fd1e2ca960f621",
+  "tui_atlas_bang.py": "f0117b96405dd72a4d32716922f557fd130886d93bed138721e97e1c801ffd81",
+  "tui_atlas_tran.py": "a25be001456d7ec9192036ac257c650ae90396acf5649f29d23ef0fd0444639d",
+  "tui_atlas_hinh.json": "2bd92876a8e850ed3749990d5cb67823bc7cbb94c338697372e9ec2a9cc6175c",
+  "tui_atlas_ten.json": "07a3d8a6c9e7f40f74a9539288e4d16c8dd5e2a2a3d62ef9da1740913cfc6a6a",
+  "tui_nhat.py": "d877b764b6b6155d422dfcfd88006cd030722ed8351a93b149f342a0b5e3ef09",
+  "tui_wisp.py": "cbebdcc706f5ca4b0f5820f8541d9339d6371b681da0de74e4556bd27cd2e229",
+  "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
+  "flip_poe2.py": "bd5ab4666a9635db01dca486ca7e74b674fcbc9301528e4530682c503c4aa182",
+  "overlay.py": "97292ae259d00f404d07da97effade424af367aeddf918a7b7d60fbd8d7ea192",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
-  "capnhat.py": "10bb1e0230d5e6e3217a7efb95ec79a9d2c6ef1e581b811ce3dfa5ecb4173e0d",
+  "capnhat.py": "36dfa7d81f71b07c6fa02cd8898fabcaf16e583fd74322f9fcad7db187d07cd3",
   "giaodien.html": "1bb827d6c6efc900256b3e3003c4caee19efc3162cbffa27a80a597ffce5bd48",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "6719deb3584837598102f264c853ff5e225d60eebb5120a7efff9f57a6ddd134",
@@ -162,11 +183,12 @@
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
   "theomap.js": "b510e9dbab1b163fd826cda492a03c375584d1b5c1f36212d3d883691b9e75f6",
   "tui_doc.py": "3ca8f222c9cdcb67b3b2f01bb08f14c69f4327f813763e610e8d31ffddb3bbb8",
-  "tui_may.py": "2ef4f33d6ef06ae5303dca432fa9d98315b4d7e31491da334853d412bec126f2",
+  "tui_may.py": "221f4173594fc6e1dc95fa7158666f768d022454e45461d65aee5a966dd2b346",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
   "tui_rune.json": "2342ffc4e29d8101b8a83b82ef2ad5d005863f6cb856ffd204e09ea045d20f6b",
+  "tui_flask.py": "0de2b2528b95ca4c85c0f7eb39853273f5c7f5477132c586ab3d4aec4e63c354",
   "tui_rune.py": "f4b5af2fd610e9e268a8a5703e26b64956946e302c38fb79429d6bcb7e98c932",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
@@ -197,7 +219,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "4b34f66b328c41216805addfc8214884ac222c55e9d7b14089b0cbca49d39d11",
+  "DOC TRUOC.txt": "7bd01df4ea77a64b3cc947b773e4ed808bed7deae172ee4e413403b4d87e91f0",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

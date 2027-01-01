@@ -1,7 +1,7 @@
 TỔNG HỢP POE
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Auto Flask và chế độ Party của Profit map đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana.
+Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và chế độ Party của Profit map đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự bấm chuột để nhặt đồ.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -219,6 +219,14 @@ BẢN 18.9
 
 BẢN 18.10
 - Cửa sổ Overlay PoE luôn có nút Kiểm tra cập nhật ở dưới cùng. Có bản mới thì nút đó đổi thành Cập nhật, bấm là cài luôn.
+
+BẢN 18.11
+- Atlas mới trong Overlay PoE: mở Atlas trong game là hiện thanh tìm map theo tên, gợi ý khi gõ, bấm kết quả để chỉ đường tới map đó. Tắt sẵn, bật trong mục Atlas.
+- Cửa sổ "Tìm map & chỉ đường": chọn map mục tiêu, đoán thưởng Ritual, hideout, xếp trận Conquerors, nhóm màu, bảng faction. Mở bằng nút "Mở luôn" hoặc Ctrl+Alt+A.
+- Ritual Wisp Alert: vẽ vòng tầm quanh wisp. Tắt sẵn.
+- Pickup Helper: giữ phím và rê lên món có trong bộ lọc thì tool bấm chuột nhặt hộ. Tắt sẵn.
+- Auto Flask: lưu cài đặt, xét charge và tác dụng của bình, thêm luật tự đặt, có chế độ chạy thử không bấm phím.
+- Các phần trên đọc bộ nhớ game nên có thể làm tài khoản bị khóa. Auto Flask và Pickup Helper rủi ro hơn vì tự bấm. Đây là bản đầu, nhãn có thể lệch hoặc thiếu.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor

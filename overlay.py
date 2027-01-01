@@ -288,11 +288,102 @@ class AutoFlask:
     def __init__(self, r, noi):
         self.r, self.noi = r, noi
         import tkinter as tk
-        self.binh = []
-        self.man = self.cua = self.bo_doc = None
-        self.bat = True
-        self.cho = 0
+        from types import SimpleNamespace
+        import tui_flask
+        self.tf = tui_flask
+        self.man = self.cua = self.bo_doc = self.doc_flask = self.quai = None
+        self.cho = self.lan_gui = 0
         self.tom_tat = tk.StringVar(value="Auto Flask • Tắt")
+        self.trang_thai = tk.StringVar(value="Đang đọc chỉ số…")
+        self.ly_do, self.vua_bam = tk.StringVar(), tk.StringVar()
+        self.cfg = tui_flask.cau_hinh()
+        self.chay_luat, self.kq_luat, self.tt = tui_flask.ChayLuat(tui_flask.SO_LUAT), [], None
+        self.dang_chay = self.da_nap = self.da_sua = False
+        self.hen_luu = None
+        self.binh = []
+        for ma, ten, mau in (("life", "Life", DO), ("mana", "Mana", "#86caff")):
+            b = SimpleNamespace(ma=ma, ten=ten, mau=mau, bat=tk.BooleanVar(), muc=tk.StringVar(value="—"), charge=tk.StringVar(value="—"),
+                                xet_charge=tk.BooleanVar(), xet_tac_dung=tk.BooleanVar(), giu_lai=tk.StringVar(),
+                                o=[], o_giu=None, gia_tri=[tk.StringVar() for _ in range(3)], lan_bam=-float("inf"), dung=True, soat=tui_flask.SoatPhim())
+            self.binh.append(b)
+        self.v_thu, self.v_hideout, self.v_tu_bat = (tk.BooleanVar() for _ in range(3))
+        self.do_vao_o()
+
+    @property
+    def bat(self):
+        return self.cfg["chay"]
+
+    @bat.setter
+    def bat(self, v):
+        self.cfg["chay"] = bool(v)
+        self.luu_sau()
+
+    def khoi_dong(self):
+        """Bắt đầu vòng đọc, chỉ một lần: khi mở trang Auto Flask, hoặc lúc mở overlay nếu người dùng chọn tự bật lại."""
+        if not self.dang_chay:
+            self.khoi_tao_man()
+            self.dang_chay = True
+            self.nhip()
+
+    # cài đặt: self.cfg là bản đang dùng, các ô nhập chỉ để sửa nó
+    def do_vao_o(self):
+        self.dang_do = True
+        for b in self.binh:
+            c = self.cfg["binh"][b.ma]
+            for v, x in zip(b.gia_tri, (c["nguong"], c["phim"], c["cho"])):
+                v.set(str(x))
+            b.bat.set(c["bat"])
+            b.xet_charge.set(c["xet_charge"])
+            b.xet_tac_dung.set(c["xet_tac_dung"])
+            b.giu_lai.set(str(c["giu_lai"]))
+        for v, k in ((self.v_thu, "thu"), (self.v_hideout, "hideout"), (self.v_tu_bat, "tu_bat")):
+            v.set(self.cfg[k])
+        self.dang_do = False
+
+    def cap_nhat(self, d):
+        """Nạp cài đặt đã lưu đúng một lần, khi vừa nối được với phần tính toán."""
+        if self.da_nap or not d or not isinstance(d.get("dat"), dict):
+            return
+        self.da_nap = True
+        if self.da_sua:                      # đã sửa trước khi nối được thì giữ bản vừa sửa
+            return self.luu_sau()
+        cfg = self.tf.cau_hinh(d["dat"].get("flask_cfg"))
+        self.cfg = cfg if cfg["tu_bat"] else self.tf.tat_het(cfg)
+        self.do_vao_o()
+        for b in self.binh:
+            self.doi_binh(b)
+        if self.cua is not None:
+            self.ve_luat()
+        if self.bat and self.co_bat():
+            self.khoi_dong()
+
+    def co_bat(self):
+        return any(b.bat.get() for b in self.binh) or any(l["bat"] for l in self.cfg["luat"])
+
+    def luu_sau(self):
+        """Ngừng sửa nửa giây mới lưu."""
+        self.da_sua = True
+        if self.hen_luu:
+            self.r.after_cancel(self.hen_luu)
+        self.hen_luu = self.r.after(500, self.luu)
+
+    def luu(self):
+        self.hen_luu = None
+        if self.da_nap:
+            self.noi.lam(lam="dat", flask_cfg=json.loads(json.dumps(self.cfg)))
+
+    def chot(self):
+        """Đóng cửa sổ: gửi nốt cài đặt chưa kịp lưu, vì luồng Noi sắp dừng."""
+        if self.hen_luu:
+            self.r.after_cancel(self.hen_luu)
+            self.hen_luu = None
+        elif not any("flask_cfg" in v for v in list(self.noi.viec)):
+            return
+        if self.da_nap and self.noi.cong:
+            try:
+                goi(self.noi.cong, "/api/theomap", {"lam": "dat", "flask_cfg": self.cfg}, 4)
+            except (OSError, ValueError):
+                pass
 
     def khoi_tao_man(self):
         from tui_may import Man
@@ -369,18 +460,23 @@ class AutoFlask:
     def ngat(self):
         if self.bo_doc:
             self.bo_doc.dong()
-            self.bo_doc = None
+            self.bo_doc = self.doc_flask = None
+        if self.quai:
+            self.quai.tat()
+            self.quai = None
+        self.tt, self.kq_luat = None, []
+        self.chay_luat.quen()
         for b in self.binh:
             b.muc.set("—")
+            b.charge.set("—")
+        self.ly_do.set("")
 
     def doc(self):
-        if self.cua is None:
-            return
         if not self.bat or not self.noi.muon or self.noi.dong or not (self.noi.tt or {}).get("chay"):
             self.ngat()
             self.trang_thai.set("Plugin đang tắt" if not self.bat else "Overlay đang tắt")
             return
-        if not any(b.bat.get() for b in self.binh) and not self.cua.winfo_viewable():
+        if not self.co_bat() and not (self.cua is not None and self.cua.winfo_viewable()):
             self.ngat()
             return
         gio = time.monotonic()
@@ -393,78 +489,440 @@ class AutoFlask:
             return
         pid = self.man.w.DWORD()
         self.man.u.GetWindowThreadProcessId(h, ctypes.byref(pid))
-        if not self.bo_doc or self.bo_doc.pid != pid.value:
+        pid = pid.value
+        if not self.bo_doc or self.bo_doc.pid != pid:
             self.ngat()
-            self.bo_doc = ChiSo(pid.value)
-        hp, mana = self.bo_doc.lay()
-        game = self.game() if hp is not None else None
-        if game and game[:2] != (h, pid.value):
-            game = None
-        for b, muc in zip(self.binh, (hp, mana)):
-            b.muc.set("—" if muc is None else str(muc) + "%")
-        if not game:
-            self.trang_thai.set("Tạm dừng • Chờ nhân vật hoặc đóng chat" if hp is None else "Tạm dừng • Quay lại cửa sổ game")
+            self.bo_doc = ChiSo(pid)
+            self.doc_flask = self.tf.DocFlask(self.bo_doc)
+        can_quai = any(d["loai"] == "quai" for l in self.cfg["luat"] if l["bat"] for d in l["dk"]) or self.dang_sua_quai()
+        if can_quai and not self.quai:
+            self.quai = self.tf.LuongQuai(lambda: ChiSo(pid))
+        elif not can_quai and self.quai:
+            self.quai.tat()
+            self.quai = None
+        tt = self.tt = self.doc_flask.doc(gio)
+        if tt is None:
+            self.chay_luat.quen()
+            self.kq_luat = []
+            for b in self.binh:
+                b.muc.set("—")
+            self.trang_thai.set("Tạm dừng • Chờ nhân vật hoặc đóng chat")
+            self.ly_do.set("")
             return
-        self.trang_thai.set("Đang theo dõi" if any(b.bat.get() for b in self.binh) else "Cả hai bình đang tắt")
-        for b, muc in zip(self.binh, (hp, mana)):
-            if not b.bat.get() or muc is None or not b.cau_hinh:
-                continue
-            nguong, phim, delay = b.cau_hinh
-            if muc <= nguong and gio >= b.lan_bam + delay / 1000:
+        if self.quai:
+            tt["quai"] = self.quai.lay(gio)
+        self.xet(tt, gio, (h, pid))
+
+    def xet(self, tt, gio, cua_so):
+        """Từ trạng thái vừa đọc: cập nhật chữ trên trang, rồi bấm nhiều nhất một phím."""
+        uong, cau = [], []
+        for b, o, muc in zip(self.binh, tt["binh"], (tt["hp"], tt["mana"])):
+            o = o or {"trong": False, "charge": None, "moi_lan": None, "dang_co": self.co_hieu_ung(tt, b)}
+            b.muc.set("—" if muc is None else str(muc) + "%")
+            b.charge.set("trống" if o["trong"] else "?" if o["charge"] is None else "%d / %d%s" % (o["charge"], o["moi_lan"], " •" if o["dang_co"] else ""))
+            nen, vi = self.tf.nen_uong({**self.cfg["binh"][b.ma], "lan_bam": b.lan_bam}, {**o, "muc": muc}, gio)
+            soat = b.soat.xem(o["charge"], o["dang_co"], gio)
+            if b.bat.get() and not b.dung:
+                nen, vi = False, "Ô nhập chưa đúng"
+            elif b.bat.get() and o["trong"]:
+                nen, vi = False, "Ô bình trống"
+            elif b.bat.get() and soat:
+                nen, vi = False, soat
+            if nen:
+                uong.append(b)
+            if b.bat.get():
+                cau.append(b.ten + ": " + (vi or "sẽ uống"))
+        self.kq_luat = [self.chay_luat.xet(i, l, tt, gio) for i, l in enumerate(self.cfg["luat"])]
+        self.ly_do.set(" • ".join(cau) + ("\nKhông đọc được: %s. Bình thiếu dữ liệu vẫn uống theo ngưỡng và delay." % ", ".join(tt["thieu"]) if tt["thieu"] else ""))
+        dung = self.vi_sao_dung(tt)
+        if dung:
+            self.chay_luat.quen()
+            self.trang_thai.set("Tạm dừng • " + dung)
+            return
+        if not self.co_bat():
+            self.trang_thai.set("Mọi bình và luật đang tắt")
+            return
+        game = self.game()
+        if not game or game[:2] != cua_so:
+            self.trang_thai.set("Tạm dừng • Quay lại cửa sổ game")
+            return
+        self.trang_thai.set("Đang chạy thử • Chỉ báo, không bấm phím" if self.cfg["thu"] else "Đang theo dõi")
+        if gio < self.lan_gui + .1:
+            return
+        if uong:
+            b = uong[0]
+            phim = self.cfg["binh"][b.ma]["phim"]
+            if self.gui_phim(game, phim, "%s %s" % (b.ten, b.muc.get()), gio):
                 b.lan_bam = gio
-                if not self.bam(game, phim):
-                    self.trang_thai.set("Chưa gửi được phím " + chr(phim))
+                if not self.cfg["thu"]:
+                    b.soat.bam(gio)
+            return
+        for i, (l, kq) in enumerate(zip(self.cfg["luat"], self.kq_luat)):
+            if self.chay_luat.nen_bam(i, l, kq, gio):
+                if self.gui_phim(game, l["phim"], l["ten"], gio):
+                    self.chay_luat.lan_bam[i] = gio
+                return
+
+    def co_hieu_ung(self, tt, b):
+        """Đọc được hiệu ứng mà không đọc được món thì vẫn biết bình có đang tác dụng không."""
+        return None if tt.get("binh_co") is None else self.binh.index(b) in tt["binh_co"]
+
+    def vi_sao_dung(self, tt):
+        noi = tt["noi"]
+        if noi is None:                      # không đọc được tên khu thì dựa vào log mà tui_may.py đang đọc
+            t = (self.noi.tt or {}).get("tt") or {}
+            noi = ("hideout" if "hideout" in str(t.get("khu") or "").lower() else "tran") if t.get("nha") else ""
+        if noi == "tran":
+            return "Đang ở thị trấn"
+        if noi == "hideout" and not self.cfg["hideout"]:
+            return "Đang ở hideout"
+        if "grace_period" in (tt["hieu_ung"] or {}):
+            return "Vừa vào khu, nhân vật còn được bảo vệ"
+        return ""
+
+    def gui_phim(self, game, phim, vi, gio):
+        if self.cfg["thu"]:
+            self.vua_bam.set("Chạy thử %s: sẽ bấm phím %s (%s)" % (time.strftime("%H:%M:%S"), phim, vi))
+        elif self.bam(game, ord(phim)):
+            self.vua_bam.set("Vừa bấm %s: phím %s (%s)" % (time.strftime("%H:%M:%S"), phim, vi))
+        else:
+            self.trang_thai.set("Chưa gửi được phím " + phim)
+            return False
+        self.lan_gui = gio
+        return True
 
     def doi_binh(self, b):
+        """Một ô của bình vừa đổi: đúng hết thì dùng ngay và hẹn lưu, sai thì bình đó tạm dừng."""
+        if self.dang_do:
+            return
         nguong, phim, delay = [v.get().strip().upper() for v in b.gia_tri]
+        giu = b.giu_lai.get().strip()
         hop_le = (nguong.isascii() and nguong.isdecimal() and len(nguong) <= 2 and 1 <= int(nguong) <= 99,
-                  len(phim) == 1 and phim.isascii() and phim.isalnum(),
-                  delay.isascii() and delay.isdecimal() and len(delay) <= 5 and 100 <= int(delay) <= 60000)
-        for o, dung in zip(b.o, hop_le):
+                  self.tf.phim_dung(phim),
+                  delay.isascii() and delay.isdecimal() and len(delay) <= 5 and 100 <= int(delay) <= 60000,
+                  giu.isascii() and giu.isdecimal() and len(giu) <= 3 and int(giu) <= 200)
+        for o, dung in zip(b.o + ([b.o_giu] if b.o_giu else []), hop_le):
             o.configure(fg=CHU if dung else DO, bg=NEN2 if dung else "#50282b")
-        b.cau_hinh = (int(nguong), ord(phim), int(delay)) if all(hop_le) else None
-        loi = [i.ten for i in self.binh if not i.cau_hinh]
-        self.huong_dan.configure(text=(", ".join(loi) + " tạm dừng • Nhập 1–99%, một chữ hoặc số, 100–60000 ms."
-                                       if loi else "Sửa trực tiếp để áp dụng ngay. Bỏ tích để dừng từng bình."),
-                                 fg=DO if loi else MO)
-        self.tom_tat.set("Auto Flask • " + ("Bật" if self.bat and any(i.bat.get() for i in self.binh) else "Tắt"))
+        b.dung = all(hop_le)
+        cu = self.cfg["binh"][b.ma]
+        moi = {**cu, "bat": b.bat.get(), "xet_charge": b.xet_charge.get(), "xet_tac_dung": b.xet_tac_dung.get()}
+        if b.dung:
+            moi.update(nguong=int(nguong), phim=phim, cho=int(delay), giu_lai=int(giu))
+        if moi != cu:
+            if moi["phim"] != cu["phim"] or moi["bat"] and not cu["bat"]:
+                b.soat = self.tf.SoatPhim()
+            self.cfg["binh"][b.ma] = moi
+            self.luu_sau()
+        self.ve_huong_dan()
+
+    def doi_chung(self):
+        for v, k in ((self.v_thu, "thu"), (self.v_hideout, "hideout"), (self.v_tu_bat, "tu_bat")):
+            self.cfg[k] = v.get()
+        self.luu_sau()
+
+    def ve_huong_dan(self):
+        self.tom_tat.set("Auto Flask • " + ("Bật" if self.bat and self.co_bat() else "Tắt"))
+        if self.cua is None:
+            return
+        loi = [i.ten for i in self.binh if not i.dung]
+        c = self.cfg["binh"]
+        trung = c["life"]["phim"] == c["mana"]["phim"]
+        self.huong_dan.configure(text=(", ".join(loi) + " tạm dừng • Nhập 1–99%, một chữ hoặc số, 100–60000 ms, charge giữ lại 0–200."
+                                       if loi else "Life và Mana đang dùng chung phím %s." % c["life"]["phim"] if trung
+                                       else "Sửa trực tiếp để áp dụng ngay, tool tự lưu. Bỏ tích để dừng từng bình."),
+                                 fg=DO if loi or trung else MO)
+
+    # ---------- trang cài đặt ----------
+
+    def chu(self, cha, t="", mau=CHU, **kw):
+        import tkinter as tk
+        return tk.Label(cha, text=t, bg=NEN, fg=mau, font=("Segoe UI", 10), **kw)
+
+    def nut(self, cha, t, lam, chinh=False):
+        import tkinter as tk
+        return tk.Button(cha, text=t, command=lam, bd=0, padx=10, pady=4, cursor="hand2", font=("Segoe UI", 9, "bold" if chinh else "normal"),
+                         bg=XANH if chinh else VIEN, fg=NEN if chinh else CHU, activebackground=VIEN, activeforeground=CHU)
+
+    def tich(self, cha, t, bien, lam):
+        import tkinter as tk
+        return tk.Checkbutton(cha, text=t, variable=bien, command=lam, bg=NEN, fg=CHU, activebackground=NEN, activeforeground=CHU, selectcolor=NEN2, highlightthickness=0,
+                              font=("Segoe UI", 10), anchor="w")
+
+    def o_nhap(self, cha, bien, rong):
+        import tkinter as tk
+        return tk.Entry(cha, textvariable=bien, width=rong, justify="center", bg=NEN2, fg=CHU, insertbackground=CHU, font=("Segoe UI", 11))
 
     def tao(self, cha):
         import tkinter as tk
-        from types import SimpleNamespace
-        self.khoi_tao_man()
-        f = self.cua = tk.Frame(cha, bg=NEN, padx=14, pady=16)
-        self.trang_thai = tk.StringVar(value="Đang đọc chỉ số…")
-
-        def nhan(t, hang, cot, mau=CHU, **kw):
-            tk.Label(f, text=t, bg=NEN, fg=mau, font=("Segoe UI", 10), **kw).grid(row=hang, column=cot, padx=8, pady=6)
-
-        for i, ten in enumerate(("Bật", "Bình", "Hiện tại", "Ngưỡng %", "Phím", "Delay (ms)")):
-            nhan(ten, 0, i, MO)
-        self.huong_dan = tk.Label(f, bg=NEN, wraplength=430, justify="left")
-        for hang, ten, mau, mac_dinh in ((1, "Life", DO, ("75","1","500")), (2, "Mana", "#86caff", ("30","2","500"))):
-            b = SimpleNamespace(ten=ten, bat=tk.BooleanVar(), muc=tk.StringVar(value="—"),
-                                o=[], gia_tri=[], lan_bam=-float("inf"), cau_hinh=None)
-            self.binh.append(b)
-            tk.Checkbutton(f, variable=b.bat, command=lambda b=b: self.doi_binh(b),
-                           bg=NEN, activebackground=NEN, selectcolor=NEN2, fg=XANH).grid(row=hang, column=0)
-            nhan(ten, hang, 1, mau)
-            nhan("", hang, 2, mau, textvariable=b.muc)
-            for col, gia_tri in enumerate(mac_dinh, 3):
-                v = tk.StringVar(value=gia_tri)
-                b.gia_tri.append(v)
-                o = tk.Entry(f, textvariable=v, width=7, justify="center", bg=NEN2, fg=CHU,
-                             insertbackground=CHU, font=("Segoe UI", 11))
-                o.grid(row=hang, column=col, padx=6, pady=5)
+        ngoai = self.cua = tk.Frame(cha, bg=NEN, padx=14, pady=8)
+        h = tk.Frame(ngoai, bg=NEN)
+        h.pack(fill="x", pady=(0, 6))
+        self.the = {}
+        for ma, ten in (("binh", "Hai bình"), ("luat", "Luật tự đặt")):
+            self.the[ma] = self.nut(h, ten, lambda ma=ma: self.sang(ma)), tk.Frame(ngoai, bg=NEN)
+            self.the[ma][0].pack(side="left", padx=(0, 6))
+        f = self.the["binh"][1]
+        bang = tk.Frame(f, bg=NEN)
+        bang.pack(anchor="w")
+        for i, ten in enumerate(("Bật", "Bình", "Hiện tại", "Charge", "Ngưỡng %", "Phím", "Delay (ms)")):
+            self.chu(bang, ten, MO).grid(row=0, column=i, padx=5, pady=4)
+        self.huong_dan = tk.Label(f, bg=NEN, font=("Segoe UI", 9), wraplength=480, justify="left")
+        them = tk.Frame(f, bg=NEN)
+        for hang, b in enumerate(self.binh, 1):
+            lam = lambda *a, b=b: self.doi_binh(b)
+            self.tich(bang, "", b.bat, lam).grid(row=hang, column=0)
+            self.chu(bang, b.ten, b.mau).grid(row=hang, column=1)
+            self.chu(bang, "", b.mau, textvariable=b.muc, width=6).grid(row=hang, column=2)
+            self.chu(bang, "", textvariable=b.charge, width=10).grid(row=hang, column=3)
+            for col, (v, rong) in enumerate(zip(b.gia_tri, (6, 4, 7)), 4):
+                o = self.o_nhap(bang, v, rong)
+                o.grid(row=hang, column=col, padx=5, pady=4)
                 b.o.append(o)
-                v.trace_add("write", lambda *args, b=b: self.doi_binh(b))
+                v.trace_add("write", lam)
+            b.giu_lai.trace_add("write", lam)
+            self.chu(them, b.ten, b.mau).grid(row=hang, column=0, padx=(0, 6))
+            self.tich(them, "Đủ charge mới uống", b.xet_charge, lam).grid(row=hang, column=1)
+            self.tich(them, "Chờ hết tác dụng", b.xet_tac_dung, lam).grid(row=hang, column=2)
+            self.chu(them, "Giữ lại").grid(row=hang, column=3, padx=(6, 2))
+            b.o_giu = self.o_nhap(them, b.giu_lai, 4)
+            b.o_giu.grid(row=hang, column=4)
+        self.chu(f, "", XANH, textvariable=self.trang_thai).pack(anchor="w", pady=(8, 0))
+        tk.Label(f, textvariable=self.ly_do, bg=NEN, fg=CHU, font=("Segoe UI", 9), wraplength=480, justify="left").pack(anchor="w")
+        tk.Label(f, textvariable=self.vua_bam, bg=NEN, fg=VANG, font=("Segoe UI", 9), wraplength=480, justify="left").pack(anchor="w")
+        self.huong_dan.pack(anchor="w", pady=(2, 6))
+        self.tich(f, "Chạy thử: chỉ báo lúc nào sẽ bấm, không bấm phím", self.v_thu, self.doi_chung).pack(anchor="w")
+        self.tich(f, "Chạy cả trong hideout", self.v_hideout, self.doi_chung).pack(anchor="w")
+        self.tich(f, "Tự bật lại khi mở overlay (không chọn thì bình và luật luôn tắt lúc mở)", self.v_tu_bat, self.doi_chung).pack(anchor="w")
+        mo = self.nut(f, "Tùy chọn từng bình  ▾", lambda: them.pack_forget() if them.winfo_manager() else them.pack(anchor="w", pady=6))
+        mo.pack(anchor="w", pady=(6, 0))
+        self.tao_luat(self.the["luat"][1])
+        for b in self.binh:
             self.doi_binh(b)
-        tk.Label(f, textvariable=self.trang_thai, bg=NEN, fg=XANH).grid(row=3, columnspan=6, sticky="w", pady=(14,4))
-        tk.Label(f, text="Ở mức ngưỡng hoặc thấp hơn, phím lặp theo delay. 500 ms = nửa giây.",
-                 bg=NEN, fg=MO).grid(row=4, columnspan=6, sticky="w")
-        self.huong_dan.grid(row=5, columnspan=6, sticky="w")
-        self.nhip()
+        self.sang("binh")
+        self.khoi_dong()
 
+    def sang(self, ma):
+        for k, (nut, trang) in self.the.items():
+            nut.configure(bg=XANH if k == ma else VIEN, fg=NEN if k == ma else CHU)
+            trang.pack_forget()
+        self.the[ma][1].pack(fill="both", expand=True)
+
+    # ---------- luật tự đặt ----------
+
+    def tao_luat(self, f):
+        import tkinter as tk
+        self.sua, self.xem_hu, self.dau = None, False, []
+        self.chu(f, "", XANH, textvariable=self.trang_thai).pack(anchor="w")
+        tk.Label(f, textvariable=self.vua_bam, bg=NEN, fg=VANG, font=("Segoe UI", 9), wraplength=480, justify="left").pack(anchor="w")
+        cuon = tk.Canvas(f, bg=NEN, highlightthickness=0, width=500, height=360)
+        thanh = tk.Scrollbar(f, command=cuon.yview)
+        cuon.configure(yscrollcommand=thanh.set)
+        thanh.pack(side="right", fill="y")
+        cuon.pack(side="left", fill="both", expand=True)
+        self.than = tk.Frame(cuon, bg=NEN)
+        o = cuon.create_window(0, 0, window=self.than, anchor="nw")
+        cuon.bind("<Configure>", lambda e: cuon.itemconfigure(o, width=e.width))
+        self.than.bind("<Configure>", lambda e: cuon.configure(scrollregion=(0, 0, e.width, e.height)))
+
+        def lan(e):
+            if cuon.winfo_viewable() and self.than.winfo_height() > cuon.winfo_height():
+                cuon.yview_scroll(-1 if e.delta > 0 else 1, "units")
+        cuon.bind_all("<MouseWheel>", lan, "+")
+        self.ve_luat()
+        self.ve_dau()
+
+    def dang_sua_quai(self):
+        """Đang mở một luật có điều kiện quái để sửa thì cũng quét, để dấu đúng sai hiện được."""
+        l = self.luat_sua() if self.cua is not None and self.cua.winfo_viewable() else None
+        return bool(l) and any(d["loai"] == "quai" for d in l["dk"])
+
+    def luat_sua(self):
+        return self.cfg["luat"][self.sua] if self.sua is not None and self.sua < len(self.cfg["luat"]) else None
+
+    def doi_luat(self, ve=True):
+        """Luật vừa đổi: các mốc "đúng liên tục" đếm lại từ đầu."""
+        self.chay_luat.quen()
+        self.kq_luat = []
+        self.luu_sau()
+        self.ve_huong_dan()
+        if ve:
+            self.ve_luat()
+
+    def ve_luat(self):
+        for w in self.than.winfo_children():
+            w.destroy()
+        self.dau = []
+        if self.luat_sua() is None:
+            self.sua = None
+            self.ve_ds_luat()
+        else:
+            self.ve_sua_luat(self.luat_sua())
+
+    def ve_ds_luat(self):
+        import tkinter as tk
+        f, ds = self.than, self.cfg["luat"]
+        tk.Label(f, text="Luật bấm phím khi mọi điều kiện đều đúng. Hai bình luôn được xét trước.", bg=NEN, fg=MO, font=("Segoe UI", 9)).pack(anchor="w", pady=(2, 6))
+        for i, l in enumerate(ds):
+            h = tk.Frame(f, bg=NEN)
+            h.pack(fill="x", pady=2)
+            v = tk.BooleanVar(value=l["bat"])
+            o = self.tich(h, "", v, lambda l=l, v=v: (l.update(bat=v.get() and bool(l["dk"]) and bool(l["phim"])), self.doi_luat()))
+            o.v = v
+            o.pack(side="left")
+            dau = self.chu(h, "•", MO, width=2)
+            dau.pack(side="left")
+            self.dau.append((i, None, dau))
+            self.chu(h, l["ten"], width=22, anchor="w").pack(side="left")
+            self.chu(h, "Phím " + (l["phim"] or "?"), VANG, width=8).pack(side="left")
+            self.nut(h, "Sửa", lambda i=i: self.mo_luat(i)).pack(side="left", padx=4)
+            self.nut(h, "Xóa", lambda i=i: self.xoa_luat(i)).pack(side="left")
+            loi = self.tf.canh_bao(l, self.cfg)
+            if loi:
+                tk.Label(f, text=loi, bg=NEN, fg=DO, font=("Segoe UI", 9), wraplength=460, justify="left").pack(anchor="w", padx=28)
+        if len(ds) < self.tf.SO_LUAT:
+            self.nut(f, "+ Thêm luật", self.them_luat, True).pack(anchor="w", pady=8)
+
+    def them_luat(self):
+        self.cfg["luat"].append({"ten": "Luật %d" % (len(self.cfg["luat"]) + 1), "phim": "3", "nghi": 1.0, "bat": False, "dk": []})
+        self.chay_luat.lan_bam[len(self.cfg["luat"]) - 1] = -math.inf
+        self.sua = len(self.cfg["luat"]) - 1
+        self.doi_luat()
+
+    def xoa_luat(self, i):
+        del self.cfg["luat"][i]
+        del self.chay_luat.lan_bam[i]
+        self.chay_luat.lan_bam.append(-math.inf)
+        self.doi_luat()
+
+    def mo_luat(self, i):
+        self.sua = i
+        self.ve_luat()
+
+    def o_luat(self, cha, goc, rong, doc):
+        """Ô nhập của luật. doc(chữ) trả True nếu nhận; sai thì tô đỏ và giữ giá trị cũ."""
+        import tkinter as tk
+        v = tk.StringVar(value=str(goc))
+        o = self.o_nhap(cha, v, rong)
+        o.v = v
+
+        def doi(*_):
+            dung = doc(v.get().strip())
+            o.configure(fg=CHU if dung else DO, bg=NEN2 if dung else "#50282b")
+            if dung:
+                self.doi_luat(False)
+                self.ve_canh_bao()
+        v.trace_add("write", doi)
+        return o
+
+    def ve_canh_bao(self):
+        if self.luat_sua() and self.nhac.winfo_exists():
+            self.nhac.configure(text=self.tf.canh_bao(self.luat_sua(), self.cfg))
+
+    def so_luat(self, d, k, han, nguyen):
+        def doc(t):
+            try:
+                x = self.tf.so(float(t.replace(",", ".")), None, *han, nguyen)
+            except ValueError:
+                x = None
+            if x is not None:
+                d[k] = x
+            return x is not None
+        return doc
+
+    def ve_sua_luat(self, l):
+        import tkinter as tk
+        f = self.than
+
+        def dat(k, x, dung=True):
+            if dung:
+                l[k] = x
+            return dung
+        h = tk.Frame(f, bg=NEN)
+        h.pack(fill="x", pady=4)
+        self.nut(h, "‹ Danh sách", lambda: self.mo_luat(None)).pack(side="left", padx=(0, 10))
+        self.chu(h, "Tên").pack(side="left")
+        self.o_luat(h, l["ten"], 12, lambda t: dat("ten", t, 0 < len(t) <= 30)).pack(side="left", padx=4)
+        self.chu(h, "Phím").pack(side="left")
+        self.o_luat(h, l["phim"], 3, lambda t: dat("phim", t.upper(), self.tf.phim_dung(t))).pack(side="left", padx=4)
+        self.chu(h, "Nghỉ").pack(side="left")
+        self.o_luat(h, l["nghi"], 5, self.so_luat(l, "nghi", (.1, 60), False)).pack(side="left", padx=4)
+        self.chu(h, "giây").pack(side="left")
+        self.nhac = tk.Label(f, bg=NEN, fg=DO, font=("Segoe UI", 9), wraplength=470, justify="left")
+        self.nhac.pack(anchor="w")
+        self.ve_canh_bao()
+        for j, d in enumerate(l["dk"]):
+            self.ve_dk(f, l, j, d)
+        h = tk.Frame(f, bg=NEN)
+        h.pack(fill="x", pady=8)
+        if len(l["dk"]) < self.tf.SO_DK:
+            m = tk.Menubutton(h, text="+ Thêm điều kiện", bg=XANH, fg=NEN, font=("Segoe UI", 9, "bold"), padx=10, pady=4, cursor="hand2")
+            m.menu = m["menu"] = tk.Menu(m, tearoff=0)
+            for loai, (ten, _) in self.tf.DIEU_KIEN.items():
+                m.menu.add_command(label=ten, command=lambda loai=loai: (l["dk"].append(self.tf.doc_dk({"loai": loai})), self.doi_luat()))
+            m.pack(side="left", padx=(0, 6))
+        self.nut(h, "Hiệu ứng đang có", self.doi_xem_hu).pack(side="left")
+        if self.xem_hu:
+            hu = (self.tt or {}).get("hieu_ung")
+            tk.Label(f, text="Chưa đọc được hiệu ứng nào. Vào game rồi bấm lại." if not hu else "Bấm một tên để đưa vào luật:", bg=NEN, fg=MO, font=("Segoe UI", 9)).pack(anchor="w")
+            for ten, (con, chong) in sorted((hu or {}).items()):
+                t = ten + ("  x%d" % chong if chong > 1 else "") + ("" if con > 99999 else "  %.1f giây" % con)
+                x = tk.Label(f, text=t, bg=NEN, fg=VANG, cursor="hand2", font=("Segoe UI", 9))
+                x.pack(anchor="w", padx=8)
+                x.bind("<Button-1>", lambda e, ten=ten: self.chon_hu(l, ten))
+
+    def doi_xem_hu(self):
+        self.xem_hu = not self.xem_hu
+        self.ve_luat()
+
+    def chon_hu(self, l, ten):
+        """Điền vào điều kiện hiệu ứng còn trống, không có thì thêm điều kiện mới."""
+        d = next((d for d in l["dk"] if d["loai"] in ("hieu_ung", "sap_het") and not d["ten"]), None)
+        if d:
+            d["ten"] = ten[:80]
+        elif len(l["dk"]) < self.tf.SO_DK:
+            l["dk"].append(self.tf.doc_dk({"loai": "hieu_ung", "ten": ten}))
+        self.xem_hu = False
+        self.doi_luat()
+
+    def ve_dk(self, f, l, j, d):
+        import tkinter as tk
+        ten, ds = self.tf.DIEU_KIEN[d["loai"]]
+        h = tk.Frame(f, bg=NEN, highlightthickness=1, highlightbackground=VIEN, padx=6, pady=4)
+        h.pack(fill="x", pady=2)
+        tren, duoi = tk.Frame(h, bg=NEN), tk.Frame(h, bg=NEN)
+        tren.pack(fill="x")
+        duoi.pack(fill="x")
+        dau = self.chu(tren, "•", MO, width=2)
+        dau.pack(side="left")
+        self.dau.append((self.sua, j, dau))
+        self.chu(tren, ten, VANG).pack(side="left", padx=(0, 6))
+        for k, kieu, _, han, sau in ds:
+            if kieu == "chon":
+                v = tk.StringVar(value=han[d[k]])
+                o = tk.OptionMenu(tren, v, *han, command=lambda x, k=k, han=han: (d.update({k: han.index(x)}), self.doi_luat(False), self.ve_canh_bao()))
+                o.v = v
+                o.configure(bg=NEN2, fg=CHU, activebackground=VIEN, activeforeground=CHU, bd=0, highlightthickness=0, font=("Segoe UI", 9))
+            elif kieu == "chu":
+                o = self.o_luat(tren, d[k], 18, lambda t, k=k, han=han: len(t) <= han and (d.update({k: t.lower()}) or True))
+            else:
+                o = self.o_luat(tren, d[k], 4, self.so_luat(d, k, han, kieu == "so"))
+            o.pack(side="left", padx=2)
+            if sau:
+                self.chu(tren, sau).pack(side="left")
+        self.chu(duoi, "Đúng liên tục trong", MO).pack(side="left", padx=(26, 2))
+        self.o_luat(duoi, d["giu"], 4, self.so_luat(d, "giu", (0, 5), False)).pack(side="left")
+        self.chu(duoi, "giây", MO).pack(side="left", padx=2)
+        self.nut(duoi, "Bỏ", lambda: (l["dk"].pop(j), l.update(bat=l["bat"] and bool(l["dk"])), self.doi_luat())).pack(side="right")
+
+    def ve_dau(self):
+        """Dấu đúng sai ngay lúc này cạnh mỗi luật và điều kiện."""
+        for i, j, w in self.dau:
+            kq = self.kq_luat[i] if i < len(self.kq_luat) else None
+            dung = None if not kq or j is not None and j >= len(kq) else all(kq) if j is None else kq[j]
+            t, mau = ("•", MO) if dung is None else ("✓", XANH) if dung else ("✕", DO)
+            if w.cget("text") != t:
+                w.configure(text=t, fg=mau)
+        self.r.after(250, self.ve_dau)
 
 
 class CaiDat:
@@ -483,7 +941,7 @@ class CaiDat:
         trai.pack(side="left", fill="y")
         tk.Button(trai, text="‹  Quay lại", command=self.dong, bg=NEN2, fg=VANG, bd=0,
                   font=("Segoe UI", 11, "bold"), cursor="hand2").pack(anchor="w", padx=6, pady=(0,16))
-        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper")):
+        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper")):
             if ma == "lv":
                 tk.Label(trai, text="PLUGIN", fg=MO, bg=NEN2, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=10, pady=(22,6))
             nut = tk.Button(trai, text=ten, command=lambda ma=ma: self.chon(ma), anchor="w",
@@ -507,8 +965,7 @@ class CaiDat:
         if ma == "af":
             f = self.chu.flask
             f.bat = not f.bat
-            if f.binh:
-                f.doi_binh(f.binh[0])
+            f.doi_binh(f.binh[0])
         else:
             self.bang.dat(plugin={ma: not self.bang.bat(ma)})
         self.hien_cong_tac()
@@ -541,7 +998,7 @@ class CaiDat:
             self.chu.flask.cua.pack_forget()
         self.khung.pack(fill="both", expand=True)
         b = self.bang
-        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"cpm", "radar":"radar", "rune":"rune"}[ma]
+        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"cpm", "radar":"radar", "rune":"rune", "atlas":"atlas", "wisp":"wisp", "nhat":"nhat"}[ma]
         b.chon = b.xoa = b.cs = None
         b.o = b.loi = b.go = ""
         b.ve()
@@ -726,6 +1183,7 @@ class CuaSo:
     def dong(self):
         self.r.withdraw()
         self.flask.ngat()
+        self.flask.chot()
         self.noi.tat()
         self.r.destroy()
 
@@ -746,6 +1204,7 @@ class CuaSo:
             self.nb.configure(text="Tắt overlay" if chay or not d else "Bật lại", state="normal" if d and not self.noi.viec else "disabled")
 
             self.nw.configure(state="normal" if self.noi.cong else "disabled")
+        self.flask.cap_nhat(d)
         self.cai_dat.cap_nhat(d)
         self.ve_cap()
         self.r.after(300, self.ve)

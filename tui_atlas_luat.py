@@ -1,0 +1,721 @@
+"""Luật của Atlas: cài đặt, đường đi, mục tiêu, vùng, Ritual. Không đụng game hay giao diện."""
+import re
+from collections import deque
+
+VANG,XANH,CAM,LAM,TRANG,DO = "#fff164","#058e3b","#ff9933","#3357e6","#fcfcfc","#fd0000"
+NHOM_GOC = (
+    ("expeditionmods","Expedition mods",[("stat:"+s,m,b) for s,m,b in (
+        ("map_expedition_explosives_+%",LAM,False),("map_expedition_explosion_radius_+%",LAM,False),
+        ("map_expedition_maximum_placement_distance_+%",LAM,False),("map_expedition_twinned_elites",TRANG,False),
+        ("map_expedition_saga_contains_boss","#fdd400",False),("map_logbook_expedition_remnants_+","#fdd400",True),
+        ("map_expedition2_remnants_have_at_least_x_slots",DO,True),
+        ("map_logbook_has_at_least_1_expedition2_remnant_with_at_least_x_slots",DO,True),
+        ("map_logbook_has_at_least_1_expedition2_remnant_with_a_power_rune","#fd7300",True),
+        ("map_expedition2_remnant_generation_has_x_lucky_rolls","#fdd400",True))]),
+    ("expeditionmaps","Expedition maps",[("id:ExpeditionSubArea_"+s,"#fff8d9",False) for s in ("MedvedBoss","VoranaBoss","OlrothBoss","UhtredBoss")]
+        +[("id:ExpeditionLogBook_Heath","#ff0000",False)]),
+    ("citadels","Citadels & Halls",[("id:"+s,VANG,True) for s in ("MapUberBoss_StoneCitadel","MapUberBoss_IronCitadel","MapUberBoss_CopperCitadel","MapMothersoul_Male","MapMothersoul_Female")]),
+    ("uniquemaps","Unique maps",[(s if ":" in s else "id:MapUnique"+s,CAM,False) for s in ("UntaintedParadise","Castaway","Vault","Wildwood","Selenite","Megalith","Lake",
+        "Reactor_01","Reactor_02","Reactor_03","Reactor_04","name:Merchant's Campsite","Merchant01_Oasis","name:Moment of Zen","Merchant05","Merchant06")]),
+    ("lineage","Lineage gems",[("id:"+s,XANH,True) for s in ("MapDerelictMansion","MapCavernCity","MapVaalVault","MapUberBoss_JadeCitadel")]),
+    ("ritualmaps","Ritual maps",[("id:RitualLeagueBoss",CAM,True),("id:MapUberBoss_Ritual",CAM,False)]),
+)
+# Tên nhóm, nền, chữ, các map.
+MAP_GOC = (
+    ("Expedition unique","#ffffff","#0008ff",("Moor of Fallen Skies",)),
+    ("Expedition bosses","#ffffff","#1000ff",("Sprawling Jungle","Secluded Temple","Obscure Island","Mournful Cliffside")),
+    ("Unique maps low tier","#101010","#f97405",("The Fractured Lake","The Ezomyte Megaliths","Merchant's Campsite","Jado's Campsite","Moment of Zen","The Voyage","The Silent Cave","Vaults of Kamasa","The Viridian Wildwood")),
+    ("Unique maps top tier","#ce5900","#eaeaea",("Castaway","Untainted Paradise")),
+    ("Citadels","#626265","#fff400",("The Copper Citadel","The Iron Citadel","The Stone Citadel")),
+    ("Halls","#626265","#fff400",("The Matriarch Halls","The Patriarch Halls")),
+    ("Anomaly maps","#0e3614","#ffffff",("The Jade Isles","Sealed Vault","Sacred Reservoir","Derelict Mansion")),
+)
+TRONG_SO = {"+25% Tribute":10,"+Favours":25,"+Free Reroll":20,"+Monster Packs":25,"-Reroll Cost":15,"Chaos Orbs x2":50,"Chaos Orbs x4":100,"Chaos Orbs x8":200,
+    "Greater Chaos Orbs":50,"Greater Exalted Orbs":5,"Divine Orb x1":200,"Divine Orbs x2":400,"Divine Orbs x5":1000,"Orbs of Annulment":300,"Perfect Orbs of Transmutation":20,
+    "Perfect Orbs of Augmentation":20,"Perfect Regal Orbs":200,"Perfect Exalted Orbs":1000,"Perfect Chaos Orbs":3000,"Alpha's Howl":100,"Astramentis":100,"Defiance of Destiny":50,
+    "Dream Fragments":100,"Headhunter":25000,"Kalandra's Touch":1500,"Mageblood":10000,"Original Sin":50,"Queen of the Forest":500,"Yoke of Suffering":200,"Very Rare Unique":200,
+    **{"Omen: "+t:500 for t in ("Whittling","the Blessed","Sanctification","Sinistral Annulment","Sinistral Crystallisation","Sinistral Erasure","Dextral Annulment","Dextral Erasure")}}
+
+# Năm khóa đầu giữ như bản cũ. "xong", "khoa", "mo" là ẩn.
+MAC = {"xong":False,"khoa":False,"mo":False,"canh":False,"diem":True,"nd":True,"debug":False,
+    "bien":True,"the":True,"duong":True,"muiten":True,"tim_duong":True,"unique":False,"lineage":False,"arbiter":False,
+    "vung":True,"tau":True,"bien_trong":True,"ritual":True,"ritual_bang":True,"hideout":True,"hideout_bug":True,
+    "tran":True,"tran_bang":False,"doi":True,"tuyen":True,"tuyen_mo":False,"so_node":False,
+    "thanh":True,"icon":True,"phe":True,"phe_gon":True,"nhat_ky":False,"thang":False}
+SO = {"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(5,0,50),"tim_xa":(1,0,50),"net":(100,50,400),"co":(100,60,200),"thua":(8,2,30),
+    "icon_co":(20,14,48),"lech_x":(0,-60,60),"lech_y":(0,-60,60),"vien":(1,1,6),"canh_day":(1,1,5),"phe_phut":(30,5,60),
+    "thanh_x":(500,0,1000),"thanh_y":(70,0,980),"phe_x":(995,100,1000),"phe_y":(900,100,1000)}
+BUOC = 25
+
+
+def mau(v,mac):
+    return v.lower() if isinstance(v,str) and re.fullmatch("#[0-9a-fA-F]{6}",v) else mac
+
+
+def chu(v,n=80):
+    return " ".join(v.split())[:n] if isinstance(v,str) else ""
+
+
+def ds_chu(v,n=200):
+    return list(dict.fromkeys(t for t in map(chu,v[:n]) if t)) if isinstance(v,list) else []
+
+
+def nguyen(v,mac,a,b):
+    return max(a,min(b,int(v))) if type(v) in (int,float) and abs(v)<1e9 else mac
+
+
+def doc_muc(x,m="",c=CAM,b=True):
+    x=x if isinstance(x,dict) else {}
+    return {"m":m or chu(x.get("m"),120),"mau":mau(x.get("mau"),c),"bat":x["bat"] if type(x.get("bat")) is bool else b,"buoc":nguyen(x.get("buoc"),BUOC,0,500)}
+
+
+def cau_hinh(q):
+    """Nhận cả cấu hình bản cũ. Thứ thiếu hoặc sai trở về mặc định."""
+    q=q if isinstance(q,dict) else {}
+    r={k:q[k] if type(q.get(k)) is bool else v for k,v in MAC.items()}
+    r.update({k:nguyen(q.get(k),*v) for k,v in SO.items()})
+    r["tim"]=chu(q.get("tim"),120)
+    r["tim_nd"],r["muon"],r["an_biome"]=(ds_chu(q.get(k)) for k in ("tim_nd","muon","an_biome"))
+    r["tim_biome"]=sorted({v for v in q.get("tim_biome") or [] if type(v) is int and 0<=v<256}) if isinstance(q.get("tim_biome"),list) else []
+    cu=[x for x in q["nhom"] if isinstance(x,dict)] if isinstance(q.get("nhom"),list) else []
+    r["nhom"]=[]
+    for khoa,ten,muc in NHOM_GOC:
+        x=next((x for x in cu if x.get("khoa")==khoa),{})
+        co={y.get("m"):y for y in x.get("muc") or [] if isinstance(y,dict)} if isinstance(x.get("muc"),list) else {}
+        r["nhom"].append({"khoa":khoa,"ten":ten,"bat":x["bat"] if type(x.get("bat")) is bool else khoa=="citadels","muc":[doc_muc(co.get(m),m,c,b) for m,c,b in muc]})
+    for x in cu[:60]:
+        if not x.get("khoa") and chu(x.get("ten"),40):
+            muc=[doc_muc(y) for y in (x["muc"] if isinstance(x.get("muc"),list) else [])[:80]]
+            r["nhom"].append({"khoa":"","ten":chu(x["ten"],40),"bat":x.get("bat") is not False,"muc":[y for y in muc if y["m"]]})
+    nm=q.get("nhom_map")
+    r["nhom_map"]=[{"ten":chu(x.get("ten"),40) or "Nhóm","nen":mau(x.get("nen"),"#10181e"),"chu":mau(x.get("chu"),"#ffffff"),"map":ds_chu(x.get("map"))}
+        for x in nm[:40] if isinstance(x,dict)] if isinstance(nm,list) else [{"ten":t,"nen":n,"chu":c,"map":list(m)} for t,n,c,m in MAP_GOC]
+    d=q.get("diem_rieng")
+    r["diem_rieng"]={chu(k):nguyen(v,0,0,10) for k,v in list(d.items())[:300] if chu(k) and type(v) is int} if isinstance(d,dict) else {}
+    t=q.get("trong_so")
+    r["trong_so"]={chu(k):nguyen(v,0,-10**6,10**6) for k,v in list(t.items())[:200] if chu(k) and type(v) in (int,float)} if isinstance(t,dict) else dict(TRONG_SO)
+    r["loc_ritual"]=chu(q.get("loc_ritual"),80)
+    r["ngon"]=chu(q.get("ngon"),30)
+    r["mau_canh"]=mau(q.get("mau_canh"),"#bda673")
+    b=q.get("mau_biome")
+    r["mau_biome"]={chu(k):mau(v,"") for k,v in list(b.items())[:60] if chu(k) and mau(v,"")} if isinstance(b,dict) else {}
+    return r
+
+
+# ---- đường đi
+def do_thi(canh):
+    g={}
+    for c in canh:
+        a,b=tuple(c[-4:-2]),tuple(c[-2:])
+        if a!=b:
+            for u,v in ((a,b),(b,a)):
+                x=g.setdefault(u,[])
+                if v not in x:
+                    x.append(v)
+    return g
+
+
+def lan(g,nguon,chan=(),cut=()):
+    """BFS từ mọi map chạy được. Nút trong `cut` tới được nhưng không đi xuyên qua."""
+    truoc,thay={},set()
+    q=deque()
+    for s in nguon:
+        if s in g and s not in chan and s not in thay:
+            thay.add(s)
+            if s not in cut:
+                q.append(s)
+    while q:
+        a=q.popleft()
+        for b in g[a]:
+            if b not in chan and b not in thay:
+                thay.add(b)
+                truoc[b]=a
+                if b not in cut:
+                    q.append(b)
+    return truoc
+
+
+def duong(dich,truoc,nguon):
+    """Các ô từ map chạy được tới đích, hoặc None. Số bước là độ dài trừ 1."""
+    if dich in nguon:
+        return [dich]
+    if dich not in truoc:
+        return None
+    r=[dich]
+    while r[-1] in truoc:
+        r.append(truoc[r[-1]])
+    return r[::-1]
+
+
+def mang(a):
+    """Đồ thị và BFS của một lần đọc, tính một lần."""
+    if "mang" not in a:
+        g=do_thi(a["canh"])
+        nguon={tuple(t["xy"]) for t in a["nodes"] if t["tt"]=="Mở"}
+        cut={tuple(t["xy"]) for t in a["nodes"] if t["tt"]=="Khóa cổng" or t["ma"].lower()=="ritualleagueboss" and t["tt"]!="Xong"}
+        a["mang"]=g,lan(g,nguon,(),cut),nguon
+    return a["mang"]
+
+
+# ---- tìm và mục tiêu
+def tu_khoa(s):
+    return [t for t in (" ".join(x.split()).casefold() for x in s.split(",")) if t]
+
+
+def khop_tim(t,cfg,ten=None):
+    """None khi không tìm gì; không thì True/False."""
+    tu=tu_khoa(cfg["tim"])
+    if not (tu or cfg["tim_nd"] or cfg["tim_biome"]):
+        return None
+    if cfg["tim_biome"] and t.get("bi") not in cfg["tim_biome"] or any(n not in t["nd"] for n in cfg["tim_nd"]):
+        return False
+    return not tu or any(k in s.casefold() for k in tu for s in [ten or t["ten"],t["ten"],*t["nd"],*t.get("dich",())])
+
+
+def ket_qua(a,cfg):
+    """Map chưa xong khớp ô tìm, gần nhất trước: [(số bước hoặc -1, map)]."""
+    _,truoc,nguon=mang(a)
+    ra=[]
+    for t in a["nodes"]:
+        if t["tt"]!="Xong" and khop_tim(t,cfg):
+            p=duong(tuple(t["xy"]),truoc,nguon)
+            ra.append((len(p)-1 if p else -1,t))
+    return sorted(ra,key=lambda x:(x[0]<0,x[0],x[1]["ten"],x[1]["xy"]))
+
+
+def goi_y(s,d,dich,n=8):
+    """Tên map và nội dung trong dữ liệu có chứa chữ đang gõ, kể cả khi chưa mở Atlas."""
+    tu=tu_khoa(s)
+    if not tu or len(tu[-1])<2:
+        return []
+    ten=sorted({m["name"] for m in d["maps"].values()}|{x["name"] for x in d["mapcontent"].values() if x["name"][:1] not in "[(#"})
+    co=[t for t in ten if tu[-1] in t.casefold() or tu[-1] in dich.get(t,"").casefold()]
+    return sorted(co,key=lambda t:(not t.casefold().startswith(tu[-1]),t))[:n]
+
+
+def khop_muc(m,t,stat_ma):
+    loai,_,v=m.partition(":")
+    v=v.casefold()
+    if loai=="stat":
+        return any(stat_ma.get(str(k),"").casefold()==v for k,_ in t.get("stat",()))
+    if loai=="id":
+        return t["ma"].casefold()==v
+    if loai=="name":
+        return t["ten"].casefold()==v
+    if loai=="tag":
+        return v in (x.casefold() for x in t.get("tags",()))
+    if loai=="type":
+        return t.get("loai","").casefold()==v
+    return any(n.casefold()==m.casefold() for n in t["nd"])
+
+
+def muc_tieu(t,cfg,stat_ma):
+    if t["tt"]=="Xong":
+        return
+    for g in cfg["nhom"]:
+        if g["bat"]:
+            for m in g["muc"]:
+                if m["bat"] and khop_muc(m["m"],t,stat_ma):
+                    return m,g
+
+
+def ten_muc(m,d):
+    loai,_,v=m.partition(":")
+    if loai=="stat":
+        return next((x["name"] for x in d["expeditionmods"].values() if x["stat"]==v),v)
+    if loai=="id":
+        return d["maps"].get(v,{}).get("name") or v
+    return v or m
+
+
+def thay_x(s,v):
+    """Chữ X đứng riêng là số của mod."""
+    r,n=re.subn(r"(?<![A-Za-z])X(?![A-Za-z])",str(v),s,count=1)
+    return r if n else "%s (%s)"%(s,v)
+
+
+def mod_exp(t,d):
+    return [(x["stat"],thay_x(x["name"],v)) for k,v in t.get("stat",()) if (x:=d["expeditionmods"].get(str(k)))]
+
+
+def mau_diem(v):
+    a,b,c=(26,184,38),(242,204,13),(217,20,20)
+    n=max(0,min(1,v/10))*2
+    p,q,n=(a,b,n) if n<1 else (b,c,n-1)
+    r=[round(i+(j-i)*n) for i,j in zip(p,q)]
+    return "#%02x%02x%02x"%tuple(r),"#000000" if (.299*r[0]+.587*r[1]+.114*r[2])/255>.55 else "#ffffff"
+
+
+def xet(a,cfg,d,nhan={},muon=()):
+    """Quyết định hiện gì cho từng map: lý do nổi bật, đường đi, số bước. Mục tiêu không bao giờ bị các nút ẩn che mất."""
+    g,truoc,nguon=mang(a)
+    stat_ma={k:x["stat"] for k,x in d["expeditionmods"].items()}
+    co_mod=any(n["khoa"]=="expeditionmods" and n["bat"] and any(m["bat"] for m in n["muc"]) for n in cfg["nhom"])
+    du=a.get("du_doan") or {}
+    w,h=a["wh"]
+    ra=[]
+    for t in a["nodes"]:
+        ten=nhan.get(tuple(t["xy"]),t["ten"])
+        tim=khop_tim(t,cfg,ten)
+        if tim is False:
+            continue
+        o=tuple(t["xy"])
+        muc=muc_tieu(t,cfg,stat_ma)
+        chua=t["tt"]!="Xong"
+        ly=None                                          # (màu, nhãn, giới hạn bước)
+        xa=((t["x"]/w-.5)**2+(t["y"]/h-.5)**2)**.5
+        if tim and chua and cfg["tim_duong"] and (not cfg["tim_xa"] or xa<=cfg["tim_xa"]):
+            ly=(muc[0]["mau"] if muc else "#ffffff","Tìm map",0)
+        elif muc:
+            ly=(muc[0]["mau"],ten_muc(muc[0]["m"],d)+"  ·  "+muc[1]["ten"],muc[0]["buoc"])
+        elif o in muon and chua:
+            ly=("#ffd126",ten,0)
+        elif chua and cfg["unique"] and t.get("loai")=="unique":
+            ly=("#ff00ff","Unique map",0)
+        elif chua and cfg["lineage"] and "lineage" in t.get("tags",()):
+            ly=("#00ff00","Lineage gem map",0)
+        elif chua and cfg["arbiter"] and "arbiter" in t.get("tags",()):
+            ly=("#ff4040","Arbiter map",0)
+        noi=bool(ly or tim or o in du)
+        an=cfg[{"Mở":"mo","Xong":"xong"}.get(t["tt"],"khoa")] or cfg["bien_trong"] and co_mod and t["biome"]=="Ocean"
+        if an and not noi and not t.get("bug"):
+            continue
+        p=duong(o,truoc,nguon)
+        buoc=len(p)-1 if p else -1
+        di=p if ly and cfg["duong"] and p and not (ly[2] and buoc>ly[2]) else None
+        ra.append({"t":t,"ten":ten,"ly":ly,"noi":noi,"buoc":buoc,"di":di})
+    return ra
+
+
+def qua_day(o,ds):
+    """Các đích có đường đi ngang map này."""
+    return list(dict.fromkeys((x["ten"],x["ly"][0]) for x in ds if x["di"] and o in x["di"][:-1]))
+
+
+# ---- vùng
+def vung(a,it):
+    g=mang(a)[0]
+    ds=a["nodes"]
+    vi={tuple(t["xy"]):i for i,t in enumerate(ds)}
+    thay,ra=set(),[]
+    for i,t in enumerate(ds):
+        if i in thay:
+            continue
+        thay.add(i)
+        cho,co=[i],[]
+        while cho:
+            j=cho.pop()
+            x=ds[j]
+            if x.get("loai")=="normal" and all(k=="1.0c_ho_bug" for k in x.get("tags",())):
+                co.append(j)
+            for b in g.get(tuple(x["xy"]),()):
+                k=vi.get(b)
+                if k is not None and k not in thay and ds[k].get("bi")==t.get("bi"):
+                    thay.add(k)
+                    cho.append(k)
+        if len(co)<max(2,it):
+            continue
+        dem={}
+        for j in co:
+            if ds[j]["tt"]!="Xong":
+                for n in ds[j]["nd"]:
+                    dem[n]=dem.get(n,0)+1
+        x,y=(sum(ds[j]["xy"][k] for j in co)/len(co) for k in (0,1))
+        giua=min(co,key=lambda j:(ds[j]["xy"][0]-x)**2+(ds[j]["xy"][1]-y)**2)
+        ra.append(dict(biome=t["biome"],mau=t["mau"],map=co,giua=giua,tong=len(co),xong=sum(ds[j]["tt"]=="Xong" for j in co),
+            mo=sum(ds[j]["tt"]=="Mở" for j in co),nd=sorted(dem.items(),key=lambda v:(-v[1],v[0].casefold()))))
+    return ra
+
+
+def nac_phong(z):
+    return round((z-.85)/.05) if .84<=z<=1.26 else -1
+
+
+# ---- mũi tên ra ngoài màn hình
+def mui_ten(ds,w,h,xa,le=22):
+    """Mỗi loại đích chỉ lấy map gần nhất nằm ngoài màn hình. Trả các tia từ tâm tới mép."""
+    gan={}
+    for x in ds:
+        t=x["t"]
+        if not x["ly"] or x["buoc"]<0 or x["ly"][2] and x["buoc"]>x["ly"][2] or 0<=t["x"]<=w and 0<=t["y"]<=h:
+            continue
+        dx,dy=t["x"]-w/2,t["y"]-h/2
+        k=((dx*2/w)**2+(dy*2/h)**2)**.5
+        if (not xa or k<=xa) and (x["ly"][1] not in gan or k<gan[x["ly"][1]][0]):
+            gan[x["ly"][1]]=k,x,dx,dy
+    ra=[]
+    for ten,(_,x,dx,dy) in gan.items():
+        k=min((w/2-le)/abs(dx) if dx else 1e9,(h/2-le)/abs(dy) if dy else 1e9)
+        d=(dx*dx+dy*dy)**.5
+        ra.append(dict(ten=ten,mau=x["ly"][0],buoc=x["buoc"],x=w/2+dx*k,y=h/2+dy*k,u=dx/d,v=dy/d))
+    return ra
+
+
+# ---- hideout
+def hideout_bug(a):
+    """Map thêm ở 1.0.3c nằm cạnh hideout: có tin thưởng đặt lên đó không được trả."""
+    g=mang(a)[0]
+    vi={tuple(t["xy"]):t for t in a["nodes"]}
+    dem={}
+    for o,t in vi.items():
+        if t["ma"]=="PlayerAtlasHideout" and t["tt"]!="Xong":
+            for b in g.get(o,()):
+                x=vi.get(b)
+                if x and x["tt"]!="Xong" and "1.0c_ho_bug" in x.get("tags",()):
+                    x["bug"]=True
+                    dem[o]=dem.get(o,0)+1
+    return dem
+
+
+# ---- Ritual
+M32 = 0xFFFFFFFF
+MAT1,MAT2,TMAT = 0x8F7011EE,0xFC78FF1F,0x3793FDFF
+
+
+class TinyMT32:
+    """Biến thể game dùng: hai phép dịch bit ngược với bản chuẩn, không thay bằng thư viện."""
+    def __init__(self,*key):
+        s=[0,MAT1,MAT2,TMAT]
+        n=len(key)
+        mix1=lambda x:((x^(x>>27))*1664525)&M32
+        mix2=lambda x:((x^(x>>27))*1566083941)&M32
+        r=mix1(s[0]^s[1]^s[3])
+        s[1]=(s[1]+r)&M32
+        r=(r+n)&M32
+        s[2]=(s[2]+r)&M32
+        s[0]=r
+        i=1
+        for j in range(max(n+1,8)-1):
+            r=mix1(s[i]^s[(i+1)%4]^s[(i+3)%4])
+            s[(i+1)%4]=(s[(i+1)%4]+r)&M32
+            r=(r+(key[j] if j<n else 0)+i)&M32
+            s[(i+2)%4]=(s[(i+2)%4]+r)&M32
+            s[i]=r
+            i=(i+1)%4
+        for _ in range(4):
+            r=mix2((s[i]+s[(i+1)%4]+s[(i+3)%4])&M32)
+            s[(i+1)%4]^=r
+            r=(r-i)&M32
+            s[(i+2)%4]^=r
+            s[i]=r
+            i=(i+1)%4
+        self.s=s
+        for _ in range(8):
+            self.buoc()
+
+    def buoc(self):
+        a,b,c,y=self.s
+        x=(a&0x7FFFFFFF)^b^c
+        y^=(y<<1)&M32
+        m=x^(x>>1)^y
+        le=m&1
+        self.s=[b,c^(MAT1 if le else 0),y^((m<<10)&M32)^(MAT2 if le else 0),m]
+
+    def rut(self):
+        self.buoc()
+        t=(self.s[0]+(self.s[2]>>8))&M32
+        return self.s[3]^t^(TMAT if t&1 else 0)
+
+    def duoi(self,n):
+        if n<=1:
+            return 0
+        while True:
+            r=self.rut()
+            if not (M32//n<=r//n and M32%n!=n-1):
+                return r%n
+
+
+def rut_mod(line,da,i,luot,be,bo=0):
+    r,tong,chon=TinyMT32(line,da,i,luot),0,None
+    for x in be:
+        if bo and x["stat"]==bo:
+            continue
+        tong+=x["w"]
+        if r.duoi(tong)<x["w"]:
+            chon=x
+    return chon
+
+
+def be_ritual(rows,stat):
+    return [x for x in rows if x["w"]>0 and (x["cond"]==0 or stat.get(x["cond"]+1))]
+
+
+def hai_mod(line,da,i,be,ti):
+    a=rut_mod(line,da,i,0,be)
+    if not a:
+        return None,None
+    if ti<=0 or ti<100 and TinyMT32(line,da,i,2446998233).duoi(100)>=ti:
+        return a["text"],None
+    b=rut_mod(line,da,i,1,be,a["stat"])
+    return a["text"],b and b["text"]
+
+
+def so_ritual(stat):
+    """Số map thêm và tỉ lệ thưởng thứ hai. Mã stat có bản lệch đi 1."""
+    u=26245 if 26245 in stat or 26247 not in stat else 26246
+    return max(0,min(25,stat.get(u,0))),stat.get(u+1,0)
+
+
+def nhan_ngan(s):
+    m=re.match(r"(\d+) (.+?Orbs?.*)$",s)
+    if m:
+        return "%s x%s"%(m[2],m[1])
+    if s.startswith("Omen of "):
+        return "Omen: "+s[8:]
+    if s.startswith("Contains a very rare Unique"):
+        return "Very Rare Unique"
+    if s.startswith("Contains "):
+        return s[9:]
+    for k,v in (("additional pack","+Monster Packs"),("no Cost the first time","+Free Reroll"),("additional Favour reroll","+1 Reroll"),
+                ("reduced Tribute","-Reroll Cost"),("increased Tribute","+25% Tribute"),("increased number of Favours","+Favours")):
+        if k.lower() in s.lower():
+            return v
+    return s
+
+
+def chan_ritual(nodes):
+    return {tuple(t["xy"]) for t in nodes if t["tt"]=="Xong" or t.get("rieng") or t.get("loai")=="unique" or {"tower","hideout"}&set(t.get("tags",()))}
+
+
+def du_kien(rt):
+    """Số map của cả đường Ritual."""
+    return len(rt["da"])+rt["con"] if rt.get("con") else 5+so_ritual(rt["stat"])[0]
+
+
+def du_doan(rt,nodes,rows,dau):
+    """Thưởng ở các map tiếp theo nếu bắt đầu từ `dau` (map đang rê chuột). Chỉ khi chưa chọn map nào."""
+    if not rt or not rt["che"] or rt["da"] or not dau or rt["cho"] and dau not in rt["cho"]:
+        return {}
+    be,bang,chan=be_ritual(rows,rt["stat"]),rt["bang"],chan_ritual(nodes)
+    ti=so_ritual(rt["stat"])[1]
+    sau=min(16,max(0,du_kien(rt)-1))
+    dem=[20000]
+
+    def toi(o,qua,can):
+        if can<=0:
+            return True
+        dem[0]-=1
+        if dem[0]<0:
+            return False
+        return any(b not in chan and b not in qua and toi(b,qua|{b},can-1) for b in bang.get(o,()))
+    ra,thay,q,con={},{dau},deque([(dau,frozenset([dau]),0)]),4000
+    while be and q and con>0:
+        o,qua,n=q.popleft()
+        if n>=sau:
+            continue
+        for i,b in enumerate(sorted(c for c in bang.get(o,()) if c not in qua)):
+            if b in thay:
+                continue
+            if b in chan:
+                thay.add(b)
+                continue
+            if toi(b,qua|{b},sau-n-1):
+                thay.add(b)
+                x,y=hai_mod(rt["line"],len(qua),i,be,ti)
+                if x:
+                    ra[b]=x+("\n"+y if y else "")
+                    con-=1
+                q.append((b,qua|{b},n+1))
+    return ra
+
+
+def doan_da(rt,rows):
+    """Thưởng tính được cho các map đã chọn, để đối chiếu với chữ game ghi. None ở chỗ không tính được."""
+    be,ti=be_ritual(rows,rt["stat"]),so_ritual(rt["stat"])[1]
+    da=[tuple(o) for o in rt["da"]]
+    ra=[None]*min(1,len(da))
+    for n in range(1,len(da)):
+        ke=sorted(c for c in rt["bang"].get(da[n-1],()) if c not in da[:n])
+        x=hai_mod(rt["line"],n,ke.index(da[n]),be,ti) if da[n] in ke and be else (None,None)
+        ra.append(x if x[0] else None)
+    return ra
+
+
+def ghi_ritual(rt,rows):
+    """Một dòng nhật ký cho trạng thái đường Ritual hiện tại, hoặc None khi game chưa ghi thưởng nào."""
+    chu_=rt.get("chu") or {}
+    ds=[dict(loai="da" if i<len(rt["da"]) else "cho",xy=list(o),chu=chu_.get(tuple(o),"")) for i,o in enumerate([*rt["da"],*rt["cho"]])]
+    if not any(x["chu"] for x in ds):
+        return
+    for x,y in zip(ds,doan_da(rt,rows)):
+        x["doan"]=[z for z in y if z] if y else []
+        x["dung"]=all(z.casefold() in x["chu"].casefold() for z in x["doan"]) if x["doan"] and x["chu"] else None
+    return dict(line=rt["line"],con=rt["con"],map=ds)
+
+
+TRAN = 8192
+
+
+def tuyen_ritual(rt,nodes,rows,trong,loc="",dung=lambda:False):
+    """Liệt kê mọi đường Ritual, cộng trọng số rồi xếp giảm dần. Trả (các đường, có bị cắt không)."""
+    if not rt or not rt["che"]:
+        return [],False
+    chan=chan_ritual(nodes)
+    da=rt["da"]
+    if da:
+        dau=[da[-1]]
+    else:
+        dau=sorted(tuple(t["xy"]) for t in nodes if t["tt"]=="Mở" and tuple(t["xy"]) not in chan)
+        if rt["cho"]:
+            dau=[o for o in dau if o in rt["cho"]]
+    be,bang=be_ritual(rows,rt["stat"]),rt["bang"]
+    goc=len(da) or 1
+    sau=max(0,du_kien(rt)-goc)
+    if not dau or not be or not sau:
+        return [],False
+    ti=so_ritual(rt["stat"])[1]
+    nho,ra,moi=({},[],max(32,TRAN//len(dau)))
+    cat=[False]
+
+    def mod(n,i):
+        if (n,i) not in nho:
+            nho[n,i]=tuple(x and nhan_ngan(x) for x in hai_mod(rt["line"],n,i,be,ti))
+        return nho[n,i]
+
+    def di(o,path,mods,qua,den):
+        if dung():
+            return
+        if len(mods)>=sau:
+            if len(ra)>=min(TRAN,den):
+                cat[0]=True
+            else:
+                ra.append((list(path),list(mods)))
+            return
+        for i,b in enumerate(sorted(c for c in bang.get(o,()) if c not in qua)):
+            if len(ra)>=min(TRAN,den):
+                cat[0]=True
+                return
+            m=b not in chan and mod(goc+len(mods),i)
+            if m and m[0]:
+                di(b,path+[b],mods+[m],qua|{b},den)
+    for o in dau:
+        di(o,[o],[],frozenset(da or [o]),len(ra)+moi)
+        if len(ra)>=TRAN:
+            break
+    return xep_tuyen(ra,trong,loc),cat[0]
+
+
+def xep_tuyen(ds,trong,loc=""):
+    tu=tu_khoa(loc)
+    ra=[]
+    for path,mods in ds:
+        ten=[x for m in mods for x in m if x]+(["[2 mods]"] if any(m[1] for m in mods) else [])
+        if all(any(k in t.casefold() for t in ten) for k in tu):
+            ra.append((sum(trong.get(t,0) for m in mods for t in m if t),path,mods))
+    return sorted(ra,key=lambda x:(-x[0],x[1]))
+
+
+# ---- trạm tuyển quân
+def tuyen_quan(nodes,d,cfg):
+    """Nhãn theo ô, các ô mong muốn, và bảng gộp theo tên quân."""
+    linh={x["row"]:x for x in d["conquerors"]["troops"]}
+    dong={x["row"]:x for x in d["conquerors"]["recruits"]}
+    nhan,muon,nhom={},set(),{}
+    for t in nodes:
+        if not (t["ma"].startswith("Conquerors") and "Recruit" in t["ma"]):
+            continue
+        r=dong.get(t.get("quan"))
+        q=r and linh.get(r["troop"])
+        so=next((v for k,v in t.get("stat",()) if k==29036),0)
+        o=tuple(t["xy"])
+        if q:
+            nhan[o]=q["name"]+(" ×"+f"{so:,}".replace(",",".") if so>0 else "")
+            if q["id"] in cfg["muon"] and t["tt"]!="Xong":
+                muon.add(o)
+        if cfg["tuyen_mo"] and t["tt"]!="Mở":
+            continue
+        nhom.setdefault(q["name"] if q else "?",[]).append(dict(xy=o,tt=t["tt"],quan=q,so=so,gia=r["cost"] if r else 0))
+    return nhan,muon,nhom
+
+
+# ---- gộp mọi thứ cần vẽ
+def chuan_bi(a,cfg,d,chuot=None,chon=()):
+    """Tính nền cho một lần đọc. Giữ riêng trong a["ve"], không lẫn vào dữ liệu xuất ra."""
+    ds={tuple(t["xy"]):t for t in a["nodes"]}
+    g,truoc,nguon=mang(a)
+    rt=a.get("ritual")
+    nhan,muon,nhom=tuyen_quan(a["nodes"],d,cfg)
+    dich=d.get("dich",{}).get(cfg["ngon"],{})
+    for t in a["nodes"]:
+        t["diem"]=cfg["diem_rieng"].get(t["ten"],d["mapratings"].get(t["ten"]))
+        t["dich"]=[dich[x] for x in (t["ten"],*t["nd"]) if x in dich]
+    du={}
+    if cfg["ritual"] and rt and rt["che"]:
+        dau=next((o for o,t in ds.items() if chuot and t["tt"]=="Mở" and abs(t["x"]-chuot[0])*2<t["w"] and abs(t["y"]-chuot[1])*2<t["h"]),None)
+        du=du_doan(rt,a["nodes"],d["ritualmods"]["rows"],dau)
+    a["du_doan"]=du
+    xem=xet(a,cfg,d,nhan if cfg["tuyen"] else {},muon)
+    rieng=bool(rt and rt["che"] and (cfg["ritual"] or cfg["ritual_bang"]))
+    if rieng:                                             # đang chọn đường Ritual thì nhường chỗ cho thưởng
+        xem=[x for x in xem if tuple(x["t"]["xy"]) in du]
+    vu=vung(a,cfg["vung_it"]) if cfg["vung"] and not rieng and 0<=nac_phong(a.get("zoom") or 0)<=cfg["vung_nac"] else []
+    map_nhom={m.casefold():n for n in cfg["nhom_map"][::-1] for m in n["map"]}
+    if vu:
+        an={i for v in vu for i in v["map"]}
+        an={tuple(a["nodes"][i]["xy"]) for i in an}
+        xem=[x for x in xem if x["noi"] or x["t"].get("bug") and cfg["hideout_bug"] or tuple(x["t"]["xy"]) not in an or x["ten"].casefold() in map_nhom]
+    w,h=a["wh"]
+    them=[]
+    for o,m in chon:                                      # đích bấm chọn trong bảng Hideout, Tuyển quân
+        p=duong(tuple(o),truoc,nguon)
+        if tuple(o) in ds:
+            them.append((tuple(o),m,p))
+    hien={(x[0]>>4,x[1]>>4) for x in a.get("tau",()) if x[2]}
+    suong={}
+    for x in a.get("tau",()):
+        k=x[0]>>4,x[1]>>4
+        if k not in hien and tuple(x[:2]) in ds:
+            suong.setdefault(k,tuple(x[:2]))
+    a["ve"]=dict(ds=ds,xem=xem,du=du,rieng=rieng,vung=vu,map_nhom=map_nhom,mui=mui_ten(xem,w,h,cfg["muiten_xa"]) if cfg["muiten"] and not rieng else [],
+        them=them,suong=suong,dich=dich,nhom_quan=nhom,muon=muon)
+    return a["ve"]
+
+
+# ---- thế trận ba phe
+PHE = (("Ezomyte","#4fa3d9","River Keep"),("Maraketh","#e39e3d","Desert Rampart"),("Karui","#db4545","Island Stronghold"))
+
+
+def tom_phe(j):
+    """Gộp danh sách lâu đài của GGG thành số theo phe. Bỏ tên tài khoản."""
+    phe,trang,cong={},0,0
+    for x in j["data"]:
+        k=x.get("faction")
+        if not k: continue
+        p=phe.setdefault(str(k)[:30],[0,0,0.0])
+        p[0]+=1
+        p[1]+=int(x.get("commanders") or 0)
+        p[2]+=float(x.get("relative_strength") or 0)
+        co=x.get("flags")
+        for f in [f for f,v in co.items() if v not in (None,False)] if isinstance(co,dict) else ():
+            f=str(f).lower()
+            if "blood" in f or "moon" in f: trang+=1
+            elif "attack" in f or "siege" in f: cong+=1
+    return dict(phe=phe,trang=trang,cong=cong,luc=str((j.get("meta") or {}).get("last_update") or "")[:30])
+
+
+def dong_phe(p):
+    """[(phe, màu, lâu đài, số, phần trăm)] và các số chung."""
+    tong=sum(v[0] for v in p["phe"].values())
+    ra=[(t,m,l,p["phe"].get(t,[0])[0],100*p["phe"].get(t,[0])[0]/tong if tong else 0) for t,m,l in PHE]
+    return ra,dict(tong=tong,tuong=sum(v[1] for v in p["phe"].values()),suc=100*sum(v[2] for v in p["phe"].values())/tong if tong else 0)
+
+
+def xuat_duoc(a):
+    """Bản ghi để gửi đi: bỏ phần tính thêm và tên chủ hideout."""
+    r={k:v for k,v in a.items() if k not in ("ve","mang","du_doan","bug_ho")}
+    r["nodes"]=[{k:v for k,v in t.items() if k not in ("chu","dich")} for t in a["nodes"]]
+    if r.get("ritual"):
+        r["ritual"]=dict({k:v for k,v in r["ritual"].items() if k!="chu"},bang=[[*k,v] for k,v in r["ritual"]["bang"].items()])
+    return r
+
+
+def nhap(a):
+    """Đọc lại bản ghi."""
+    rt=a.get("ritual")
+    if rt:
+        o=lambda ds:[tuple(x) for x in ds]
+        a["ritual"]=dict(rt,bang={(x,y):o(v) for x,y,v in rt["bang"]},da=o(rt["da"]),cho=o(rt["cho"]),stat={int(k):v for k,v in rt["stat"].items()})
+    for t in a["nodes"]:
+        t["xy"]=tuple(t["xy"])
+    a["bug_ho"]=hideout_bug(a)
+    return a

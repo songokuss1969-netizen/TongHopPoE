@@ -4,7 +4,7 @@ Tool chạy trên máy bạn cho Path of Exile 2 (có cả PoE 1): tìm kèo đ�
 
 ## Cảnh báo: có thể bị khóa tài khoản game
 
-Radar, Runecraft Helper, Auto Flask và chế độ Party của Profit map đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana. Dùng các phần này có thể làm tài khoản Path of Exile bị khóa.
+Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và chế độ Party của Profit map đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự bấm chuột để nhặt đồ. Dùng các phần này có thể làm tài khoản Path of Exile bị khóa.
 
 Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 

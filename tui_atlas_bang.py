@@ -1,0 +1,742 @@
+"""Bảng Atlas mở trong game: tìm map, mục tiêu, Ritual, hideout, tuyển quân và các nút chỉnh."""
+import threading,time
+import tkinter as tk
+from tkinter import colorchooser
+from tui_atlas_luat import BUOC,MAP_GOC,SO,TRONG_SO,cau_hinh,dong_phe,duong,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
+
+NEN,NEN2,NUT,CHU,MO,VANG,XANH="#131c23","#1b262f","#273541","#e8edf1","#93a3b0","#ffe5ac","#7fd8c4"
+MAU_TUYEN=("#4dc3ff","#ff9f43","#7bed9f","#ff6b81","#c79bff","#ffe066","#5eead4","#f78fb3")
+CONG_TAC=(("Nhãn",(("xong","Ẩn map đã xong"),("khoa","Ẩn map chưa mở / khóa cổng"),("mo","Ẩn map chạy được"),("bien_trong","Ẩn map Ocean không có mod đang tìm"),("diem","Điểm đánh giá"),
+        ("nd","Nội dung map"),("bien","Viền theo biome"),("the","Thẻ chi tiết khi rê chuột"),("icon","Icon nội dung trên nhãn"),("thanh","Thanh tìm map khi mở Atlas"),("so_node","Số thứ tự node"))),
+    ("Đường đi",(("canh","Mọi cạnh của Atlas"),("duong","Đường tới mục tiêu"),("thang","Vẽ thẳng, không theo cạnh"),("tim_duong","Đường tới map đang tìm"),("unique","Đường tới mọi Unique map"),("lineage","Đường tới map Lineage gem"),
+        ("arbiter","Đường tới map Arbiter"),("muiten","Mũi tên chỉ đích ngoài màn hình"),("tau","Tàu trong sương và cạnh của khối biển"))),
+    ("Khác",(("vung","Gộp vùng khi thu nhỏ"),("ritual","Đoán thưởng Ritual trên map"),("ritual_bang","Liệt kê đường Ritual"),("hideout","Nhãn thưởng hideout"),("hideout_bug","Cảnh báo map lỗi thưởng hideout"),
+        ("tuyen","Tên quân trên trạm tuyển"),("tran","Gợi ý xếp trận"),("tran_bang","Khung chữ cạnh bảng trận"),("doi","Gợi ý đội hình"),("debug","Tự mở bảng này"))))
+SO_TEN=(("co","Cỡ chữ %",10),("icon_co","Cỡ icon",2),("lech_x","Dời nhãn sang phải",2),("lech_y","Dời nhãn xuống dưới",2),("vien","Độ dày viền biome",1),("canh_day","Độ dày cạnh Atlas",1),("net","Độ dày đường %",25),("thua","Khoảng cách mũi tên trên đường",1),("vung_nac","Gộp vùng từ nấc thu nhỏ",1),("vung_it","Vùng có ít nhất (map)",1),
+    ("muiten_xa","Mũi tên chỉ xa tới (0 là hết)",1),("tim_xa","Chỉ vẽ đường tìm trong tầm (0 là hết)",1))
+TRANG=("Tìm map","Mục tiêu","Ritual","Hideout","Tuyển quân","Trận","Nhóm màu","Điểm","Faction","Hiển thị","Trạng thái")
+
+
+class Bang:
+    def __init__(self,at):
+        self.at=at
+        self.trang=getattr(at,"trang","Tìm map")
+        p=self.r=tk.Toplevel(at.lop.r,bg=NEN)
+        p.title("Flip • Tìm map & chỉ đường")
+        p.attributes("-topmost",True)
+        p.geometry(getattr(at,"cho_bang","")or "700x600")
+        p.minsize(460,320)
+        p.protocol("WM_DELETE_WINDOW",at.bang)
+        h=tk.Frame(p,bg=NEN2)
+        h.pack(fill="x")
+        self.tab={}
+        for i,t in enumerate(TRANG):
+            self.tab[t]=b=tk.Button(h,text=t,bd=0,padx=8,pady=6,command=lambda t=t:self.mo(t),font=("Segoe UI",9,"bold"),cursor="hand2")
+            b.grid(row=i//6,column=i%6,sticky="ew")
+        for i in range(6): h.columnconfigure(i,weight=1)
+        self.msg=tk.Label(p,bg=NEN,fg=VANG,anchor="w",wraplength=560,justify="left")
+        self.msg.pack(side="bottom",fill="x",padx=10)
+        than=tk.Frame(p,bg=NEN)
+        than.pack(fill="both",expand=True)
+        self.cv=tk.Canvas(than,bg=NEN,bd=0,highlightthickness=0)
+        cuon=tk.Scrollbar(than,command=self.cv.yview)
+        self.cv.configure(yscrollcommand=cuon.set)
+        cuon.pack(side="right",fill="y")
+        self.cv.pack(fill="both",expand=True)
+        self.f=None
+        p.bind("<MouseWheel>",lambda e:self.cv.yview_scroll(-1 if e.delta>0 else 1,"units"))
+        self.ky=self.viec=None
+        self.ds,self.cat,self.tho=[],False,[]
+        self.mo_ra=set()
+        self.loc_hide=""
+        self.luc=0
+        self.mo(self.trang)
+
+    def dong(self):
+        if self.viec: self.viec.set()
+        self.at.tuyen_rt=[]
+        self.at.cho_bang=self.r.winfo_geometry()
+        self.r.destroy()
+
+    def bao(self,s):
+        self.msg.config(text=s)
+
+    # ---- mảnh ghép
+    def mo(self,t,giu=False):
+        self.trang=self.at.trang=t
+        for k,b in self.tab.items():
+            b.config(bg=XANH if k==t else NEN2,fg=NEN if k==t else CHU)
+        y=self.cv.yview()[0] if giu else 0
+        if self.f: self.f.destroy()
+        self.cv.delete("all")
+        f=self.f=tk.Frame(self.cv,bg=NEN,padx=12,pady=8)
+        w=self.cv.create_window(0,0,window=f,anchor="nw")
+        f.bind("<Configure>",lambda e:self.cv.configure(scrollregion=(0,0,1,f.winfo_reqheight())))
+        self.cv.bind("<Configure>",lambda e:self.cv.itemconfigure(w,width=e.width))
+        self.cv.itemconfigure(w,width=max(1,self.cv.winfo_width()))
+        self.song=None                                    # hàm cập nhật phần đổi theo game
+        self.dau=None
+        {"Tìm map":self.t_tim,"Mục tiêu":self.t_muc,"Ritual":self.t_ritual,"Hideout":self.t_hide,"Tuyển quân":self.t_tuyen,"Trận":self.t_tran,
+            "Faction":self.t_phe,"Nhóm màu":self.t_nhom,"Điểm":self.t_diem,"Hiển thị":self.t_hien,"Trạng thái":self.t_tt}[t]()
+        if self.song: self.song()
+        f.update_idletasks()
+        self.cv.configure(scrollregion=(0,0,1,f.winfo_reqheight()))
+        self.cv.yview_moveto(y)
+
+    def lai(self):
+        self.mo(self.trang,True)
+
+    def L(self,cha,s,m=CHU,dam=False,**o):
+        return tk.Label(cha,text=s,fg=m,bg=cha["bg"],font=("Segoe UI",10,"bold" if dam else "normal"),justify="left",anchor="w",**o)
+
+    def N(self,cha,s,f,bat=False,**o):
+        return tk.Button(cha,text=s,command=f,bg=XANH if bat else NUT,fg=NEN if bat else CHU,bd=0,padx=8,pady=3,font=("Segoe UI",9),cursor="hand2",**o)
+
+    def H(self,cha=None,**o):
+        h=tk.Frame(cha or self.f,bg=NEN)
+        h.pack(**{"fill":"x","pady":2,**o})
+        return h
+
+    def E(self,cha,v,f,rong=30):
+        """Ô gõ chữ, gọi f sau khi ngừng gõ nửa giây hoặc nhấn Enter."""
+        s=tk.StringVar(self.r,v)
+        e=tk.Entry(cha,textvariable=s,width=rong,bg=NUT,fg=CHU,insertbackground=CHU,bd=0,font=("Segoe UI",10))
+        e.bien,e.hen=s,None
+        def goi():
+            e.hen=None
+            f(s.get())
+        def doi(*_):
+            if e.hen: self.r.after_cancel(e.hen)
+            e.hen=self.r.after(500,goi)
+        s.trace_add("write",doi)
+        e.bind("<Return>",lambda _:f(s.get()))
+        e.bind("<Destroy>",lambda _:e.hen and self.r.after_cancel(e.hen))
+        return e
+
+    def mau(self,cha,m,f):
+        def chon():
+            c=colorchooser.askcolor(m,parent=self.r)[1]
+            if c: f(c)
+        return tk.Button(cha,bg=m,activebackground=m,width=2,bd=1,command=chon,cursor="hand2")
+
+    def luoi(self,cha,ds,cot=3):
+        h=self.H(cha)
+        for i in range(cot): h.columnconfigure(i,weight=1,uniform="c")
+        for i,(s,f,b,*nd) in enumerate(ds):
+            i_=self.at.icon.lay(nd[0],20) if nd else None
+            self.N(h,s,f,b,anchor="w",**({"image":i_,"compound":"left"} if i_ else {})).grid(row=i//cot,column=i%cot,sticky="ew",padx=2,pady=2)
+
+    @property
+    def cfg(self):
+        return self.at.cfg
+
+    def luu(self,**k):
+        self.at.luu(**k)
+        self.lai()
+
+    @property
+    def a(self):
+        return self.at.anh[1] if self.at.anh else None
+
+    def nhip(self,hien):
+        if not hien:
+            if self.r.state()!="withdrawn": self.r.withdraw()
+            return
+        if self.r.state()=="withdrawn": self.r.deiconify()
+        if time.time()-self.luc<.5: return
+        self.luc=time.time()
+        self.tinh_ritual()
+        if self.song: self.song()
+
+    def khoi(self,lam):
+        """Phần thân đổi theo game: chỉ dựng lại khi dữ liệu khác."""
+        o=tk.Frame(self.f,bg=NEN)
+        o.pack(fill="x")
+        cu=[None]
+        def song():
+            ky,ve=lam()
+            if ky!=cu[0]:
+                cu[0]=ky
+                for w in o.winfo_children(): w.destroy()
+                ve(o)
+        self.song=song
+
+    # ---- tìm map
+    def t_tim(self):
+        c=self.cfg
+        d=self.at.data
+        self.L(self.f,"Tên map hoặc nội dung",VANG,True).pack(anchor="w")
+        h=self.H()
+        gy=tk.Frame(self.f,bg=NEN)
+        def chon(t):
+            s=e.bien.get()
+            e.bien.set((s.rpartition(",")[0]+", " if "," in s else "")+t)
+            e.icursor("end")
+        def goi(*_):
+            for w in gy.winfo_children(): w.destroy()
+            ds=goi_y(e.bien.get(),d,d["dich"].get(self.cfg["ngon"],{}))
+            if ds and ds!=[e.bien.get().rpartition(",")[2].strip()]:
+                self.luoi(gy,[(self.at.dich(t),lambda t=t:chon(t),False,t) for t in ds],4)
+            else: tk.Frame(gy,bg=NEN,height=1).pack()
+        e=self.E(h,c["tim"],lambda s:(self.at.luu(tim=s),self.song and self.song()),34)
+        e.bien.trace_add("write",goi)
+        e.pack(side="left",ipady=4)
+        self.N(h,"Xóa hết",lambda:self.luu(tim="",tim_nd=[],tim_biome=[])).pack(side="left",padx=6)
+        gy.pack(fill="x")
+        self.L(self.f,"Tìm nhiều thứ thì cách nhau bằng dấu phẩy. Nội dung chọn bên dưới phải có đủ trong map.",MO,wraplength=600).pack(anchor="w")
+        e.focus_set()
+        def lam():
+            a=self.a
+            dem,bi={},{}
+            for t in a["nodes"] if a else ():
+                if t["tt"]!="Xong":
+                    bi[t["bi"]]=bi.get(t["bi"],0)+1
+                    for n in t["nd"]: dem[n]=dem.get(n,0)+1
+            d=self.at.data
+            c=self.cfg
+            def ve(o):
+                self.L(o,"Biome",VANG,True).pack(anchor="w",pady=(6,0))
+                self.luoi(o,[("%s  %d"%(x["Label"],bi.get(int(k),0)),lambda k=int(k):self.doi_ds("tim_biome",k),int(k) in c["tim_biome"]) for k,x in d["biome"].items() if bi.get(int(k)) or int(k) in c["tim_biome"] or not a],4)
+                self.L(o,"Nội dung",VANG,True).pack(anchor="w",pady=(6,0))
+                ten=sorted(set(dem)|set(c["tim_nd"]),key=lambda n:(-dem.get(n,0),n))
+                self.luoi(o,[(" %s  %d"%(self.at.dich(n),dem.get(n,0)),lambda n=n:self.doi_ds("tim_nd",n),n in c["tim_nd"],n) for n in ten])
+                if not a: self.L(o,"Mở Atlas trong game để thấy danh sách nội dung.",MO).pack(anchor="w")
+                if a and (c["tim"] or c["tim_nd"] or c["tim_biome"]):
+                    self.L(o,"%d map khớp, gần nhất trước. Bấm để vẽ đường tới đó."%len(kq) if kq else "Không có map chưa xong nào khớp trong vùng Atlas đã tải.",VANG,True).pack(anchor="w",pady=(6,0))
+                for b,t in kq[:40]:
+                    self.dong_map(o,b,t)
+            kq=ket_qua(a,c) if a else []
+            gan=tuple((b,t["xy"],t["ten"],tuple(t["nd"])) for b,t in kq)
+            return (tuple(sorted(dem.items())),tuple(sorted(bi.items())),tuple(c["tim_nd"]),tuple(c["tim_biome"]),c["tim"],gan,bool(a),self.at.chon.get("tim")),ve
+        self.khoi(lam)
+
+    def dong_map(self,o,b,t):
+        """Một kết quả tìm: bấm để vẽ đường tới map đó, bấm lại để bỏ."""
+        xy=tuple(t["xy"])
+        self.N(o,"%s   %s   %s"%("%d map"%b if b>=0 else "chưa có đường",self.at.dich(t["ten"]),", ".join(map(self.at.dich,t["nd"]))),
+            lambda:self.chon_dich("tim",xy,"#7fd8c4"),self.at.chon.get("tim",(None,))[0]==xy,anchor="w").pack(fill="x",pady=1)
+
+    def doi_ds(self,k,v):
+        ds=self.cfg[k]
+        self.at.luu(**{k:[x for x in ds if x!=v] if v in ds else ds+[v]})
+        if self.song: self.song()
+
+    # ---- mục tiêu
+    def sua_nhom(self,i,**k):
+        ds=[dict(g,**k) if j==i else g for j,g in enumerate(self.cfg["nhom"])]
+        self.luu(nhom=ds)
+
+    def sua_muc(self,i,j,**k):
+        g=self.cfg["nhom"][i]
+        self.sua_nhom(i,muc=[dict(m,**k) if n==j else m for n,m in enumerate(g["muc"])])
+
+    def t_muc(self):
+        d=self.at.data
+        self.L(self.f,"Bật một nhóm để vẽ đường tới các map hợp lệ. Mục tiêu luôn hiện, kể cả khi đang ẩn loại map đó.",MO,wraplength=600).pack(anchor="w")
+        for i,g in enumerate(self.cfg["nhom"]):
+            h=self.H()
+            self.N(h,"Bật" if g["bat"] else "Tắt",lambda i=i,g=g:self.sua_nhom(i,bat=not g["bat"]),g["bat"],width=4).pack(side="left")
+            k=g["khoa"] or "*"+str(i)
+            self.N(h,("▾ " if k in self.mo_ra else "▸ ")+g["ten"]+"  (%d/%d)"%(sum(m["bat"] for m in g["muc"]),len(g["muc"])),lambda k=k:(self.mo_ra.symmetric_difference_update({k}),self.lai())).pack(side="left",padx=6)
+            if not g["khoa"]:
+                self.N(h,"Xóa nhóm",lambda i=i:self.luu(nhom=[x for j,x in enumerate(self.cfg["nhom"]) if j!=i])).pack(side="right")
+            if k not in self.mo_ra: continue
+            for j,m in enumerate(g["muc"]):
+                h=self.H(padx=(18,0))
+                self.N(h,"Bật" if m["bat"] else "Tắt",lambda i=i,j=j,m=m:self.sua_muc(i,j,bat=not m["bat"]),m["bat"],width=4).pack(side="left")
+                self.mau(h,m["mau"],lambda c,i=i,j=j:self.sua_muc(i,j,mau=c)).pack(side="left",padx=5)
+                self.L(h,ten_muc(m["m"],d)).pack(side="left")
+                if not g["khoa"]:
+                    self.N(h,"✕",lambda i=i,j=j:self.sua_nhom(i,muc=[x for n,x in enumerate(self.cfg["nhom"][i]["muc"]) if n!=j])).pack(side="right")
+                self.dem(h,m["buoc"],1,0,500,lambda v,i=i,j=j:self.sua_muc(i,j,buoc=v),"bước")
+            if not g["khoa"]:
+                self.them_muc(i,d)
+        h=self.H(pady=(12,0))
+        e=self.E(h,"",lambda s:None,24)
+        e.pack(side="left",ipady=3)
+        self.N(h,"Thêm nhóm của bạn",lambda:e.get().strip() and self.luu(nhom=self.cfg["nhom"]+[{"khoa":"","ten":e.get(),"bat":True,"muc":[]}])).pack(side="left",padx=6)
+        self.L(self.f,"Số bước 0 là không giới hạn.",MO).pack(anchor="w")
+
+    def them_muc(self,i,d):
+        """Gợi ý theo chữ đang gõ: map, nội dung, mod Expedition."""
+        h=self.H(padx=(18,0))
+        kq=tk.Frame(self.f,bg=NEN)
+        kq.pack(fill="x",padx=(18,0))
+        nguon=[(m["name"],"name:"+m["name"]) for m in d["maps"].values()]+[(x["name"],x["name"]) for x in d["mapcontent"].values() if x["name"][:1]!="["]
+        nguon+=[(x["name"],"stat:"+x["stat"]) for x in d["expeditionmods"].values()]+[("Loại: mọi Unique map","type:unique"),("Loại: tower","tag:tower"),("Loại: deadlyboss","tag:deadlyboss"),("Loại: arbiter","tag:arbiter"),("Loại: pinnacle","tag:pinnacle")]
+        nguon=sorted(dict.fromkeys(nguon))
+        def them(m):
+            g=self.cfg["nhom"][i]
+            if all(x["m"]!=m for x in g["muc"]):
+                self.sua_nhom(i,muc=g["muc"]+[{"m":m,"mau":MAU_TUYEN[len(g["muc"])%8],"bat":True,"buoc":BUOC}])
+        def tim(s):
+            for w in kq.winfo_children(): w.destroy()
+            tu=s.strip().casefold()
+            if len(tu)>1:
+                self.luoi(kq,[(t,lambda m=m:them(m),False) for t,m in nguon if tu in t.casefold()][:12],2)
+        self.L(h,"Thêm map, nội dung, mod:",MO).pack(side="left")
+        self.E(h,"",tim,24).pack(side="left",padx=6,ipady=3)
+
+    def dem(self,h,v,buoc,a,b,f,don=""):
+        for s,w in (("+",min(b,v+buoc)),("−",max(a,v-buoc))):
+            if s=="−": self.L(h,("%d %s"%(v,don)).strip(),VANG).pack(side="right",padx=4)
+            self.N(h,s,lambda w=w:f(w),width=2).pack(side="right")
+
+    # ---- Ritual
+    def tinh_ritual(self):
+        """Liệt kê tuyến ở luồng riêng, chỉ khi trạng thái Ritual đổi."""
+        a=self.a
+        rt=a and a.get("ritual")
+        if not rt or not rt["che"] or not self.cfg["ritual_bang"]:
+            if self.ky is not None:
+                if self.viec: self.viec.set()
+                self.ky,self.ds,self.cat,self.tho=None,[],False,[]
+                self.at.tuyen_rt=[]
+            return
+        mo=tuple(sorted(tuple(t["xy"]) for t in a["nodes"] if t["tt"]=="Mở")) if not rt["da"] else ()
+        ky=rt["line"],tuple(rt["da"]),tuple(rt["cho"]),rt["con"],mo,tuple(sorted(rt["stat"].items()))
+        if ky==self.ky: return
+        if self.viec: self.viec.set()
+        self.ky=ky
+        viec=self.viec=threading.Event()
+        nodes,rows=a["nodes"],self.at.data["ritualmods"]["rows"]
+        def lam():
+            try:
+                ds,cat=tuyen_ritual(rt,nodes,rows,{},"",viec.is_set)
+            except Exception as e:
+                return self.at.loi(e)
+            if not viec.is_set():
+                self.tho,self.cat=[x[1:] for x in ds],cat
+        self.tho=[]
+        threading.Thread(target=lam,daemon=True).start()
+
+    def chon_tuyen(self,path,mods):
+        k=tuple(path)
+        cu=self.at.tuyen_rt
+        if any(x[0]==k for x in cu):
+            self.at.tuyen_rt=[x for x in cu if x[0]!=k]
+        else:
+            m=next((m for m in MAU_TUYEN if all(x[3]!=m for x in cu)),MAU_TUYEN[0])
+            self.at.tuyen_rt=cu[-7:]+[(k,path,mods,m)]
+        self.song()
+
+    def t_ritual(self):
+        c=self.cfg
+        h=self.H()
+        for k,t in (("ritual","Đoán trên map"),("ritual_bang","Liệt kê đường")):
+            self.N(h,t,lambda k=k:self.luu(**{k:not c[k]}),c[k]).pack(side="left",padx=(0,6))
+        self.N(h,"Bỏ chọn",lambda:(setattr(self.at,"tuyen_rt",[]),self.song())).pack(side="left")
+        self.N(h,"Nhật ký",lambda:(self.mo_ra.symmetric_difference_update({"nhat_ky"}),self.mo_ra.discard("trong_so"),self.lai()),"nhat_ky" in self.mo_ra).pack(side="left",padx=(6,0))
+        self.N(h,"Trọng số",lambda:(self.mo_ra.discard("nhat_ky"),self.mo_ra.symmetric_difference_update({"trong_so"}),self.lai()),"trong_so" in self.mo_ra).pack(side="left",padx=6)
+        if "nhat_ky" in self.mo_ra: return self.nhat_ky()
+        if "trong_so" in self.mo_ra:
+            ten=sorted({nhan_ngan(x["text"]) for x in self.at.data["ritualmods"]["rows"] if x["w"]>0}|set(c["trong_so"]))
+            self.N(self.H(),"Về trọng số gốc",lambda:self.luu(trong_so=dict(TRONG_SO))).pack(side="left")
+            for i,t in enumerate(ten):
+                if not i%2: h=self.H()
+                def ghi(s,t=t):
+                    try: v=int(s or 0)
+                    except ValueError: return self.bao("Trọng số phải là số nguyên.")
+                    self.at.luu(trong_so={**self.cfg["trong_so"],t:v})
+                o=tk.Frame(h,bg=NEN,width=295,height=26)
+                o.pack_propagate(False)
+                o.pack(side="left")
+                self.E(o,str(c["trong_so"].get(t,0)),ghi,6).pack(side="left",padx=(0,6))
+                self.L(o,t).pack(side="left")
+            return
+        h=self.H()
+        self.L(h,"Lọc thưởng:",MO).pack(side="left")
+        self.E(h,c["loc_ritual"],lambda s:self.at.luu(loc_ritual=s),26).pack(side="left",padx=6,ipady=3)
+        def lam():
+            a,c=self.a,self.cfg
+            rt=a and a.get("ritual")
+            # Chọn tiếp một map thì tuyến đã chọn ngắn lại theo.
+            cu={tuple(p) for p,_ in self.tho}
+            if self.tho and self.at.tuyen_rt:
+                moi=[]
+                for k,_,_,m in self.at.tuyen_rt:
+                    k=next((k[i:] for i in range(len(k)) if k[i:] in cu),None)
+                    if k: moi.append((k,list(k),next(q for p,q in self.tho if tuple(p)==k),m))
+                if [x[0] for x in moi]!=[x[0] for x in self.at.tuyen_rt]: self.at.tuyen_rt=moi
+            chon={x[0]:x[3] for x in self.at.tuyen_rt}
+            def ve(o):
+                if not rt or not rt["che"]:
+                    return self.L(o,"Chưa thấy trạng thái chọn đường Ritual. Vào Ritual trên Atlas, bảng sẽ tự đọc.",MO,wraplength=600).pack(anchor="w",pady=8)
+                if not rt["stat"]:
+                    self.L(o,"Chưa đọc được chỉ số Atlas của nhân vật: thưởng thứ hai và số map thêm có thể thiếu.","#ffb35c",wraplength=600).pack(anchor="w")
+                ds=xep_tuyen(self.tho,c["trong_so"],c["loc_ritual"])
+                self.L(o,"%d đường%s%s. Bấm để vẽ lên Atlas."%(len(ds),", đã chạm trần nên còn thiếu" if self.cat else "",", hiện 120 đường đầu" if len(ds)>120 else ""),MO).pack(anchor="w",pady=4)
+                ten={tuple(t["xy"]):t["ten"] for t in a["nodes"]}
+                for diem,p,mods in ds[:120]:
+                    m=chon.get(tuple(p))
+                    f=tk.Frame(o,bg=NEN2,highlightthickness=1,highlightbackground=m or NEN2,padx=6,pady=3,cursor="hand2")
+                    f.pack(fill="x",pady=2)
+                    w=[f,self.L(f,"%s   %s"%(format(diem,",").replace(",","."),"  -  ".join(" + ".join(filter(None,x)) for x in mods)),m or VANG,wraplength=520),
+                       self.L(f,"  >  ".join(ten.get(tuple(q),"?") for q in p),MO,wraplength=520)]
+                    for x in w:
+                        x.bind("<Button-1>",lambda e,p=p,q=mods:self.chon_tuyen(p,q))
+                        if x is not f: x.pack(anchor="w")
+            return (self.ky,id(self.tho),len(self.tho),tuple(chon.items()),c["loc_ritual"],tuple(c["trong_so"].items()),bool(rt and rt["che"])),ve
+        self.khoi(lam)
+
+    def nhat_ky(self):
+        """Thưởng game đã ghi trên đường Ritual, đặt cạnh thưởng tool đoán."""
+        c=self.cfg
+        h=self.H()
+        self.N(h,"Đang ghi" if c["nhat_ky"] else "Bật ghi nhật ký",lambda:self.luu(nhat_ky=not c["nhat_ky"]),c["nhat_ky"]).pack(side="left")
+        self.L(h,"  Lưu ở "+str(self.at.tep_nk()),MO).pack(side="left")
+        def lam():
+            ds=self.at.nk
+            x=[m for d in {y["line"]:y for y in ds}.values() for m in d["map"] if m.get("dung") is not None]
+            def ve(o):
+                if x: self.L(o,"Đoán đúng %d trên %d map đã đối chiếu."%(sum(m["dung"] for m in x),len(x)),XANH,True).pack(anchor="w",pady=4)
+                if not ds: self.L(o,"Chưa có dòng nào. Bật ghi rồi chọn đường Ritual trên Atlas, mỗi lần đường đổi sẽ thêm một dòng.",MO,wraplength=600).pack(anchor="w",pady=6)
+                for y in ds[:-31:-1]:
+                    self.L(o,y["luc"]+"   đường %d"%y["line"],VANG).pack(anchor="w",pady=(6,0))
+                    for m in y["map"]:
+                        s={True:"✓",False:"✕",None:"•"}[m.get("dung")]
+                        self.L(o,"  %s  %s%s"%(s,m["chu"] or "(chưa có chữ)","   tool đoán: "+" + ".join(m["doan"]) if m.get("dung") is False else ""),"#ff8f70" if m.get("dung") is False else CHU,wraplength=600).pack(anchor="w")
+            return (len(ds),ds[-1]["luc"] if ds else ""),ve
+        self.khoi(lam)
+
+    # ---- faction
+    def t_phe(self):
+        c=self.cfg
+        h=self.H()
+        for k,t in (("phe","Hiện trong game"),("phe_gon","Bảng gọn")):
+            self.N(h,t,lambda k=k:self.luu(**{k:not c[k]}),c[k]).pack(side="left",padx=(0,6))
+        for k,t,b,don in (("phe_phut","Cập nhật mỗi",5,"phút"),("phe_x","Mép phải của bảng (phần nghìn màn hình)",5,""),("phe_y","Mép dưới của bảng (phần nghìn màn hình)",5,"")):
+            h=self.H()
+            self.L(h,t).pack(side="left")
+            self.dem(h,c[k],b,*SO[k][1:],lambda v,k=k:self.luu(**{k:v}),don)
+        self.L(self.f,"Số lâu đài từng phe lấy từ web của GGG, theo league đang chọn trong Flip. Tắt thì tool không gọi mạng cho mục này. Chỉ tải khi đang mở Atlas.",MO,wraplength=600).pack(anchor="w",pady=4)
+        def lam():
+            m=getattr(self.at,"m",None)
+            p=(m and m.dat.get("atlas_phe")) or {}
+            def ve(o):
+                if not p.get("phe"):
+                    return self.L(o,p.get("loi") or "Chưa có số liệu. Mở Atlas trong game để tải.",MO,wraplength=600).pack(anchor="w")
+                ds,t=dong_phe(p)
+                self.L(o,"League "+p.get("league","?"),VANG,True).pack(anchor="w")
+                for ten,mau,l,n,pt in ds:
+                    h=self.H(o)
+                    i=self.at.icon.lay("",26,"KnightBanner"+ten)
+                    if i: tk.Label(h,image=i,bg=NEN).pack(side="left",padx=(0,6))
+                    self.L(h,"%s   %s   %d lâu đài   %.1f%%"%(ten,l,n,pt),mau,True).pack(side="left")
+                self.L(o,"Tổng %d lâu đài, %s tướng, sức trung bình %.0f%%. Blood Moon %d, đang bị đánh %d."%(t["tong"],f'{t["tuong"]:,}'.replace(",","."),t["suc"],p["trang"],p["cong"]),wraplength=600).pack(anchor="w",pady=4)
+            return str(p),ve
+        self.khoi(lam)
+
+    # ---- hideout
+    def buoc(self,o):
+        _,truoc,nguon=mang(self.a)
+        p=duong(tuple(o),truoc,nguon)
+        return len(p)-1 if p else -1
+
+    def chon_dich(self,muc,o,m):
+        if self.at.chon.get(muc,(None,))[0]==o: self.at.chon.pop(muc)
+        else: self.at.chon[muc]=o,m
+        self.song()
+
+    def t_hide(self):
+        h=self.H()
+        self.L(h,"Lọc thưởng hoặc chủ:",MO).pack(side="left")
+        def loc(s):
+            self.loc_hide=s
+            self.song()
+        self.E(h,self.loc_hide,loc,24).pack(side="left",padx=6,ipady=3)
+        self.N(h,"Bỏ đường",lambda:(self.at.chon.pop("hide",None),self.song())).pack(side="left")
+        def lam():
+            a=self.a
+            nhom={}
+            for t in a["nodes"] if a else ():
+                if t.get("thuong") and t["tt"]!="Xong" and self.loc_hide.casefold() in (t["thuong"]+" "+t.get("chu","")).casefold():
+                    b=self.buoc(t["xy"])
+                    nhom.setdefault(t["thuong"],[]).append((b if b>=0 else 9999,tuple(t["xy"]),t.get("chu") or "?"))
+            ds=sorted((sorted(v),k) for k,v in nhom.items())
+            chon=self.at.chon.get("hide",(None,))[0]
+            bug=a["bug_ho"] if a else {}
+            def ve(o):
+                self.L(o,"%d hideout trong vùng Atlas đã tải."%sum(len(v) for v,_ in ds),MO).pack(anchor="w")
+                for v,k in ds:
+                    self.L(o,"★ %s   (%d)"%(k,len(v)),VANG,True).pack(anchor="w",pady=(6,0))
+                    for b,xy,chu in v:
+                        h=self.H(o)
+                        self.N(h,"%s   %s"%("%d map"%b if b<9999 else "chưa có đường",chu),lambda xy=xy:self.chon_dich("hide",xy,"#ffcc33"),xy==chon).pack(side="left",padx=(12,0))
+                        if bug.get(xy): self.L(h,"! %d map cạnh bên có tin không trả thưởng"%bug[xy],"#ff6155").pack(side="left",padx=6)
+            return (str(ds),chon,self.loc_hide),ve
+        self.khoi(lam)
+
+    # ---- tuyển quân
+    def t_tuyen(self):
+        c=self.cfg
+        h=self.H()
+        self.N(h,"Chỉ trạm chạy được",lambda:self.luu(tuyen_mo=not c["tuyen_mo"]),c["tuyen_mo"]).pack(side="left")
+        self.L(h,"  Đánh dấu ☆ để luôn thấy loại quân đó trên Atlas.",MO).pack(side="left")
+        def lam():
+            a,c=self.a,self.cfg
+            nhom=a["ve"]["nhom_quan"] if a else {}
+            chon=self.at.chon.get("quan",(None,))[0]
+            tran=self.at.tran
+            ra=[]
+            for ten,v in sorted(nhom.items()):
+                v=[(x["quan"]["veterancy"] if x["quan"] else 9,(b if (b:=self.buoc(x["xy"]))>=0 else 9999),x,tran.loi_ich(x["quan"]["row"],x["so"]) if tran and x["quan"] and x["so"]>0 else None) for x in v]
+                ra.append((ten,sorted(v,key=lambda y:(y[0],y[1],y[2]["xy"]))))
+            ra.sort(key=lambda x:(min(y[1] for y in x[1]),x[0]))
+            linh={x["id"]:x for x in self.at.data["conquerors"]["troops"]}
+            def sao(h,q):
+                b=q["id"] in c["muon"]
+                self.N(h,"★" if b else "☆",lambda:self.doi_ds("muon",q["id"]),b,width=2).pack(side="left")
+            def ve(o):
+                if not ra: self.L(o,"Chưa thấy trạm tuyển quân nào trong vùng Atlas đã tải.",MO).pack(anchor="w",pady=6)
+                for ten,v in ra:
+                    so=sum(y[2]["so"] for y in v)
+                    self.L(o,"%s   %d trạm%s"%(ten,len(v),"   %d quân"%so if so else ""),VANG,True).pack(anchor="w",pady=(6,0))
+                    for bac,b,x,lo in v:
+                        h=self.H(o)
+                        if x["quan"]: sao(h,x["quan"])
+                        s="%s   %s"%("%d map"%b if b<9999 else "chưa có đường",x["tt"])
+                        if x["quan"]: s+="   "+("Thường","Veteran","Elite")[min(2,bac)]
+                        if x["so"]: s+="   ×%d"%x["so"]
+                        if x["gia"]: s+="   giá %d"%x["gia"]
+                        if x["quan"]: s+="   sức %d"%x["quan"]["power"]
+                        self.N(h,s,lambda xy=x["xy"]:self.chon_dich("quan",xy,"#ff8c1a"),x["xy"]==chon).pack(side="left",padx=4)
+                        if lo: self.L(h,"+%.1f%% đội%s"%(lo[0],", thay "+lo[1] if lo[1] else ""),"#73ff80").pack(side="left")
+                self.L(o,"Quân muốn tìm",VANG,True).pack(anchor="w",pady=(10,0))
+                for i in c["muon"]:
+                    if i in linh:
+                        h=self.H(o)
+                        sao(h,linh[i])
+                        self.L(h,linh[i]["name"]+"  "+("Thường","Veteran","Elite")[min(2,linh[i]["veterancy"])]).pack(side="left",padx=4)
+                h=self.H(o)
+                self.L(h,"Thêm:",MO).pack(side="left")
+                kq=tk.Frame(o,bg=NEN)
+                def tim(s):
+                    for w in kq.winfo_children(): w.destroy()
+                    s=s.strip().casefold()
+                    co={r["troop"] for r in self.at.data["conquerors"]["recruits"]}
+                    ds=[q for q in linh.values() if len(s)>1 and s in q["name"].casefold() and q["row"] in co][:12]
+                    self.luoi(kq,[(q["name"]+"  "+("Thường","Veteran","Elite")[min(2,q["veterancy"])],lambda i=q["id"]:self.doi_ds("muon",i),q["id"] in c["muon"]) for q in ds],2)
+                self.E(h,"",tim,24).pack(side="left",padx=6,ipady=3)
+                kq.pack(fill="x")
+            return (str([(t,[(y[1],y[2]["xy"],y[2]["tt"],y[2]["so"],y[3]) for y in v]) for t,v in ra]),chon,tuple(c["muon"])),ve
+        self.khoi(lam)
+
+    def t_tran(self):
+        c=self.cfg
+        h=self.H()
+        for k,t in (("tran","Gợi ý xếp trận"),("tran_bang","Khung chữ cạnh trận"),("doi","Gợi ý đội hình")):
+            self.N(h,t,lambda k=k:self.luu(**{k:not c[k]}),c[k]).pack(side="left",padx=(0,6))
+        def lam():
+            ds=self.at.tran.chu() if self.at.tran else []
+            def ve(o):
+                for s,m in ds: self.L(o,s,m,wraplength=600).pack(anchor="w")
+            return tuple(ds),ve
+        self.khoi(lam)
+        self.L(self.f,"Chỉ vẽ gợi ý. Bạn tự đặt quân trong game.",MO).pack(anchor="w",pady=8)
+
+    # ---- nhóm màu, điểm
+    def t_nhom(self):
+        ds=self.cfg["nhom_map"]
+        sua=lambda i,**k:self.luu(nhom_map=[dict(g,**k) if j==i else g for j,g in enumerate(ds)])
+        def doi(i,j):
+            if 0<=j<len(ds):
+                m=list(ds)
+                m[i],m[j]=m[j],m[i]
+                self.luu(nhom_map=m)
+        self.L(self.f,"Map trong nhóm có nền và chữ riêng. Một map nằm ở nhiều nhóm thì nhóm trên được dùng.",MO,wraplength=600).pack(anchor="w")
+        ten=sorted({m["name"] for m in self.at.data["maps"].values()})
+        for i,g in enumerate(ds):
+            h=self.H(pady=(8,0))
+            for c in ("nen","chu"): self.mau(h,g[c],lambda v,i=i,c=c:sua(i,**{c:v})).pack(side="left",padx=(0,4))
+            tk.Label(h,text=g["ten"],bg=g["nen"],fg=g["chu"],padx=8,font=("Segoe UI",10,"bold")).pack(side="left")
+            if ("ten",i) in self.mo_ra:
+                self.E(h,g["ten"],lambda s,i=i:s.strip() and (self.mo_ra.discard(("ten",i)),sua(i,ten=s)),18).pack(side="left",padx=6)
+            else: self.N(h,"Đổi tên",lambda i=i:(self.mo_ra.add(("ten",i)),self.lai())).pack(side="left",padx=6)
+            self.N(h,"Xóa",lambda i=i:self.luu(nhom_map=[x for j,x in enumerate(ds) if j!=i])).pack(side="right",padx=2)
+            self.N(h,"▼",lambda i=i:doi(i,i+1)).pack(side="right",padx=2)
+            self.N(h,"▲",lambda i=i:doi(i,i-1)).pack(side="right",padx=2)
+            self.luoi(None,[(m+"  ✕",lambda i=i,m=m:sua(i,map=[x for x in ds[i]["map"] if x!=m]),False) for m in g["map"]])
+            h=self.H()
+            kq=tk.Frame(self.f,bg=NEN)
+            kq.pack(fill="x")
+            def tim(s,i=i,kq=kq):
+                for w in kq.winfo_children(): w.destroy()
+                s=s.strip().casefold()
+                if len(s)>1: self.luoi(kq,[(t,lambda t=t:sua(i,map=ds[i]["map"]+[t]),False) for t in ten if s in t.casefold() and t not in ds[i]["map"]][:9])
+            self.L(h,"Thêm map:",MO).pack(side="left")
+            self.E(h,"",tim,24).pack(side="left",padx=6,ipady=2)
+        h=self.H(pady=(12,0))
+        e=self.E(h,"",lambda s:None,24)
+        e.pack(side="left",ipady=3)
+        self.N(h,"Thêm nhóm",lambda:e.get().strip() and self.luu(nhom_map=ds+[{"ten":e.get(),"nen":"#10181e","chu":"#ffffff","map":[]}])).pack(side="left",padx=6)
+        self.N(h,"Về mặc định",lambda:self.luu(nhom_map=[{"ten":t,"nen":n,"chu":c,"map":list(m)} for t,n,c,m in MAP_GOC])).pack(side="left")
+
+    def t_diem(self):
+        d,c=self.at.data,self.cfg
+        h=self.H()
+        self.L(h,"Điểm 0 tới 10.  Lọc:",MO).pack(side="left")
+        o=tk.Frame(self.f,bg=NEN)
+        ten=sorted({m["name"] for m in d["maps"].values()}|set(d["mapratings"]))
+        def ghi(t,s):
+            r=dict(self.cfg["diem_rieng"])
+            s=s.strip()
+            if not s: r.pop(t,None)
+            elif s.isdigit() and int(s)<=10: r[t]=int(s)
+            else: return self.bao("Điểm phải từ 0 tới 10. Để trống là về điểm gốc.")
+            self.at.luu(diem_rieng=r)
+        def ve(s=""):
+            for w in o.winfo_children(): w.destroy()
+            ds=[t for t in ten if s.strip().casefold() in t.casefold()][:80]
+            for i,t in enumerate(ds):
+                f=tk.Frame(o,bg=NEN)
+                f.grid(row=i//2,column=i%2,sticky="w",padx=(0,16),pady=1)
+                v=c["diem_rieng"].get(t,d["mapratings"].get(t,""))
+                self.E(f,str(v),lambda s,t=t:ghi(t,s),3).pack(side="left",padx=(0,6))
+                self.L(f,t,VANG if t in c["diem_rieng"] else CHU).pack(side="left")
+        self.E(h,"",ve,24).pack(side="left",padx=6,ipady=3)
+        self.N(h,"Về điểm gốc",lambda:self.luu(diem_rieng={})).pack(side="left")
+        o.pack(fill="x")
+        ve()
+
+    # ---- hiển thị, trạng thái
+    def t_hien(self):
+        c=self.cfg
+        for ten,ds in CONG_TAC:
+            self.L(self.f,ten,VANG,True).pack(anchor="w",pady=(8,0))
+            self.luoi(None,[(("✓  " if c[k] else "     ")+t,lambda k=k:self.luu(**{k:not self.cfg[k]}),c[k]) for k,t in ds],2)
+        self.L(self.f,"Ngôn ngữ tên map và nội dung",VANG,True).pack(anchor="w",pady=(8,0))
+        self.luoi(None,[(t.capitalize() or "English",lambda t=t:self.luu(ngon=t),c["ngon"]==t) for t in ["",*self.at.data["dich"]]],5)
+        self.L(self.f,"Ô tìm nhận cả tên tiếng Anh lẫn tên theo ngôn ngữ đã chọn. Dữ liệu gốc không có tiếng Việt.",MO).pack(anchor="w")
+        self.L(self.f,"Màu",VANG,True).pack(anchor="w",pady=(8,0))
+        h=self.H()
+        for i,(t,m,f) in enumerate([("Cạnh Atlas",c["mau_canh"],lambda v:self.luu(mau_canh=v))]+[(x["Label"],c["mau_biome"].get(x["Label"]) or "#"+"".join("%02x"%int(q*255) for q in x["BorderColor"][:3]),
+                lambda v,t=x["Label"]:self.luu(mau_biome={**self.cfg["mau_biome"],t:v})) for x in self.at.data["biome"].values()]):
+            if i and not i%5: h=self.H()
+            o=tk.Frame(h,bg=NEN,width=122,height=26)
+            o.pack_propagate(False)
+            o.pack(side="left")
+            self.mau(o,m,f).pack(side="left",padx=(0,5))
+            self.L(o,t).pack(side="left")
+        self.L(self.f,"Viền biome",VANG,True).pack(anchor="w",pady=(8,0))
+        self.luoi(None,[(x["Label"],lambda t=x["Label"]:self.luu(an_biome=[y for y in c["an_biome"] if y!=t] if t in c["an_biome"] else c["an_biome"]+[t]),x["Label"] not in c["an_biome"]) for x in self.at.data["biome"].values()],4)
+        self.L(self.f,"Số",VANG,True).pack(anchor="w",pady=(8,0))
+        for k,t,b in SO_TEN:
+            h=self.H()
+            self.L(h,t).pack(side="left")
+            self.dem(h,c[k],b,*SO[k][1:],lambda v,k=k:self.luu(**{k:v}))
+        self.N(self.H(),"Đưa mọi thứ về mặc định",lambda:self.luu(**cau_hinh(None))).pack(side="left",pady=8)
+
+    def t_tt(self):
+        h=self.H()
+        for s,f in (("Đọc lại",lambda:setattr(self.at,"lai",True)),("Xuất JSON",self.at.xuat),("Đóng",self.at.bang)):
+            self.N(h,s,f).pack(side="left",padx=(0,6))
+        tt=self.L(self.f,"",XANH,wraplength=600)
+        tt.pack(anchor="w",pady=8)
+        def song():
+            a=self.a
+            s=self.at.lydo
+            if a:
+                rt=a.get("ritual")
+                s+="\nPhóng %.2f, nấc %s. Tàu %d. Dấu nhân vật: %s."%(a["zoom"],round((a["zoom"]-.85)/.05),len(a["tau"]),"thấy" if a["nguoi"] else "chưa thấy")
+                s+="\nBảng Ritual: %s."%("lệch %d, %d ô, %d chỉ số, còn chọn %s"%(rt["lech"],len(rt["bang"]),len(rt["stat"]),rt["con"] or "?") if rt else "chưa thấy")
+                s+="\nHideout có thưởng: %d. Trạm tuyển quân: %d."%(sum("thuong" in t for t in a["nodes"]),sum("quan" in t for t in a["nodes"]))
+            tt.config(text=s)
+        self.song=song
+
+
+class Thanh:
+    """Thanh tìm map tự hiện trên đầu màn hình khi mở Atlas. Kéo chữ "Tìm map" để dời."""
+    def __init__(self,at):
+        self.at=at
+        u=at.m.m.u
+        c=self.c=tk.Toplevel(at.lop.r,bg=XANH)
+        c.withdraw()
+        c.overrideredirect(True)
+        c.attributes("-topmost",True)
+        o=tk.Frame(c,bg=NEN2)
+        o.pack(fill="both",expand=True,padx=1,pady=1)
+        h=tk.Frame(o,bg=NEN2)
+        h.pack(fill="x",padx=6,pady=5)
+        N=lambda s,f:tk.Button(h,text=s,command=f,bg=NUT,fg=CHU,bd=0,padx=8,pady=2,font=("Segoe UI",10),cursor="hand2",takefocus=0)
+        keo=tk.Label(h,text="⠿ Tìm map",bg=NEN2,fg=VANG,font=("Segoe UI",11,"bold"),cursor="fleur")
+        keo.pack(side="left",padx=(0,6))
+        self.bien=tk.StringVar(c,at.cfg["tim"])
+        e=self.e=tk.Entry(h,textvariable=self.bien,width=28,bg=NUT,fg=CHU,insertbackground=CHU,bd=0,font=("Segoe UI",12))
+        e.pack(side="left",ipady=3)
+        N("✕",self.xoa).pack(side="left",padx=(4,0))
+        N("Mở rộng",at.bang).pack(side="left",padx=(4,0))
+        self.o=tk.Frame(o,bg=NEN2)
+        self.o.pack(fill="x",padx=6)
+        self.hien,self.ky,self.hen,self.keo,self.cho=False,None,None,None,None
+        c.update_idletasks()
+        self.h=at.lop.chinh.kieu_cua(c)                    # bấm nút không giành cửa sổ với game; riêng ô gõ thì cần
+        e.bind("<Button-1>",lambda _:(u.SetForegroundWindow(self.h),e.focus_force()))
+        e.bind("<Return>",lambda _:(self.luu(),at.m.m.ve_game()))
+        e.bind("<Escape>",lambda _:at.m.m.ve_game())
+        self.bien.trace_add("write",self.doi)
+        keo.bind("<Button-1>",lambda v:setattr(self,"keo",(v.x_root-c.winfo_x(),v.y_root-c.winfo_y())))
+        keo.bind("<B1-Motion>",lambda v:c.geometry("+%d+%d"%(v.x_root-self.keo[0],v.y_root-self.keo[1])))
+        keo.bind("<ButtonRelease-1>",self.tha)
+
+    def tha(self,_):
+        x,y,w,h=self.kh
+        self.keo=None
+        self.at.luu(thanh_x=round(1000*(self.c.winfo_x()+self.c.winfo_width()/2-x)/w),thanh_y=round(1000*(self.c.winfo_y()-y)/h))
+
+    def doi(self,*_):
+        if self.hen: self.c.after_cancel(self.hen)
+        self.hen=self.c.after(300,self.luu)
+        self.ky=None
+
+    def luu(self):
+        if self.hen: self.c.after_cancel(self.hen)
+        self.hen=None
+        if self.bien.get()!=self.at.cfg["tim"]: self.at.luu(tim=self.bien.get())
+
+    def xoa(self):
+        self.bien.set("")
+        self.at.chon.pop("tim",None)
+        self.at.luu(tim="",tim_nd=[],tim_biome=[])
+
+    def an(self):
+        if self.hien:
+            self.c.withdraw()
+            self.hien=False
+
+    def nhip(self,kh):
+        self.kh,cfg=kh,self.at.cfg
+        x,y,w,h=kh
+        if not self.hen and self.c.focus_get() is not self.e and self.bien.get()!=cfg["tim"]:     # đổi từ Bảng Atlas
+            self.bien.set(cfg["tim"])
+        a=self.at.anh and self.at.anh[1]
+        chon=self.at.chon.get("tim",(None,))[0]
+        ky=id(a),chon,cfg["tim"],cfg["ngon"]
+        if a and ky!=self.ky:
+            self.ky=ky
+            self.ve(a,cfg,chon)
+        if not self.keo:
+            r=self.c.winfo_reqwidth()
+            cho=max(x,min(x+w-r,x+round(w*cfg["thanh_x"]/1000-r/2))),y+round(h*cfg["thanh_y"]/1000)
+            if cho!=self.cho:
+                self.cho=cho
+                self.c.geometry("+%d+%d"%cho)
+        if not self.hien:
+            self.hien=True
+            self.c.deiconify()
+
+    def ve(self,a,cfg,chon):
+        """Các map khớp gần nhất, bấm để vẽ đường."""
+        tim=cfg["tim"] or cfg["tim_nd"] or cfg["tim_biome"]
+        kq=ket_qua(a,cfg) if tim else []
+        dich=self.at.dich
+        noi=(("%d map khớp, gần nhất trước. Bấm để vẽ đường tới đó."%len(kq) if kq else "Không có map chưa xong nào khớp trong vùng Atlas đã tải.") if tim else "",
+            [(("%d map"%b if b>=0 else "chưa có đường")+"   "+dich(t["ten"])+("   "+", ".join(map(dich,t["nd"])) if t["nd"] else ""),tuple(t["xy"]),tuple(t["xy"])==chon) for b,t in kq[:6]])
+        if noi==getattr(self,"noi",None): return
+        self.noi=noi
+        for v in self.o.winfo_children(): v.destroy()
+        if noi[0]: tk.Label(self.o,text=noi[0],bg=NEN2,fg=MO,font=("Segoe UI",9),anchor="w").pack(fill="x")
+        else: tk.Frame(self.o,bg=NEN2,height=1).pack()
+        for s,xy,b in noi[1]:
+            tk.Button(self.o,text=s,command=lambda xy=xy,b=b:self.at.chon.pop("tim",None) if b else self.at.chon.update(tim=(xy,XANH)),bg=XANH if b else NUT,fg=NEN if b else CHU,bd=0,
+                anchor="w",padx=8,font=("Segoe UI",10),cursor="hand2",takefocus=0).pack(fill="x",pady=(0,3))

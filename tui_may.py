@@ -1240,6 +1240,8 @@ class May:
                     if v == "an":
                         self.dat["hien"] = not self.dat.get("hien", True)
                         noi(su="hien", hien=self.dat["hien"])
+                    elif v=="atlas":
+                        self.mo_atlas=True
                     elif v == "chinh":
                         self.ve.put({"chinh": True})
                     else:
@@ -1668,6 +1670,12 @@ class Lop:
         self.radar = Radar(self)
         from tui_rune import BangRune
         self.rune = BangRune(self, noi)
+        from tui_atlas import Atlas
+        self.atlas = Atlas(self, noi)
+        from tui_wisp import Wisp
+        self.wisp = Wisp(self)
+        from tui_nhat import NhatDo
+        self.nhat = NhatDo(self, noi)
         self.r.after(200, self.nhip)
 
     @property
@@ -1788,13 +1796,14 @@ def mau_tien(t):
 
 
 VIEC = (("boss", "Mẹo đánh boss"), ("duong", "Thứ tự đi map"), ("khu", "Việc trong khu"), ("thuong", "Thưởng còn thiếu"), ("exp", "Farm exp ở đâu"))
-PHIM_CUA = {"lv": VIEC, "pm": (("pm", "Bật, tắt bảng"),), "cd": (("an", "Ẩn, hiện overlay"), ("chinh", "Mở bảng này"))}
-TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"]
+PHIM_CUA = {"atlas": (("atlas", "Tìm map & chỉ đường"),), "lv": VIEC, "pm": (("pm", "Bật, tắt bảng"),), "cd": (("an", "Ẩn, hiện overlay"), ("chinh", "Mở bảng này"))}
+TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
 CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ nhặt được", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
-NHOM = {"rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("map", "Các map"),) + (("cost", "Cost"), ("farm", "Cách farm")) * COST_FARM + (("cpm", "Cài đặt"),)),
+NHOM = {"atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("map", "Các map"),) + (("cost", "Cost"), ("farm", "Cách farm")) * COST_FARM + (("cpm", "Cài đặt"),)),
         "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt")))}
-PLUGIN = (("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
+PLUGIN = (("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
+          ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Giữ phím để nhặt món dưới chuột"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
 CO = (("an_map", "Ẩn khi đang trong map", False), ("ne", "Né khi mở túi đồ", True), ("nut", "Hiện nút bánh răng", True))
 
@@ -2118,7 +2127,19 @@ class Bang:
     def bat(self, ma):
         if ma == "af":
             return self.flask.bat
-        return (self.d.get("plugin") or {}).get(ma, ma not in ("radar", "rune"))
+        return (self.d.get("plugin") or {}).get(ma, ma not in ("radar", "rune", "atlas", "wisp", "nhat"))
+
+    def ve_atlas(self, *args):
+        from tui_atlas import cai_dat
+        cai_dat(self,*args)
+
+    def ve_wisp(self, *args):
+        from tui_wisp import cai_dat
+        cai_dat(self, *args)
+
+    def ve_nhat(self, *args):
+        from tui_nhat import cai_dat
+        cai_dat(self, *args)
 
     def ve_rune(self, than, L, N, hang, px, d):
         from tui_rune import bang_diem
@@ -2199,6 +2220,9 @@ class Bang:
                 h = hang()
                 L(h, t, width=18, anchor="w").pack(side="left")
                 N(h, phim.get(v) or "Không đặt", lambda v=v: self.mo_phim(v), width=16).pack(side="left")
+                if v == "atlas":
+                    from tui_atlas import mo_ngoai
+                    N(h, "Mở luôn", lambda: mo_ngoai(self), True).pack(side="left", padx=(px(6), 0))
                 if v in self.hong and phim.get(v):
                     L(h, "bị chiếm", "#ff8f70", 12, padx=px(6)).pack(side="left")
             return L(than, "Bấm phím để đổi.", MO, 12).pack(anchor="w", pady=(px(3), 0))
@@ -2206,6 +2230,9 @@ class Bang:
         h = hang()
         for g in ("Ctrl", "Alt", "Shift"):
             N(h, g, lambda g=g: self.phu.symmetric_difference_update({g}), g in self.phu, width=5).pack(side="left", padx=(0, px(5)))
+        L(than, "Nhấn luôn tổ hợp phím trên bàn phím, hoặc bấm chọn bên dưới.", MO, 12).pack(anchor="w")
+        than.bind("<KeyPress>", self.go_phim)
+        than.focus_set()
         bang = self.tk.Frame(than, bg=NEN_BANG)
         bang.pack(anchor="w", pady=px(4))
         for i, c in enumerate(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") + ["F%d" % i for i in range(1, 13)]):
@@ -2216,6 +2243,17 @@ class Bang:
         N(h, "Dùng " + to if duoc else "Chọn thêm Ctrl, Alt hoặc Shift" if self.giu else "Chọn một phím", (lambda: self.luu_phim(to)) if duoc else (lambda: None), bool(duoc)).pack(side="left", padx=(0, px(5)))
         N(h, "Bỏ phím", lambda: self.luu_phim("")).pack(side="left", padx=(0, px(5)))
         N(h, "Quay lại", lambda: setattr(self, "chon", None), phu=True).pack(side="left")
+
+    def go_phim(self, e):
+        """Người chơi nhấn thẳng tổ hợp phím muốn dùng."""
+        m, k = e.keycode, ""
+        if 48 <= m <= 57 or 65 <= m <= 90:
+            k = chr(m)
+        elif 0x70 <= m <= 0x7B:
+            k = "F%d" % (m - 0x6F)
+        if k:
+            self.giu, self.phu = k, {t for t, b in (("Ctrl", 4), ("Alt", 0x20000), ("Shift", 1)) if e.state & b}
+            self.chay(lambda: None)
 
     def mo_phim(self, v):
         *phu, k = str((self.d.get("phim") or {}).get(v) or "").split("+")
