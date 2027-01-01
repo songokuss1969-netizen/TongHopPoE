@@ -1,12 +1,15 @@
 {
- "ban": "18.9",
+ "ban": "18.10",
  "moi": [
-  "Nút Cập nhật ở thanh bên trái: bấm để kiểm tra bản mới, đọc thay đổi rồi cài ngay. Tool ghi đè thẳng lên bản cũ và tự mở lại, không phải tải zip hay giải nén.",
-  "Cập nhật xong thì tool báo và cho xem có gì mới. Cửa sổ Overlay PoE cũng báo khi có bản mới.",
-  "Tool tự cập nhật mỗi lần mở lên. Tắt được trong Cài đặt hoặc mục Cập nhật. Lúc đang mở, hoặc khi đã tắt, tool chỉ báo có bản mới chứ không tự cài.",
-  "Nếu có file không ghi đè được, tool trả lại bản cũ nguyên vẹn. Bộ tính build (pob.zip) giờ cũng tự cập nhật."
+  "Cửa sổ Overlay PoE luôn có nút Kiểm tra cập nhật ở dưới cùng. Có bản mới thì nút đó đổi thành Cập nhật, bấm là cài luôn."
  ],
  "nhat_ky": [
+  [
+   "18.10",
+   [
+    "Cửa sổ Overlay PoE luôn có nút Kiểm tra cập nhật ở dưới cùng. Có bản mới thì nút đó đổi thành Cập nhật, bấm là cài luôn."
+   ]
+  ],
   [
    "18.9",
    [
@@ -138,17 +141,11 @@
    [
     "Bỏ overlay cho bảng Runeshape Combinations. Mục Expedition trên web giữ nguyên. File tui_rune.py không còn dùng, xóa được."
    ]
-  ],
-  [
-   "17.0",
-   [
-    "Mục Expedition riêng (expedition.js, trong nhóm Farm): giá của 324 công thức rune, tác dụng 33 rune, ý nghĩa 20 tin đồn đảo, cách lấy Boon. Nét rune và tên đảo theo tin đồn lấy từ saxe78/poe2pricer (MIT). Công thức và tên thuộc Grinding Gear Games."
-   ]
   ]
  ],
  "tep": {
-  "flip_poe2.py": "f3a7d40423a8a79f8e09a16dcdca98b8d8fbffd1d7085d990e63d39b46582f8c",
-  "overlay.py": "b092455240c171ba64100addb737d8de2f57db7a54092cd7f2a5954c03f0a93f",
+  "flip_poe2.py": "00224a960c159e88114d96486d3e839666a052b018e6594dd3f30b37b90a7d20",
+  "overlay.py": "70189df11ec3c902e7869a49c74efd807b4bab6cbc6c0cf25201b94d005d494a",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
   "capnhat.py": "10bb1e0230d5e6e3217a7efb95ec79a9d2c6ef1e581b811ce3dfa5ecb4173e0d",
@@ -200,7 +197,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "53761d6e90f3d7a88babe650687eb80b120e46a9cef6af2fd83aba5ed799ca9e",
+  "DOC TRUOC.txt": "4b34f66b328c41216805addfc8214884ac222c55e9d7b14089b0cbca49d39d11",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

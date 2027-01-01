@@ -217,6 +217,9 @@ BẢN 18.9
 - Tool tự cập nhật mỗi lần mở lên. Tắt được trong Cài đặt hoặc mục Cập nhật. Lúc đang mở, hoặc khi đã tắt, tool chỉ báo có bản mới chứ không tự cài.
 - Nếu có file không ghi đè được, tool trả lại bản cũ nguyên vẹn. Bộ tính build (pob.zip) giờ cũng tự cập nhật.
 
+BẢN 18.10
+- Cửa sổ Overlay PoE luôn có nút Kiểm tra cập nhật ở dưới cùng. Có bản mới thì nút đó đổi thành Cập nhật, bấm là cài luôn.
+
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

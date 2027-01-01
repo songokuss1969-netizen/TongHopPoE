@@ -36,6 +36,7 @@ class Noi:
         self.bao_bang = None
         self.p, self.cong, self.ma, self.muon, self.dong = None, 0, None, True, False
         self.tt, self.loi, self.viec, self.co = None, "", [], threading.Event()
+        self.da_hoi = False
         self.info, self.cap, self.cap_loi = {}, "", ""      # cap: "" | "hoi" | "cai", việc cập nhật đang chờ làm
 
     def tim(self):
@@ -110,6 +111,7 @@ class Noi:
             try:
                 self.info = goi(c, "/api/update", {viec: True}, 300)
                 self.cap_loi = (self.info.get("cap_nhat") or {}).get("loi") or ""
+                self.da_hoi = True
             except (OSError, ValueError):
                 self.cap_loi = "không nối được"
             finally:
@@ -658,12 +660,13 @@ class CuaSo:
         L(f, "Thu nhỏ cửa sổ này rồi chơi. Đóng lại là tắt overlay.", MO, 13).pack(fill="x", pady=(px(14), 0))
         g = tk.Frame(f, bg=NEN)
         g.pack(fill="x", pady=(px(8), 0))
-        self.cap_chu = L(g, "", MO, 13, rong=px(290))
+        self.cap_chu = L(g, "", MO, 13, rong=px(225))
         self.cap_chu.pack(side="left")
-        self.cap_nut = tk.Label(g, text="", bg=NEN, fg=VANG, cursor="hand2", font=("Segoe UI", -px(13), "underline"))
+        self.cap_nut = tk.Button(g, text="Kiểm tra cập nhật", command=lambda: self.cap_lam and self.cap_lam(), bd=0, relief="flat", cursor="hand2", font=("Segoe UI", -px(13)), padx=px(12), pady=px(6),
+                                 bg="#29333c", fg=CHU, activebackground="#374450", activeforeground=CHU, disabledforeground="#67727b")
         self.cap_nut.pack(side="right")
-        self.cap_nut.bind("<Button-1>", lambda e: self.cap_lam and self.cap_lam())
-        self.cap_lam, self.ban = None, capnhat.so_ban(HERE)
+        self.cap_chu.bind("<Button-1>", lambda e: self.cap_xem and self.cap_xem())
+        self.cap_lam, self.cap_xem, self.ban = None, None, capnhat.so_ban(HERE)
         r.protocol("WM_DELETE_WINDOW", self.dong)
         self.ve()
         r.update_idletasks()
@@ -688,22 +691,31 @@ class CuaSo:
     def ve_cap(self):
         n = self.noi
         u, nay = n.info.get("cap_nhat") or {}, n.info.get("ban")
+        KT, hoi, xem = "Kiểm tra cập nhật", lambda: self.xin("hoi"), None      # nút này lúc nào cũng hiện
         if n.cap or u.get("dang"):
-            chu, mau, nut, lam = ("Đang hỏi bản mới…" if n.cap == "hoi" else "Đang cài bản mới, overlay sẽ tắt một lát…"), MO, "", None
+            chu, mau, nut, lam = ("Đang hỏi bản mới…" if n.cap == "hoi" else "Đang cài bản mới, overlay sẽ tắt một lát…"), MO, KT, None
         elif nay and nay != self.ban:
             chu, mau, nut, lam = "Đã có bản %s. Mở lại cửa sổ này để dùng." % nay, VANG, "Mở lại", self.mo_lai
         elif n.cap_loi:
             chu, mau, nut, lam = "Chưa cập nhật được: %s." % n.cap_loi, DO, "Thử lại", lambda: self.xin("hoi")
         elif u.get("ban"):
             chu, mau, nut, lam = "Có bản mới %s." % u["ban"], VANG, "Cập nhật", lambda: self.xin("cai")
+        elif not nay:
+            chu, mau, nut, lam = "Bản %s" % self.ban, MO, KT, None
+        elif not u.get("co_nguon"):               # máy của chủ tool: không có nơi tải, mở trang patch notes
+            chu, mau, nut, lam = "Bản %s, bản gốc của tool." % self.ban, MO, KT, lambda: self.web("#capnhat")
+        elif n.da_hoi:
+            chu, mau, nut, lam = "Bản %s, mới nhất." % self.ban, XANH, KT, hoi
         elif u.get("vua"):
-            chu, mau, nut, lam = "Vừa cập nhật lên bản %s." % nay, XANH, "Có gì mới", lambda: self.web("#capnhat")
+            chu, mau, nut, lam, xem = "Vừa lên bản %s. Xem có gì mới" % nay, XANH, KT, hoi, lambda: self.web("#capnhat")
         else:
-            chu, mau, nut, lam = "Bản %s%s" % (self.ban, ", mới nhất" if u.get("luc") and u.get("co_nguon") else ""), MO, "Kiểm tra bản mới" if u.get("co_nguon") else "", lambda: self.xin("hoi")
-        self.cap_lam = lam
-        if self.cap_chu.cget("text") != chu or self.cap_nut.cget("text") != nut:
-            self.cap_chu.configure(text=chu, fg=mau)
-            self.cap_nut.configure(text=nut)
+            chu, mau, nut, lam = "Bản %s" % self.ban, MO, KT, hoi
+        self.cap_lam, self.cap_xem = lam, xem
+        ky = (chu, nut, bool(lam))
+        if ky != getattr(self, "ky_cap", None):
+            self.ky_cap = ky
+            self.cap_chu.configure(text=chu, fg=mau, cursor="hand2" if xem else "")
+            self.cap_nut.configure(text=nut, state="normal" if lam else "disabled")
 
     def doi(self):
         d = self.noi.tt
