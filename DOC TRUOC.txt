@@ -205,6 +205,11 @@ BẢN 18.7
 - Thêm cảnh báo: Radar, Runecraft Helper, Auto Flask và chế độ Party đọc bộ nhớ game, Auto Flask còn tự bấm phím. Dùng có thể bị khóa tài khoản. Các phần này tắt sẵn.
 - Sửa các câu giới thiệu cũ ghi sai là tool không đụng vào game.
 
+BẢN 18.8
+- Profit map chỉ đếm đồ mà loot filter của bạn hiện dưới đất. Tool tự nhận filter đang dùng trong game, cũng chọn tay được. Món bị ẩn vẫn xem được ở từng map nhưng không tính tiền.
+- Giá của Profit map lấy thẳng từ poe.ninja và chọn được league. Cách tính cũ dựa vào một giờ giao dịch nên món ít người đổi bị sai rất xa.
+- Tạm cất phần Cost và Cách farm của Profit map. Dữ liệu đã nhập vẫn còn.
+
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:

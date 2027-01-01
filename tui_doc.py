@@ -432,6 +432,181 @@ class Theo:
         return ra
 
 
+# ---------------------------------------------------------------- loot filter: món nào filter của người chơi hiện dưới đất
+COST_FARM = False      # phần Cost và Cách farm của Profit map đang tạm cất. Đổi thành True là hiện lại, sổ cũ vẫn còn nguyên
+LOC_SO = {"Quality": 0, "Sockets": 0, "GemLevel": 0, "WaystoneTier": 0, "UnidentifiedItemTier": 0, "Width": 1, "Height": 1}
+LOC_CO = {"Corrupted": False, "Mirrored": False, "TwiceCorrupted": False, "HasVaalUniqueMod": False, "AnyEnchantment": False, "Identified": True}
+LOC_HANG = ("normal", "magic", "rare", "unique")
+LOC_VE = re.compile(r"(Set|Play|Minimap|Custom|Disable|Enable)")
+LOC_SS = {"<": lambda a, b: a < b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b, ">=": lambda a, b: a >= b}
+
+
+def loc_lop(ma):
+    """Class của món theo mã gốc trong game. Không rõ thì trả None."""
+    p = ma.split("/")
+    if len(p) < 4 or p[1] != "Items":
+        return None
+    if p[2] == "SoulCores":
+        return "Augment"
+    if p[2] == "Currency":
+        return "Omen" if p[3].startswith("Omen") else "Stackable Currency" if re.match(r"Currency|Abyssal|Distilled|EndgameDistilled|Strongbox", p[3]) else None
+    return "Support Gems" if p[2] in ("Gem", "Gems") and p[3].startswith("SupportGem") else None
+
+
+class Loc:
+    """Đọc file .filter rồi trả lời một món currency rơi ra có hiện tên dưới đất không. Khối đầu tiên khớp là khối quyết định, như trong game."""
+    def __init__(self, tep):
+        self.khoi, self.nho = [], {}
+        self.doc(tep, 0)
+        if not self.khoi:
+            raise ValueError("không có luật nào")
+
+    def doc(self, tep, sau):
+        with open(tep, encoding="utf-8-sig", errors="replace") as f:
+            dong = f.read(5_000_000).splitlines()
+        k = None
+        for d in dong:
+            m = re.match(r'\s*([A-Za-z]+)((?:[^"#]|"[^"]*")*)', d)
+            if not m:
+                continue
+            tu, gt = m[1], [a or b for a, b in re.findall(r'"([^"]*)"|([^\s"]+)', m[2])]
+            if tu in ("Show", "Hide", "Minimal"):
+                k = {"hien": tu != "Hide", "tiep": False, "dk": []}
+                self.khoi.append(k)
+            elif tu == "Import" and gt and sau < 4:
+                try:
+                    self.doc(os.path.join(os.path.dirname(tep), os.path.basename(gt[0])), sau + 1)
+                except OSError:
+                    pass
+                k = None
+            elif k is None:
+                continue
+            elif tu == "Continue":
+                k["tiep"] = True
+            elif not LOC_VE.match(tu):
+                so = re.match(r"(==|!=|<=|>=|=|!|<|>)(.*)", gt[0]) if gt else None
+                if so:
+                    gt = ([so[2]] if so[2] else []) + gt[1:]
+                k["dk"].append((tu, so[1] if so else "", [x.lower() for x in gt]))
+
+    @staticmethod
+    def chu(ten, ss, gt):
+        ten = ten.lower()
+        co = ten in gt if ss in ("==", "!=") else any(x in ten for x in gt)
+        return not co if ss in ("!", "!=") else co
+
+    def khop(self, dk, ten, lop, so, cap):
+        ten_khop = False
+        for tu, ss, gt in dk:
+            if tu == "BaseType":
+                if not self.chu(ten, ss, gt):
+                    return False
+                ten_khop = ss not in ("!", "!=")
+        for tu, ss, gt in dk:
+            if tu == "BaseType":
+                continue
+            if tu == "Class":                                  # chưa rõ class thì tin tên món ghi trong cùng khối
+                if not (ten_khop if lop is None else self.chu(lop, ss, gt)):
+                    return False
+            elif tu in LOC_CO:
+                if not gt or (gt[0] == "true") != LOC_CO[tu]:
+                    return False
+            elif tu == "Rarity":                               # currency tính là Normal
+                if ss in LOC_SS:
+                    if not gt or gt[0] not in LOC_HANG or not LOC_SS[ss](0, LOC_HANG.index(gt[0])):
+                        return False
+                elif ("normal" in gt) == (ss in ("!", "!=")):
+                    return False
+            elif tu in LOC_SO or tu in ("StackSize", "AreaLevel", "ItemLevel"):
+                v = so if tu == "StackSize" else LOC_SO.get(tu, cap)
+                n = [int(x) for x in gt if x.isdigit()]
+                if not n or not (LOC_SS[ss](v, n[0]) if ss in LOC_SS else (v in n) != (ss in ("!", "!="))):
+                    return False
+            else:                                              # điều kiện chỉ dành cho trang bị, currency không có
+                return False
+        return True
+
+    def hien(self, ten, ma="", so=1, cap=0):
+        khoa = ten, so, cap
+        if khoa not in self.nho:
+            ra, lop = True, loc_lop(ma)
+            for k in self.khoi:
+                if self.khop(k["dk"], ten, lop, so, cap):
+                    ra = k["hien"]
+                    if not k["tiep"]:
+                        break
+            if len(self.nho) > 5000:
+                self.nho.clear()
+            self.nho[khoa] = ra
+        return self.nho[khoa]
+
+
+def loc_thu_muc():
+    """Thư mục dữ liệu của game trong Documents, kể cả khi Documents đã dời sang ổ khác hoặc OneDrive."""
+    nha, ds = os.path.expanduser("~"), []
+    try:
+        import ctypes
+        b = ctypes.create_unicode_buffer(300)
+        if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, b) == 0:
+            ds.append(b.value)
+    except (ImportError, AttributeError, OSError):
+        pass
+    for d in ds + [os.path.join(nha, "Documents"), os.path.join(nha, "OneDrive", "Documents")]:
+        p = os.path.join(d, "My Games", "Path of Exile 2")
+        if os.path.isdir(p):
+            return p
+
+
+def loc_ten(tep):
+    """Tên để hiện. Filter theo dõi trên web của game được lưu bằng mã, tên thật nằm trong file."""
+    if not tep.endswith(".filter"):
+        try:
+            with open(tep, encoding="utf-8-sig", errors="replace") as f:
+                m = re.search(r"^#name:(.+)$", f.read(2000), re.M)
+            if m:
+                return m[1].strip()[:60]
+        except OSError:
+            pass
+    return os.path.basename(tep).removesuffix(".filter")[:60]
+
+
+def loc_ds():
+    """Các filter có trên máy: [giá trị để lưu, tên]."""
+    d, ra = loc_thu_muc(), []
+    for con, duoi in (("", ".filter"), ("OnlineFilters", "")):
+        try:
+            p = os.path.join(d or "", con)
+            ra += [[con + "/" + n if con else n, loc_ten(os.path.join(p, n)) + (" (trên web game)" if con else " (file trên máy)")] for n in sorted(os.listdir(p)) if d and n.endswith(duoi) and os.path.isfile(os.path.join(p, n))]
+        except OSError:
+            pass
+    return ra[:60]
+
+
+def loc_tim(chon=""):
+    """File filter cần dùng: theo lựa chọn, để trống thì theo filter game đang bật. Trả (đường dẫn hoặc None, lý do)."""
+    d = loc_thu_muc()
+    if chon == "-":
+        return None, "tat"
+    if not d:
+        return None, "thieu"
+    if chon:
+        p = os.path.join(d, *[x for x in chon.split("/") if x not in ("", "..")][:2])
+        return (p, "") if os.path.isfile(p) else (None, "thieu")
+    try:
+        with open(os.path.join(d, "poe2_production_Config.ini"), "rb") as f:
+            b = f.read(2_000_000)
+    except OSError:
+        return None, "thieu"
+    m = re.search(r"^item_filter=(.*)$", b.decode("utf-16" if b[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace").replace("\r", ""), re.M)
+    n = os.path.basename(m[1].strip().replace("\\", "/")) if m else ""
+    if not n:
+        return None, "khong"
+    for p in (os.path.join(d, n), os.path.join(d, n + ".filter"), os.path.join(d, "OnlineFilters", n)):
+        if os.path.isfile(p):
+            return p, ""
+    return None, "thieu"
+
+
 # ---------------------------------------------------------------- đường đi act: đọc log để biết nhân vật nào, đã qua khu nào, đã nhận gì
 LV_CAP = re.compile(r"\] : (\S{2,40}) \(([^)]{2,40})\) is now level (\d+)\s*$")
 LV_NHAN = re.compile(r"\] : You have received (.{3,90}?)\.?\s*$")

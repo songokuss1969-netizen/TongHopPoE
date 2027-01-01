@@ -1,11 +1,12 @@
 {
- "ban": "18.7",
+ "ban": "18.8",
  "moi": [
-  "Thêm cảnh báo: Radar, Runecraft Helper, Auto Flask và chế độ Party đọc bộ nhớ game, Auto Flask còn tự bấm phím. Dùng có thể bị khóa tài khoản. Các phần này tắt sẵn.",
-  "Sửa các câu giới thiệu cũ ghi sai là tool không đụng vào game."
+  "Profit map chỉ đếm đồ mà loot filter của bạn hiện dưới đất. Tool tự nhận filter đang dùng trong game, cũng chọn tay được. Món bị ẩn vẫn xem được ở từng map nhưng không tính tiền.",
+  "Giá của Profit map lấy thẳng từ poe.ninja và chọn được league. Cách tính cũ dựa vào một giờ giao dịch nên món ít người đổi bị sai rất xa.",
+  "Tạm cất phần Cost và Cách farm của Profit map. Dữ liệu đã nhập vẫn còn."
  ],
  "tep": {
-  "flip_poe2.py": "ce66435d5f40ff104d912d61640fdc18b8593cc3c0d692680f2d5edc38218275",
+  "flip_poe2.py": "31c5453d34dd4292f2524e838f6d5da801b0d99c4bb6f25f35c3fe0d0cd361dd",
   "overlay.py": "ee2259ce1a333006f7689c69e826762c1eab59aff39172a8afebcfd7a050f01f",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
@@ -21,9 +22,9 @@
   "bangia.js": "e28e127380e8962ae6a748709ebe2daacef15d5d8d577dd203753655a91c5fe5",
   "sofarm.js": "d8bb8a7ed3fe50826a9720f0d28411ebde6e05818a4d6cfb153e03dc8a52100c",
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
-  "theomap.js": "e9daab9e955cf090ce6b1536c89b0b2ba74a31ff0e02ba860d3aa12659dab07e",
-  "tui_doc.py": "300e5cfb914f7912d38780af7eaa7d5997d02b26b5b7a7e91bd6912a1604bdb0",
-  "tui_may.py": "1f5ee41472d052e0b27df05a2caa69ef7023feb5ebf1a8faaa81b8ddb59a4d7e",
+  "theomap.js": "b510e9dbab1b163fd826cda492a03c375584d1b5c1f36212d3d883691b9e75f6",
+  "tui_doc.py": "3ca8f222c9cdcb67b3b2f01bb08f14c69f4327f813763e610e8d31ffddb3bbb8",
+  "tui_may.py": "2ef4f33d6ef06ae5303dca432fa9d98315b4d7e31491da334853d412bec126f2",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -31,7 +32,7 @@
   "tui_rune.py": "f4b5af2fd610e9e268a8a5703e26b64956946e302c38fb79429d6bcb7e98c932",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
-  "caidatlop.js": "72188edab48b1b241ae3b1cb4488efeba41ada64dbe5de8101b8128e0de7e4d7",
+  "caidatlop.js": "52bd479c95940f88615754af3252244bdbb3532a382aa2929a1d064e66ccf859",
   "tracuu.js": "8a0234fbcbc52c29dbd3749d83c17cf9feeeccd03dfe0355fbd1ee340488697c",
   "tracuu.json": "49a1980792f71604c58cf76f672e5a86c197990719cee725812a016e2a0b8263",
   "timnhanh.js": "f2f8d358a327e50e21afd6ce2901cf289b71c6265e6046420e001f0e0b68077a",
@@ -58,7 +59,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "10d15c084be9411be524e85b9913593627522acbf92fd4c505afcb8b0eb521fe",
+  "DOC TRUOC.txt": "ddaabb5980af27d8f1b30cff87f005968f2eff74d9296b00d7bd43f82aa156ba",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

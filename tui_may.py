@@ -6,7 +6,7 @@ Nói chuyện với tool qua stdin / stdout, mỗi dòng một JSON. Tool tắt 
 import math, struct
 import ctypes, glob, json, os, queue, re, sys, threading, time
 
-from tui_doc import COT, HANG, KHU, O, RH, RT, RW, Mau, Nhat, Ruong, Theo, cho_o, co_luoi, doc_tui, khoi, giong, nghi
+from tui_doc import COST_FARM, COT, HANG, KHU, O, RH, RT, RW, Loc, Mau, Nhat, Ruong, Theo, cho_o, co_luoi, doc_tui, khoi, giong, loc_ten, loc_tim, nghi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TEN = "Path of Exile 2"
@@ -305,14 +305,19 @@ class QuetVung:
 
     def mon(self, world):
         c = self.c
-        tp = self.thanh_phan(c.ptr(world+40))
+        e = c.ptr(world+40)
+        tp = self.thanh_phan(e)
         if not tp.get(b"Base"):
             return None
         hang = c.ptr(tp[b"Base"]+16)
         ten = c.doc(c.ptr(hang+48), 192).decode("utf-16le", "ignore").split("\0")[0]
         sl = struct.unpack("<i", c.doc(tp[b"Stack"]+24, 4))[0] if tp.get(b"Stack") else 1
         if ten and len(ten) < 96 and ten.isprintable() and 0 < sl <= 100000:
-            return ten, sl
+            try:
+                ma = self.ten(e)
+            except OSError:
+                ma = ""
+            return ten, sl, ma
 
     def vi_tri(self, render):
         x, y, z = struct.unpack("<ff112xf", self.c.doc(render+312, 124))
@@ -764,11 +769,13 @@ class QuetVung:
         return diem,roi
 
 
-def ghi_roi(mp, roi, da_dem):
-    for i,(ten,sl) in roi.items():
+def ghi_roi(mp, roi, da_dem, loc=None):
+    """Cộng đồ vừa rơi vào map. Món loot filter ẩn thì ghi riêng vào "an", không tính tiền."""
+    for i,(ten,sl,ma) in roi.items():
         if i not in da_dem:
             da_dem.add(i)
-            mp["roi"][ten] = mp["roi"].get(ten,0) + sl
+            o = mp["roi"] if loc is None or loc.hien(ten,ma,sl,mp.get("cap") or 0) else mp.setdefault("an",{})
+            o[ten] = o.get(ten,0) + sl
 
 
 def quet_vung(may):
@@ -836,11 +843,11 @@ def quet_vung(may):
                     may.ban = bo.ban if radar else None
                     may.diem = diem
                     if party and day_du:
-                        ghi_roi(mp, roi, dem)
+                        ghi_roi(mp, roi, dem, may.loc)
                         cap_nhat = roi or not mp.get("da_quet")
                         mp["da_quet"] = True
                         if cap_nhat:
-                            noi(su="roi", id=mp["id"], do=dict(mp["roi"]))
+                            noi(su="roi", id=mp["id"], do=dict(mp["roi"]), an=dict(mp.get("an") or {}))
         except (OSError, KeyError, struct.error):
             may.diem = []
             doc_lai = 0
@@ -1083,12 +1090,29 @@ class May:
         self.lech = dat.get("lech") if isinstance(dat.get("lech"), dict) else {}      # cỡ màn hình -> độ lệch đã dò
         self.lan, self.nghi_do, self.lech_r = 0, 0.0, (0, 0)
         self.hong = []
+        self.loc, self.loc_ky, self.loc_luc = None, None, 0
 
     def bao(self, **k):
         moi = {**self.tt, **k}
         if moi != self.tt:
             self.tt = moi
             noi(su="tt", **moi)
+
+    def xem_loc(self):
+        """Vài giây xem lại một lần: người chơi đổi filter trong game hoặc trên web thì đọc lại."""
+        chon = str(self.dat.get("pm_loc") or "")
+        if time.monotonic() < self.loc_luc and self.loc_ky and self.loc_ky[0] == chon:
+            return
+        self.loc_luc = time.monotonic() + 4
+        try:
+            tep, ly = loc_tim(chon)
+            ky = chon, tep, os.path.getmtime(tep) if tep else ly
+            if ky != self.loc_ky:
+                self.loc, self.loc_ky = Loc(tep) if tep else None, ky
+                self.bao(loc=[loc_ten(tep) if tep else "", ly])
+        except (OSError, ValueError):
+            self.loc, self.loc_ky = None, (chon, None, "hong")
+            self.bao(loc=["", "hong"])
 
     # ---- log
     def lich_su(self, f, dai):
@@ -1134,6 +1158,7 @@ class May:
             try:
                 h = self.m.game()
                 self.bao(game=bool(h))
+                self.xem_loc()
                 if f is None:
                     self.log = tep_log(self.m, h)
                     if not self.log:
@@ -1386,8 +1411,8 @@ class May:
 
 def sach(m):
     if m.get("party"):
-        m = {**m, "do":dict(m["roi"]), "mo":bool(m.get("da_quet")), "chua":not m.get("da_quet")}
-    return {k: m[k] for k in ("id", "party", "khu", "cap", "phut", "do", "la", "chua", "tu", "kt", "ten", "mo") if k in m}
+        m = {**m, "do":dict(m["roi"]), "an":dict(m.get("an") or {}), "mo":bool(m.get("da_quet")), "chua":not m.get("da_quet")}
+    return {k: m[k] for k in ("id", "party", "khu", "cap", "phut", "do", "an", "la", "chua", "tu", "kt", "ten", "mo") if k in m}
 
 
 # ---------------------------------------------------------------- vẽ overlay
@@ -1767,9 +1792,9 @@ PHIM_CUA = {"lv": VIEC, "pm": (("pm", "Bật, tắt bảng"),), "cd": (("an", "�
 TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
 CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ nhặt được", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
-NHOM = {"rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("map", "Các map"), ("cost", "Cost"), ("farm", "Cách farm"), ("cpm", "Cài đặt"))),
+NHOM = {"rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("map", "Các map"),) + (("cost", "Cost"), ("farm", "Cách farm")) * COST_FARM + (("cpm", "Cài đặt"),)),
         "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt")))}
-PLUGIN = (("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Lãi từng map, mỗi giờ"),
+PLUGIN = (("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
 CO = (("an_map", "Ẩn khi đang trong map", False), ("ne", "Né khi mở túi đồ", True), ("nut", "Hiện nút bánh răng", True))
 
@@ -2058,8 +2083,20 @@ class Bang:
         if not self.chon:
             self.ve_co(L, N, hang, px, d, (("party", "Party • Đếm đồ rơi từ map kế tiếp", False),) + CO_PM)
             if d.get("party"):
-                L(than, "Chỉ tính món có giá trong vùng đã tải. Nhặt rồi thả lại có thể tính thêm lần nữa.",
+                L(than, "Chỉ tính đồ trong vùng đã tải. Nhặt rồi thả lại có thể tính thêm lần nữa.",
                   MO, 12, wraplength=px(405)).pack(anchor="w")
+                h, theo = hang(), d.get("pm_loc") != "-"
+                N(h, "Bật" if theo else "Tắt", lambda: self.dat(pm_loc="-" if theo else ""), theo, width=3).pack(side="left", padx=(0, px(8)))
+                L(h, "Chỉ đếm đồ loot filter hiện").pack(side="left")
+                if theo:
+                    L(than, d.get("loc_bao") or "Đang đọc filter…", MO, 12, wraplength=px(405)).pack(anchor="w")
+            ds = d.get("league_ds") or []
+            if ds:
+                L(than, "Giá poe.ninja theo league" + (" • " + d["gia_bao"] if d.get("gia_bao") else ""), MO, 12, wraplength=px(405)).pack(anchor="w", pady=(px(6), 0))
+                for i in range(0, min(len(ds), 8), 2):
+                    h = hang()
+                    for lg in ds[i:i + 2]:
+                        N(h, lg, lambda lg=lg: self.dat(pm_league=lg), lg == d.get("league")).pack(side="left", padx=(0, px(5)))
             h, so = hang(), d.get("pm_so", 5)
             L(h, "Số map hiện", width=15, anchor="w").pack(side="left")
             self.nac(h, L, N, "pm_so", so, 1, 0, 10, "%d map" % so if so else "không")

@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.7"
+VERSION = "18.8"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -1777,24 +1777,187 @@ def tm_ghi():
         print("theo map:", type(e).__name__)
 
 
-def tm_gia():
-    """Giá Exalted theo tên món. Không có mạng thì trả rỗng, đồ vẫn được đếm."""
+# Giá của Profit map lấy thẳng từ poe.ninja theo league người dùng chọn. Giá sàn GGG tính theo từng giờ nên món ít người đổi nhảy rất xa.
+NJ_TEP = os.path.join(CACHE, "gia_ninja.json")
+NJ_GIU = 600
+_nj_khoa = threading.Lock()
+_nj = {"doc": False, "ds": [], "ds_luc": 0, "gia": {}, "dang": {}, "thu": {}, "loi": {}}
+
+
+def nj_doc():
+    with _nj_khoa:
+        if not _nj["doc"]:
+            d = bantin.read_json(NJ_TEP, {})
+            if isinstance(d.get("gia"), dict) and isinstance(d.get("ds"), list):
+                _nj.update(ds=d["ds"], gia=d["gia"])
+            _nj["doc"] = True
+
+
+def nj_bang(lg):
+    """Giá Exalted của mọi món trong mục Currency Exchange trên poe.ninja, và một div bằng mấy ex."""
+    def one(t):
+        try:
+            return get_json(NINJA + "poe2/api/economy/exchange/current/overview?" + urllib.parse.urlencode({"league": lg, "type": t})) or {}
+        except SourceError as e:
+            return e
+    with ThreadPoolExecutor(3) as ex:
+        ds = list(ex.map(one, GAMES["poe2"]["ninja"]))
+    hong = [d for d in ds if isinstance(d, SourceError)]
+    if hong:                                                 # thiếu một nhóm là thiếu tiền, nên giữ bảng cũ và thử lại sau
+        raise hong[0]
+    div, gia = 0, {}
+    for d in ds:
+        core = d.get("core") or {}
+        rate = {core.get("primary"): 1, **(core.get("rates") or {})}      # một đơn vị gốc đổi được bao nhiêu ex, chaos, div
+        ex, dv = rate.get("exalted"), rate.get("divine")
+        ten = {x["id"]: x["name"] for x in (core.get("items") or []) + (d.get("items") or []) if x.get("id") and x.get("name")}
+        if not ex or not dv:
+            continue
+        div = div or ex / dv
+        for x in d.get("lines") or []:
+            if ten.get(x.get("id")) and isinstance(x.get("primaryValue"), (int, float)) and x["primaryValue"] > 0:
+                gia[ten[x["id"]]] = float("%.4g" % (x["primaryValue"] * ex))
+    if not gia or not div:
+        raise SourceError("poe.ninja chưa có giá của league %s" % lg)
+    gia["Exalted Orb"], gia["Divine Orb"] = 1.0, float("%.5g" % div)
+    return gia, float("%.5g" % div)
+
+
+def nj_leagues():
+    """Các league poe.ninja đang có giá, league chính đứng đầu."""
+    nj_doc()
+    if time.time() - _nj["ds_luc"] > 3600:
+        _nj["ds_luc"] = time.time() - 3300                   # lỗi thì 5 phút sau thử lại
+        try:
+            ds = [str(x["name"])[:60] for x in get_json(NINJA + "poe2/api/data/index-state").get("economyLeagues") or [] if x.get("name")]
+            if ds:
+                _nj.update(ds=ds, ds_luc=time.time())
+        except (SourceError, AttributeError, TypeError, KeyError) as e:
+            print("poe.ninja, league:", type(e).__name__)
+    return _nj["ds"]
+
+
+def nj_tai(lg, xong):
     try:
-        g = api_gia({"game": "poe2"})
-        return {x["n"]: x["p"] for x in g["mon"] if x["p"] is not None}, g["div"]
+        nj_leagues()
+        lg = lg or (_nj["ds"] or [""])[0]
+        if not lg:
+            raise SourceError("chưa đọc được danh sách league")
+        gia, div = nj_bang(lg)
+        with _nj_khoa:
+            _nj["gia"][lg] = {"luc": time.time(), "div": div, "gia": gia}
+            _nj["loi"].clear()
+            try:
+                bantin.write_json(NJ_TEP, {"ds": _nj["ds"], "gia": _nj["gia"]})
+            except OSError:
+                pass
+    except (SourceError, AttributeError, TypeError, KeyError, ValueError) as e:
+        _nj["loi"][lg] = str(e)[:120]
+        print("poe.ninja, gia:", str(e)[:120])
+    finally:
+        _nj["dang"].clear()
+        xong.set()
+    try:
+        tm_gia_moi()
     except Exception as e:
-        print("theo map, gia:", type(e).__name__)
-        return {}, 0
+        print("theo map, tinh lai gia:", type(e).__name__)
+
+
+def nj_goi(lg):
+    """Tải ngầm một league. Đang tải rồi thì thôi, vừa lỗi thì đợi một phút."""
+    with _nj_khoa:
+        if _nj["dang"] or time.time() - _nj["thu"].get(lg, 0) < 60:
+            return _nj["dang"].get(lg)
+        _nj["thu"][lg] = time.time()
+        xong = _nj["dang"][lg] = threading.Event()
+    threading.Thread(target=nj_tai, args=(lg, xong), daemon=True).start()
+    return xong
+
+
+def tm_league():
+    """League đang dùng để tính giá: league người dùng chọn, chưa chọn hoặc league đó đã hết thì lấy league chính."""
+    nj_doc()
+    chon, ds = tm_doc()["dat"].get("pm_league") or "", _nj["ds"]
+    return chon if chon and (chon in ds or not ds) else ds[0] if ds else ""
+
+
+def tm_gia():
+    """Giá Exalted theo tên món từ poe.ninja. Bảng cũ quá 10 phút thì dùng tạm và tải bảng mới ngầm. Chưa có gì thì trả rỗng, đồ vẫn được đếm."""
+    lg = tm_league()
+    g = _nj["gia"].get(lg)
+    if not g or time.time() - g["luc"] > NJ_GIU:
+        nj_goi(lg)
+    return (g["gia"], g["div"]) if g else ({}, 0)
+
+
+def tm_gia_bao():
+    """Giá đang dùng cũ hay mới, để người chơi biết."""
+    lg = tm_league()
+    g, loi = _nj["gia"].get(lg), _nj["loi"].get(lg) or _nj["loi"].get("")
+    if g:
+        phut = int((time.time() - g["luc"]) / 60)
+        return ("cập nhật %d phút trước" % phut if phut else "vừa cập nhật") + (", chưa tải được giá mới" if loi else "")
+    return "chưa lấy được giá, đang thử lại" if loi else "đang tải giá"
+
+
+def tm_loc_bao():
+    """Đang lọc theo filter nào."""
+    t = _tm["tt"].get("loc") if isinstance(_tm["tt"].get("loc"), list) else None
+    if not t:
+        return ""
+    return "Đang theo filter " + t[0] if t[0] else {"tat": "Đang đếm mọi món rơi ra", "khong": "Game đang không dùng filter nên đếm mọi món",
+                                                    "hong": "Không đọc được file filter này nên đang đếm mọi món"}.get(t[1], "Không thấy file filter nên đang đếm mọi món")
+
+
+def tm_ten_san():
+    """Tên các món đổi được trên sàn, để món chưa có giá vẫn nằm trong sổ."""
+    if "ten_san" not in _tm:
+        _tm["ten_san"] = {v for k, v in bantin.read_json(os.path.join(HERE, "ten_mon.json"), {}).items() if k.split("/")[2] in ("Currency", "SoulCores", "MapFragments", "Pinnacle", "Expedition")} - {"Gold"}
+    return _tm["ten_san"]
+
+
+def tm_do(do, gia):
+    return {n: s for n, s in do.items() if (n in gia or n in tm_ten_san()) and not TM_BO.search(n)}
+
+
+def tm_dinh_gia(m):
+    """Ghi giá hiện tại vào map. Chưa có giá thì để nguyên giá cũ."""
+    gia, div = tm_gia()
+    if div:
+        m["gia"], m["div"], m["lg"] = {n: gia[n] for n in m.get("do") or {} if n in gia}, div, tm_league()
+    tm_tinh(m)
+
+
+def tm_gia_moi():
+    """Vừa tải xong bảng giá: map đang chạy tính lại, map của phiên này mà chưa có giá hoặc khác league cũng tính lại. Phiên cũ giữ nguyên."""
+    with _tm_khoa:
+        d, lg, doi = tm_doc(), tm_league(), False
+        if not _nj["gia"].get(lg):
+            return
+        for m in tm_phien(d)[0]:
+            if m.get("lg") != lg:
+                tm_dinh_gia(m)
+                doi = True
+        if _tm["dang"]:
+            tm_dinh_gia(_tm["dang"])
+        if doi:
+            tm_ghi()
+        tm_pm_ve()
 
 
 def tm_he():
     """Một chaos, div, mirror bằng bao nhiêu ex. Sổ luôn ghi bằng ex, chỉ đổi lúc hiện và lúc nhập. Mất mạng thì dùng giá lần trước."""
-    if time.time() - _tm.get("he_luc", 0) > 60:
-        gia, div = tm_gia()
-        _tm["he_luc"] = time.time()
-        if div:
-            _tm["he"] = {"ex": 1, "chaos": gia.get("Chaos Orb") or 0, "div": div, "mir": gia.get("Mirror of Kalandra") or 0}
-    return _tm.get("he") or {"ex": 1, "chaos": 0, "div": next((m["div"] for m in reversed(tm_doc()["map"]) if m.get("div")), 0), "mir": 0}
+    gia, div = tm_gia()
+    if div:
+        return {"ex": 1, "chaos": gia.get("Chaos Orb") or 0, "div": div, "mir": gia.get("Mirror of Kalandra") or 0}
+    return {"ex": 1, "chaos": 0, "div": next((m["div"] for m in reversed(tm_doc()["map"]) if m.get("div")), 0), "mir": 0}
+
+
+def tm_unique():
+    """Giá unique trên poe.ninja: [tên, base, giá ex]."""
+    _, div = tm_gia()
+    return [[str(x.get("name"))[:80], str(x.get("baseType") or "")[:80], float("%.4g" % (x["primaryValue"] * div))] for _, xs in unique_lines("poe2", tm_league()) for x in xs or []
+            if x.get("name") and isinstance(x.get("primaryValue"), (int, float)) and x["primaryValue"] > 0] if div else []
 
 
 def tm_tien(ex, div):
@@ -1837,20 +2000,16 @@ def tm_tinh(m):
 
 def tm_tra(n, b="", hong=False):
     """Giá một món theo tên, có cả unique. Unique trùng tên mà khác base thì giá lệch rất xa nên phải đúng base, không rõ base thì lấy giá thấp nhất."""
+    n = n.strip().lower()
+    for ten, p in tm_gia()[0].items():
+        if ten.lower() == n:
+            return p
     try:
-        g = api_gia({"game": "poe2"})
+        u = [x for x in tm_unique() if x[0].lower() == n]
     except Exception as e:
         print("theo map, gia mon:", type(e).__name__)
         return 0
-    n = n.strip().lower()
-    for x in g["mon"]:
-        if x["n"].lower() == n and x["p"] is not None:
-            return x["p"]
-    for ten in ([n + " [corrupted]"] if hong else []) + [n]:
-        u = [x for x in g["unique"] if x["n"].lower() == ten]
-        if u:
-            return min([x["p"] for x in u if x["b"].lower() == b.strip().lower()] or [x["p"] for x in u])
-    return 0
+    return min([x[2] for x in u if x[1].lower() == b.strip().lower()] or [x[2] for x in u], default=0)
 
 
 def tm_doc_mon(chu):
@@ -1923,7 +2082,9 @@ def tm_nghe():
 
 
 def tm_cost(m):
-    """Tiền bỏ ra cho một map (ex): waystone, phần tablet đã dùng, và vốn khác của cách farm."""
+    """Tiền bỏ ra cho một map (ex): waystone, phần tablet đã dùng, và vốn khác của cách farm. Đang tạm cất thì coi như không có."""
+    if not tui_doc.COST_FARM:
+        return 0
     return sum(m.get("cost") or [0]) + ((tm_doc()["farm"].get(m.get("f") or "") or {}).get("von") or 0)
 
 
@@ -1987,7 +2148,7 @@ def tm_pm_ve():
 def tm_pm_bang(nhac):
     """Bảng profit ghim trong game: cùng số với mục Theo map trên web."""
     d = tm_doc()
-    _, div = (_tm.get("gia_party") if (_tm.get("dang") or {}).get("party") else None) or tm_gia()
+    _, div = tm_gia()
     P, thu, gio = tm_phien(d)
     div = div or next((m["div"] for m in reversed(P) if m.get("div")), 0)
     t = lambda v, dv=0: tm_tien(v, dv or div) or "0"
@@ -2007,7 +2168,7 @@ def tm_pm_bang(nhac):
         x["so"] = [[nhan, t(thu)], ["Cost %d map" % len(P), t(von)], ["Lãi thật", tm_lai(thu - von, div)], ["Lãi mỗi giờ", tm_lai((thu - von) / gio, div)]]
     else:
         x["so"] = [[nhan, t(thu)], ["Mỗi giờ", t(thu / gio)], ["Mỗi map", t(thu / len(P))]]
-        x["chan"] = "Chưa trừ cost"
+        x["chan"] = "Chưa trừ cost" if tui_doc.COST_FARM else "Giá poe.ninja • " + tm_league() if div else "Chưa lấy được giá poe.ninja"
     so = d["dat"].get("pm_so", 5)
     x["map"] = [[tm_ten(m), "%d phút" % max(1, round(m["phut"])), tm_pm_tien(m, div)] for m in P[:-so - 1:-1]] if so else []
     m = P[-1]
@@ -2026,7 +2187,7 @@ def tm_lv_map(m):
 def tm_pm_bao(m, buoc):
     """Khung báo ngắn khi bảng profit không ghim."""
     d = tm_doc()
-    gia, div = (_tm.get("gia_party") if m and m.get("party") else None) or tm_gia()
+    gia, div = tm_gia()
     ds, thu, gio = tm_phien(d)
     von = sum(map(tm_cost, ds))
     chan = "Phiên này: %d map, %s%s, mỗi giờ %s" % (len(ds), "lãi " if von else "", tm_lai(thu - von, div), tm_lai((thu - von) / gio, div)) if ds and (thu or von) else ""
@@ -2206,11 +2367,10 @@ def tm_ve_ruong(tab):
 
 
 def tm_tai_san():
-    """Ghi các tab rương vừa đọc thành một lần chụp tài sản. Món ở ngoài các tab đó giữ số cũ."""
+    """Ghi các tab rương vừa đọc thành một lần chụp tài sản. Món ở ngoài các tab đó giữ số cũ. Mục Tài sản dùng giá sàn GGG như các lần chụp trước."""
     try:
-        gia, div = tm_gia()
-        if not div:
-            return
+        g = api_gia({"game": "poe2"})
+        gia, div = {x["n"]: x["p"] for x in g["mon"] if x["p"] is not None}, g["div"]
         with _tm_khoa:
             rg = json.loads(json.dumps(tm_doc()["ruong"]))
         with _ts_khoa:
@@ -2305,12 +2465,10 @@ def tm_su(x):
         elif su == "roi":
             m = _tm.get("dang")
             if m and m.get("party") and m["id"] == x.get("id"):
-                gia, div = _tm.get("gia_party", ({},0))
-                m["do"] = {n: sl for n,sl in x["do"].items() if n in gia and not TM_BO.match(n)}
-                m["gia"] = {n: gia[n] for n in m["do"]}
-                m["div"] = div
-                m["chua"] = not bool(gia)
-                tm_tinh(m)
+                gia, _ = tm_gia()
+                m["do"], m["an"] = tm_do(x["do"], gia), tm_do(x.get("an") or {}, gia)
+                m["chua"] = False
+                tm_dinh_gia(m)
                 tm_pm_ve()
         elif su == "tui":
             _tm["tui"] = {"ds": x["ds"], "la": x["la"], "luc": time.time()}
@@ -2417,22 +2575,14 @@ def tm_su(x):
             d["cu"] = x.get("cu") or d["cu"]
             _tm["dang"] = m if su == "vao" else None
             if su == "vao" and m.get("party"):
-                _tm["gia_party"] = tm_gia()
-                gia, div = _tm["gia_party"]
-                m["do"] = {n: sl for n,sl in m["do"].items() if n in gia}
-                m["gia"] = {n: gia[n] for n in m["do"]}
-                m["div"] = div
-                tm_tinh(m)
+                m["do"], m["an"] = tm_do(m["do"], tm_gia()[0]), tm_do(m.get("an") or {}, tm_gia()[0])
+                tm_dinh_gia(m)
             if su != "vao":
-                gia, div = tm_gia()
                 if m.get("party"):
-                    gia, div = _tm.get("gia_party", (gia, div)) if not gia else (gia, div)
-                    m["do"] = {n: sl for n, sl in m["do"].items() if n in gia}
-                    m["chua"] = m.get("chua") or not gia
+                    gia, _ = tm_gia()
+                    m["do"], m["an"] = tm_do(m["do"], gia), tm_do(m.get("an") or {}, gia)
                     su = "map"
-                m["gia"] = {n: gia[n] for n in m["do"] if n in gia}
-                m["div"] = div
-                tm_tinh(m)
+                tm_dinh_gia(m)
                 cuoi = d["map"][-1] if d["map"] else None
                 if m["id"] > d["phien"] and (not cuoi or m["id"] / 1000 - (cuoi.get("kt") or cuoi["tu"]) > 3 * 3600):
                     d["phien"] = m["id"]                    # nghỉ trên 3 tiếng thì tính phiên mới
@@ -2490,14 +2640,23 @@ def tm_xem():
     d = tm_doc()
     return {"dat": d["dat"], "chay": bool(_tm["p"] and _tm["p"].poll() is None), "tt": _tm["tt"], "lop": _tm["lop"], "loi": _tm["loi"], "phien": d["phien"], "moc": bool(d["cu"].get("moc") is not None),
             "map": [{**m, "ten": tm_ten(m)} for m in d["map"][-400:]], "dang": {**_tm["dang"], "ten": tm_ten(_tm["dang"])} if _tm["dang"] else None, "tui": _tm["tui"], "farm": d["farm"],
+            "he": tm_he(), "league": tm_league(), "league_ds": _nj["ds"], "gia_bao": tm_gia_bao(), "loc_bao": tm_loc_bao(), "cost_farm": tui_doc.COST_FARM,
             "ruong": {k: {"luc": r["luc"], "n": len(r["do"]), "che": r["che"]} for k, r in d["ruong"].items()}}
 
 
 def api_theomap(q):
+    if q.get("gia"):                                         # tên và giá để gợi ý lúc Cộng tiền
+        try:
+            uq = tm_unique()
+        except SourceError:
+            uq = []
+        return {"mon": sorted(tm_gia()[0].items(), key=lambda x: -x[1]), "unique": uq}
+    if q.get("loc"):
+        return {"ds": tui_doc.loc_ds()}
     with _tm_khoa:
         r = tm_xem()
         if q.get("bang"):
-            r["bang"] = {**_tm.get("bang", {}), "phim": tm_phim(), "hong": _tm.get("hong", []),
+            r["bang"] = {**_tm.get("bang", {}), **{k: r[k] for k in ("league", "league_ds", "gia_bao", "loc_bao")}, "phim": tm_phim(), "hong": _tm.get("hong", []),
                          "trang": _tm.get("trang") or [], "pm_hien": tm_pm_hien(),
                          "mo_bang": _tm.get("mo_bang", 0), "bao_bang": _tm.get("bao_bang")}
         return r
@@ -2531,6 +2690,13 @@ def post_theomap(q):
             for k, a, b in (("co", 60, 180), ("mo", 30, 100), ("giay", 0, 120), ("pm_so", 0, 10), ("radar_zoom", 30, 250), ("rune_so", 1, 30), ("rune_day", 10, 180), ("rune_no", 5, 80)):
                 if isinstance(q.get(k), (int, float)):
                     d["dat"][k] = int(min(b, max(a, q[k])))
+            if isinstance(q.get("pm_loc"), str):
+                d["dat"]["pm_loc"] = q["pm_loc"][:120]
+            if isinstance(q.get("pm_league"), str) and (not q["pm_league"] or q["pm_league"] in _nj["ds"]):
+                d["dat"]["pm_league"] = q["pm_league"]
+                _nj["thu"].pop(tm_league(), None)
+                if tm_gia()[1]:
+                    tm_gia_moi()
             if isinstance(q.get("loc"), (int, float)) and q["loc"] == q["loc"]:
                 d["dat"]["loc"] = round(min(1000, max(0, q["loc"])), 4)
                 for m in d["map"]:                           # đồ gốc vẫn còn trong sổ nên đổi mức lúc nào cũng tính lại được
@@ -2560,7 +2726,7 @@ def post_theomap(q):
                     raise bantin.NewsError("Khung nhắc đang khóa. Bấm ổ khóa ở góc khung để mở trước.")
                 d["dat"]["cho"] = q["cho"]
                 d["dat"]["vt"] = {k: v for k, v in d["dat"].get("vt", {}).items() if k in d["dat"].get("khoa", [])}      # xếp lại, khung đã khóa thì để yên
-            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "loc", "party", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
+            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
             if any(k in q for k in ("plugin", "nhac_act", "nhac_exp", "an_map")):
                 tm_ve_lai()
         elif lam == "chinh":

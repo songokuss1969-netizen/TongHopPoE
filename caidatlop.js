@@ -10,7 +10,7 @@ css.textContent = `
 document.head.append(css);
 const V = [['boss', 'Mẹo đánh boss', ''], ['duong', 'Thứ tự đi map', ''], ['khu', 'Việc trong khu này', ''], ['thuong', 'Thưởng còn thiếu', ''], ['exp', 'Farm exp ở đâu', ''], ['pm', 'Bật, tắt bảng', ''], ['an', 'Ẩn hoặc hiện overlay', ''], ['chinh', 'Mở bảng chỉnh trong game', '']];
 const NH = { lv: ['Leveling', ['boss', 'duong', 'khu', 'thuong', 'exp']], pm: ['Profit map', ['pm']], cd: ['Cài đặt chung', ['an', 'chinh']] };
-const PL = [['lv', 'Leveling', 'Thưởng, đường đi, boss, exp'], ['pm', 'Profit map', 'Lãi từng map, mỗi giờ']], bat = k => D.dat?.plugin?.[k] !== false;
+const PL = [['lv', 'Leveling', 'Thưởng, đường đi, boss, exp'], ['pm', 'Profit map', 'Tiền đồ từng map, mỗi giờ']], bat = k => D.dat?.plugin?.[k] !== false;
 let nhom = 'lv', D = null, cho1 = {}, cho = '', loi = '', h = 0;
 const gui = async b => { try { D = await post('/api/act', b); loi = ''; } catch (e) { loi = e.message; } ve(); };
 const than = () => { if (!bat(nhom)) nhom = 'cd'; const d = D.dat || {}, co = typeof d.co === 'number' ? d.co : d.co === 'vua' ? 130 : 100, mo = d.mo ?? 85, gi = d.giay ?? 14, ck = (k, t, m = true) => `<label class="ck"><input type="checkbox" data-ck="${k}" ${(d[k] ?? m) ? 'checked' : ''}> ${t}</label>`;
