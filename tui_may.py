@@ -344,7 +344,13 @@ class QuetVung:
             return {}
         tp = self.thanh_phan(e)
         if b"WorldItem" in tp:
-            return {"mon": self.mon(tp[b"WorldItem"])}
+            r = {"mon": self.mon(tp[b"WorldItem"])}
+            if r["mon"] and tp.get(b"Render"):
+                try:
+                    r["mon"] += (self.vi_tri(tp[b"Render"])[:2],)
+                except OSError:
+                    pass
+            return r
         if not tp.get(b"Render"):
             return {}
         if nhan:
@@ -670,6 +676,9 @@ class QuetVung:
             self.thu_lai = time.monotonic()+30
             self.dich = self.dia_danh(a)
         x,y,z = self.vi_tri(self.render)
+        self.cho = x,y
+        self.con = set()
+        da_dem = da_dem.setdefault(khoa[3],{"id":set(),"nam":{}})["id"] if da_dem is not None else ()      # mã món chỉ riêng trong một khu
         h,n = struct.unpack("<QI", c.doc(a+1872,12))
         if not 0 < n <= 8192:
             raise OSError("Chưa có đối tượng")
@@ -688,7 +697,10 @@ class QuetVung:
             try:
                 l,r,i,e = struct.unpack("<Q8xQ8xI4xQ", c.doc(p,48))
                 todo.extend((l,r))
-                if not e or e == nv or i in da_dem:
+                if not e or e == nv:
+                    continue
+                if i in da_dem:
+                    self.con.add(i)
                     continue
                 key = (i,e)
                 obj = self.cache.get(key)
@@ -769,12 +781,27 @@ class QuetVung:
         return diem,roi
 
 
-def ghi_roi(mp, roi, da_dem, loc=None):
-    """Cộng đồ vừa rơi vào map. Món loot filter ẩn thì ghi riêng vào "an", không tính tiền."""
-    for i,(ten,sl,ma) in roi.items():
-        if i not in da_dem:
-            da_dem.add(i)
+TAM_NHAT, TAM_THA = 700, 80      # đơn vị tọa độ game: món biến mất trong tầm này là có người nhặt; món thả ra nằm sát chân
+
+
+def ghi_roi(mp, roi, dem, loc=None, con=(), cho=None):
+    """Cộng đồ vừa rơi vào map, mỗi món một lần. Món loot filter ẩn thì ghi riêng vào "an", không tính tiền.
+    Món giống hệt món đã nhặt trong map mà hiện ra ngay dưới chân là đồ thả lại: ghi vào "nghi", không cộng lần nữa."""
+    nam, nhat = dem["nam"], mp.setdefault("nhat",{})
+    for i in [i for i in nam if i not in con]:
+        ten,sl,vt = nam.pop(i)
+        if cho and math.dist(vt,cho) <= TAM_NHAT:
+            nhat[ten] = nhat.get(ten,0) + sl
+    for i,(ten,sl,ma,*vt) in roi.items():
+        if i not in dem["id"]:
+            dem["id"].add(i)
+            if vt:
+                nam[i] = ten,sl,vt[0]
             o = mp["roi"] if loc is None or loc.hien(ten,ma,sl,mp.get("cap") or 0) else mp.setdefault("an",{})
+            if vt and cho and nhat.get(ten,0) >= sl and math.dist(vt[0],cho) <= TAM_THA:
+                nhat[ten] -= sl
+                if o is mp["roi"]:
+                    o = mp.setdefault("nghi",{})
             o[ten] = o.get(ten,0) + sl
 
 
@@ -791,8 +818,10 @@ def quet_vung(may):
         radar = plugin.get("radar", False) and dat.get("hien", True)
         with may.khoa:
             mp = may.theo.map if not may.theo.nha else None
-            party = mp is not None and "roi" in mp and plugin.get("pm",True)
-            dem = may.da_dem
+            party = may.dem_map(mp)
+            dem = mp["dem"] if party else None
+            if party == "moi":
+                noi(su="vao", m=sach(mp), cu=may.theo.luu())
         rune = plugin.get("rune") and dat.get("hien",True) and (dat.get("rune_map",True) or dat.get("rune_bom",True))
         chi_rune = bool(rune and not radar)
         truoc = may.m.truoc() if radar or rune else None
@@ -839,15 +868,16 @@ def quet_vung(may):
             else:
                 diem = bo.vi_tri_nhanh()
             with may.khoa:
-                if mp is may.theo.map and not may.theo.nha and may.da_dem is dem:
+                if mp is may.theo.map and not may.theo.nha:
                     may.ban = bo.ban if radar else None
                     may.diem = diem
-                    if party and day_du:
-                        ghi_roi(mp, roi, dem, may.loc)
+                    if party and day_du and may.dem_map(mp):
+                        ghi_roi(mp, roi, dem[bo.khu[3]], may.loc, bo.con, bo.cho)
                         cap_nhat = roi or not mp.get("da_quet")
                         mp["da_quet"] = True
                         if cap_nhat:
-                            noi(su="roi", id=mp["id"], do=dict(mp["roi"]), an=dict(mp.get("an") or {}))
+                            noi(su="roi", id=mp["id"], do=dict(mp["roi"]), an=dict(mp.get("an") or {}), nghi=dict(mp.get("nghi") or {}))
+                            may.giu_farm()
         except (OSError, KeyError, struct.error):
             may.diem = []
             doc_lai = 0
@@ -1077,8 +1107,10 @@ class Radar:
 class May:
     def __init__(self, dat):
         self.m, self.dat, self.ve = Man(), dat, queue.Queue()
-        self.diem, self.da_dem, self.ban = [], set(), None
+        self.diem, self.ban = [], None
         self.theo = Theo(dat.get("cu"))
+        self.giu_luc = 0
+        self.mo_farm()
         self.log, self.cho_ten = None, False
         with open(os.path.join(HERE, "tui_act.json"), encoding="utf-8") as f:
             act = json.load(f)
@@ -1097,6 +1129,43 @@ class May:
         if moi != self.tt:
             self.tt = moi
             noi(su="tt", **moi)
+
+    # ---- farm: chỉ đếm từ lúc bấm Bắt đầu farm
+    def dem_map(self, mp):
+        """Map này có đang được đếm đồ rơi không. Lần đầu thì mở sổ cho nó và trả "moi"."""
+        tu = self.dat.get("farm_tu") or 0
+        if not tu or not mp or mp["id"] < tu or not (self.dat.get("plugin") or {}).get("pm", True):
+            return False
+        if "roi" in mp:
+            return True
+        mp.update(party=True, roi={}, dem={})
+        return "moi"
+
+    def giu_farm(self, ngay=False):
+        """Ghi các map đang farm ra đĩa, để tool mở lại giữa chừng không đếm lại đồ còn dưới đất."""
+        if not ngay and time.monotonic() - self.giu_luc < 5:
+            return
+        self.giu_luc = time.monotonic()
+        ds = [{**{k: v for k, v in m.items() if k in SACH + ("seed", "roi", "nghi", "nhat", "da_quet")}, "dem": [[k, sorted(v["id"]), [[i, *x] for i, x in v["nam"].items()]] for k, v in m["dem"].items()]} for m in self.theo.da.values() if "roi" in m]
+        try:
+            os.makedirs(os.path.dirname(GIU_FARM), exist_ok=True)
+            with open(GIU_FARM + ".moi", "w", encoding="utf-8") as f:
+                json.dump(ds, f, ensure_ascii=False)
+            os.replace(GIU_FARM + ".moi", GIU_FARM)
+        except OSError:
+            pass
+
+    def mo_farm(self):
+        tu = self.dat.get("farm_tu") or 0
+        try:
+            with open(GIU_FARM, encoding="utf-8") as f:
+                ds = json.load(f)
+            for m in ds if tu else []:
+                if m["id"] >= tu and m.get("seed"):
+                    m["dem"] = {k: {"id": set(a), "nam": {i: (t, s, tuple(v)) for i, t, s, v in b}} for k, a, b in m["dem"]}
+                    self.theo.da[m["khu"], m["seed"]] = m
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
 
     def xem_loc(self):
         """Vài giây xem lại một lần: người chơi đổi filter trong game hoặc trên web thì đọc lại."""
@@ -1139,15 +1208,13 @@ class May:
             bo = self.theo.vung(khu, cap, seed, t)
             nha, mp, cho = self.theo.nha, self.theo.map, self.theo.cho
             self.diem = []
-            if not nha and mp and "party" not in mp:
-                self.da_dem = set()
-                mp["party"] = bool(self.dat.get("party") and (self.dat.get("plugin") or {}).get("pm",True))
-                if mp["party"]:
-                    mp["roi"] = {}
+            if not nha:
+                self.dem_map(mp)
             if bo and not bo.get("party"):
                 noi(su="map", m=sach(bo), cu=self.theo.luu())
             if nha and truoc and cho:
                 noi(su="ve", m=sach(cho), cu=self.theo.luu())
+                self.giu_farm(True)
             elif not nha:
                 noi(su="vao", m=sach(mp), cu=self.theo.luu())
         self.bao(khu=khu, cap=cap, nha=nha)
@@ -1350,7 +1417,7 @@ class May:
             try:
                 h = self.m.truoc()
                 kh = self.m.khung(h) if h else None
-                if not kh or not self.theo.nha or not self.tt["log"] or (self.dat.get("party") and not self.dat.get("tu_luu",True) and not (self.theo.cho and not self.theo.cho.get("party"))):
+                if not kh or not self.theo.nha or not self.tt["log"] or not self.dat.get("tu_luu", True):
                     self.bao(tui=False)
                     cu = None
                     continue
@@ -1411,10 +1478,14 @@ class May:
                 time.sleep(2)
 
 
+GIU_FARM = os.path.join(HERE, "cache", "farm_dang_dem.json")
+SACH = ("id", "party", "khu", "cap", "phut", "do", "an", "nghi", "la", "chua", "tu", "kt", "ten", "mo")
+
+
 def sach(m):
     if m.get("party"):
-        m = {**m, "do":dict(m["roi"]), "an":dict(m.get("an") or {}), "mo":bool(m.get("da_quet")), "chua":not m.get("da_quet")}
-    return {k: m[k] for k in ("id", "party", "khu", "cap", "phut", "do", "an", "la", "chua", "tu", "kt", "ten", "mo") if k in m}
+        m = {**m, "do":dict(m["roi"]), "an":dict(m.get("an") or {}), "nghi":dict(m.get("nghi") or {}), "mo":bool(m.get("da_quet")), "chua":not m.get("da_quet")}
+    return {k: m[k] for k in SACH if k in m}
 
 
 # ---------------------------------------------------------------- vẽ overlay
@@ -1567,6 +1638,11 @@ class Khung:
                 tk.Label(o, image=p, bg=NEN, bd=0).pack(side="left", padx=(0, 5))
             L(o, "%s x%d" % (n, s), CHU, 12, gay=False).pack(side="left")
             L(o, g, XANH if g else MO, 12, gay=False).pack(side="right", padx=(px(12), 0))
+        if "nut" in d and not self.gon:
+            b = L(f, "■  Dừng farm" if d["nut"] else "▶  Bắt đầu farm", "#0d1a17" if not d["nut"] else CHU, 12, True)
+            b.configure(bg="#7fd8c4" if not d["nut"] else "#46371f", padx=px(10), pady=px(4), cursor="hand2")
+            b.pack(anchor="w", pady=(px(6), 0))
+            b.bind("<ButtonRelease-1>", lambda e: None if self.keo and self.keo[4] else noi(su="phim", viec="farm"))
         if d["chan"] and not self.gon:
             L(f, d["chan"], MO, 11).pack(anchor="w", pady=(2, 0))
 
@@ -1796,16 +1872,19 @@ def mau_tien(t):
 
 
 VIEC = (("boss", "Mẹo đánh boss"), ("duong", "Thứ tự đi map"), ("khu", "Việc trong khu"), ("thuong", "Thưởng còn thiếu"), ("exp", "Farm exp ở đâu"))
-PHIM_CUA = {"atlas": (("atlas", "Tìm map & chỉ đường"),), "lv": VIEC, "pm": (("pm", "Bật, tắt bảng"),), "cd": (("an", "Ẩn, hiện overlay"), ("chinh", "Mở bảng này"))}
+PHIM_CUA = {"atlas": (("atlas", "Tìm map & chỉ đường"),), "lv": VIEC, "pm": (("farm", "Bắt đầu, dừng farm"), ("pm", "Bật, tắt bảng")), "cd": (("an", "Ẩn, hiện overlay"), ("chinh", "Mở bảng này"))}
 TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
-CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ nhặt được", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
-NHOM = {"atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("map", "Các map"),) + (("cost", "Cost"), ("farm", "Cách farm")) * COST_FARM + (("cpm", "Cài đặt"),)),
+CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ rơi của map mới nhất", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
+NHOM = {"atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
         "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt")))}
 PLUGIN = (("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
           ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Giữ phím để nhặt món dưới chuột"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
 CO = (("an_map", "Ẩn khi đang trong map", False), ("ne", "Né khi mở túi đồ", True), ("nut", "Hiện nút bánh răng", True))
+
+
+TABLET = ("Breach", "Delirium", "Ritual", "Expedition", "Abyss", "Irradiated", "Overseer", "Temple", "Khác")
 
 
 class BanhRang:
@@ -1862,6 +1941,8 @@ class Bang:
         self.trang, self.xoa = 0, None
         self.cg, self.cg_gui, self.go, self.dv = None, None, "", "div"
         self.cs, self.o = None, ""
+        self.go_so = self.truoc = None                       # ô số đang gõ; lần farm trước đang mở xem
+        cha.winfo_toplevel().bind("<Key>", self.phim_so, add="+")
         self.d, self.hong = {}, []
 
     def dat(self, **k):
@@ -1879,6 +1960,7 @@ class Bang:
 
     def ve(self):
         tk, d, k = self.tk, self.d, self.f.winfo_fpixels("1i") / 96
+        self.go_so = None
         cg = self.cg if self.muc == "cong" else None
         if cg != self.cg_gui:
             self.cg_gui = cg
@@ -1931,12 +2013,12 @@ class Bang:
         if NHOM[self.nhom][1]:                               # mục con: chữ có gạch chân, cho khác hàng trên
             h = hang()
             for m, t in NHOM[self.nhom][1]:
-                nay = m == ("map" if self.muc == "cong" else self.muc)
+                nay = m == ("map" if self.muc in ("cong", "loot") else self.muc)
                 o = tk.Frame(h, bg=VANG if nay else NEN_BANG)
                 o.pack(side="left", padx=(0, px(14)))
                 b = L(o, t, VANG if nay else MO, 13, nay, padx=px(2), pady=px(3), cursor="hand2")
                 b.pack(pady=(0, 2))
-                b.bind("<ButtonRelease-1>", lambda e, m=m: self.chay(lambda: self.__dict__.update(muc=m, chon=None, loi="", cs=None, o="")))
+                b.bind("<ButtonRelease-1>", lambda e, m=m: self.chay(lambda: self.__dict__.update(muc=m, chon=None, loi="", cs=None, o="", go="", trang=0, truoc=None)))
         if self.loi:
             L(than, self.loi, "#ff8f70", 12, wraplength=px(330)).pack(anchor="w", pady=px(3))
         getattr(self, "ve_" + self.muc)(than, L, N, hang, px, d)
@@ -1982,11 +2064,9 @@ class Bang:
         self.ve_phim(than, L, N, hang, px, d)
 
     def ve_map(self, than, L, N, hang, px, d):
-        """Các map của phiên này, giống danh sách trên web. Đọc sai thì xóa được ngay."""
-        ghim, ds = d.get("pm_hien"), (d.get("pm") or {}).get("map") or []
-        h = hang()
-        N(h, "Đang ghim trong game" if ghim else "Ghim trong game", lambda: self.gui(su="phim", viec="pm"), bool(ghim)).pack(side="left")
-        for i, ten, phut, tien, them in ds:
+        """Các map của lần farm này. Xem loot, cộng thêm món, đọc sai thì xóa được ngay."""
+        ds = (d.get("pm") or {}).get("map") or []
+        for i, ten, phut, tien, them, loot, chay in self.lat(ds, 9, N, hang):
             h = hang()
             xoa = self.xoa == i
 
@@ -1994,20 +2074,139 @@ class Bang:
                 self.xoa = None if xoa else i                # bấm lần hai mới xóa
                 if xoa:
                     self.gui(su="xoa_map", id=i)
-            if tien != "đang chạy":
+            if not chay:
                 N(h, "Xóa thật?" if xoa else "Xóa", bo, xoa, phu=True).pack(side="right", padx=(px(5), 0))
-            N(h, "+ %d món" % len(them) if them else "+ Tiền", lambda i=i: self.__dict__.update(muc="cong", cg=i, o="", go="", loi="", xoa=None)).pack(side="right", padx=(px(10), 0))
-            L(h, tien, mau_tien(tien), 13, tien[:1] in "\u22120123456789").pack(side="right", padx=(px(16), 0))
-            L(h, ten).pack(side="left")
-            L(h, "%d phút" % phut, MO, 12, padx=px(8)).pack(side="left")
-        L(than, "+ Tiền: thêm unique hay món tool không đếm được." if ds else "Chưa có map nào." if d.get("party") else "Chưa có map nào. Xong map, về hideout mở túi trước khi cất đồ.", MO, 12, wraplength=px(330)).pack(anchor="w", pady=(px(4), 0))
+            N(h, "+ %d món" % len(them) if them else "+ Tiền", lambda i=i: self.__dict__.update(muc="cong", cg=i, o="", go="", loi="", xoa=None)).pack(side="right", padx=(px(5), 0))
+            N(h, "Xem loot", lambda i=i: self.__dict__.update(muc="loot", cg=i, trang=0, loi="", xoa=None)).pack(side="right", padx=(px(10), 0))
+            L(h, tien, mau_tien(tien), 13, tien[:1] in "\u22120123456789").pack(side="right", padx=(px(10), 0))
+            L(h, ten if len(ten) < 17 else ten[:15] + "\u2026", XANH if chay else CHU).pack(side="left")
+            L(h, "đang chạy" if chay else "%d phút" % phut, MO, 12, padx=px(8)).pack(side="left")
+        L(than, "+ Tiền: thêm base, unique hay món tool không tự tính được giá." if ds else "Chưa có map nào. Bấm Bắt đầu farm ở trang Farm rồi vào map.", MO, 12, wraplength=px(330)).pack(anchor="w", pady=(px(4), 0))
 
-    def ban_so(self, than, N, px, s, nhan):
+    def lat(self, ds, n, N, hang):
+        """Một trang của danh sách dài, kèm nút lật."""
+        k = (len(ds) + n - 1) // n
+        self.trang = max(0, min(self.trang, k - 1))
+        if k > 1:
+            h = hang()
+            for t, v in (("‹  Trước", -1), ("%d / %d" % (self.trang + 1, k), 0), ("Sau  ›", 1)):
+                N(h, t, lambda v=v: setattr(self, "trang", max(0, self.trang + v)), phu=True).pack(side="left")
+        return ds[self.trang * n:self.trang * n + n]
+
+    def ve_tong(self, than, L, hang, px, x):
+        """Số liệu tổng kết của một lần farm."""
+        luoi = self.tk.Frame(than, bg=NEN_BANG)
+        luoi.pack(fill="x", pady=px(4))
+        for i, (t, v) in enumerate((("Số map", "%d" % x["map"]), ("Tổng loot", x["thu"]), ("Cost", x["cost"]), ("Lãi", x["lai"]), ("Lãi mỗi map", x["moi_map"]), ("Lãi mỗi giờ", x["moi_gio"]))):
+            o = self.tk.Frame(luoi, bg=NEN_BANG)
+            o.grid(row=i // 3, column=i % 3, sticky="w", padx=(0, px(26)), pady=px(3))
+            L(o, t, MO, 12).pack(anchor="w")
+            L(o, v, mau_tien(v) if t.startswith("Lãi") else VANG, 17, True).pack(anchor="w")
+        L(than, "Bắt đầu %s, chạy %s." % (x["luc"], "%d giờ %d phút" % divmod(x["phut"], 60) if x["phut"] > 59 else "%d phút" % x["phut"]) + (" Trong tổng loot có %s bạn tự cộng." % x["them"] if x["them"] else ""), MO, 12, wraplength=px(430)).pack(anchor="w")
+
+    def ve_loai(self, than, L, N, hang, ds):
+        for n, s, t in self.lat(ds, 8, N, hang):
+            h = hang()
+            L(h, t, XANH, 13, True).pack(side="right")
+            L(h, "%s  x%d" % (n, s)).pack(side="left")
+
+    def ve_chay(self, than, L, N, hang, px, d):
+        """Trang chính: bắt đầu, dừng, tổng kết."""
+        x = d.get("pm") or {}
+        chay, tong, truoc = x.get("farm_tu"), x.get("tong"), x.get("truoc") or []
+        if self.truoc is not None and self.truoc < len(truoc):
+            h = hang()
+            N(h, "‹  Quay lại", lambda: self.__dict__.update(truoc=None, trang=0), phu=True).pack(side="left", padx=(0, px(10)))
+            L(h, "Lần farm " + truoc[self.truoc]["luc"], VANG, 14, True).pack(side="left")
+            self.ve_tong(than, L, hang, px, truoc[self.truoc])
+            return self.ve_loai(than, L, N, hang, truoc[self.truoc]["loai"])
+        h = hang()
+        nut = lambda **k: self.gui(su="them", d={"lam": "farm_chay", **k})
+        if chay:
+            N(h, "■  Dừng farm và tổng kết", lambda: nut(bat=False), True).pack(side="left", padx=(0, px(8)))
+            L(h, "Đang farm", XANH, 13, True).pack(side="left")
+        else:
+            N(h, "▶  Bắt đầu farm", lambda: nut(bat=True), True).pack(side="left", padx=(0, px(8)))
+            if tong and x.get("buoi"):
+                N(h, "Farm tiếp lần trước", lambda: nut(bat=True, tiep=True)).pack(side="left")
+        h, loc = hang(), d.get("loc") or 0
+        L(h, "Chỉ tính món từ").pack(side="left", padx=(0, px(6)))
+        chu = lambda v: ("%g" % v).replace(".", ",")
+        for v in (0, .5, 1, 1.2):
+            N(h, chu(v) if v else "Tất cả", lambda v=v: (self.__dict__.update(o="", go=""), self.dat(loc=v)), loc == v and self.o != "loc").pack(side="left", padx=(0, px(4)))
+        rieng = loc not in (0, .5, 1, 1.2)
+        N(h, (self.go or "0") if self.o == "loc" else chu(loc) if rieng else "Số khác", lambda: self.__dict__.update(o="" if self.o == "loc" else "loc", go=""), self.o == "loc" or rieng).pack(side="left", padx=(0, px(4)))
+        L(h, "div").pack(side="left")
+        if self.o == "loc":
+            self.ban_so(than, N, px, self.go, lambda s: setattr(self, "go", s), self.luu_loc)
+            N(hang(), "Lưu mức này", self.luu_loc, True).pack(side="left")
+        if not chay:
+            L(than, "Bấm Bắt đầu farm rồi chạy map. Tool đọc bộ nhớ game để đếm đồ rơi mà loot filter của bạn hiện, mỗi món một lần." if not tong else "Tổng kết lần farm gần nhất", MO if not tong else VANG, 12 if not tong else 14, bool(tong), wraplength=px(430)).pack(anchor="w", pady=(px(8), 0))
+        if tong:
+            self.ve_tong(than, L, hang, px, tong)
+            h = hang()
+            N(h, "Xem loot từng map", lambda: self.__dict__.update(muc="map", trang=0)).pack(side="left", padx=(0, px(5)))
+            N(h, "Nhập cost", lambda: self.__dict__.update(muc="cost", o="", cs=None)).pack(side="left")
+            if not chay:
+                self.ve_loai(than, L, N, hang, tong["loai"])
+        elif chay:
+            L(than, "Vào map là tool bắt đầu đếm.", MO, 12).pack(anchor="w")
+        if truoc and not chay:
+            L(than, "Các lần farm trước", VANG, 13, True).pack(anchor="w", pady=(px(8), 0))
+            for i, t in enumerate(truoc):
+                h = hang()
+                N(h, "Xem", lambda i=i: self.__dict__.update(truoc=i, trang=0)).pack(side="right")
+                L(h, "%s   %d map   lãi %s" % (t["luc"], t["map"], t["lai"])).pack(side="left")
+
+    def luu_loc(self):
+        v = float(self.go.replace(",", ".")) if self.go.strip(",") else 0
+        self.o = self.go = ""
+        self.dat(loc=min(1000, v))
+
+    def ve_loot(self, than, L, N, hang, px, d):
+        """Loot của một map: món được tính, món bị bỏ qua và vì sao."""
+        m = next((x for x in (d.get("pm") or {}).get("map") or [] if x[0] == self.cg), None)
+        if not m:
+            self.muc = "map"
+            return self.ve_map(than, L, N, hang, px, d)
+        h = hang()
+        N(h, "‹  Quay lại", lambda: self.__dict__.update(muc="map", trang=0), phu=True).pack(side="left", padx=(0, px(10)))
+        L(h, m[1], VANG, 14, True).pack(side="left")
+        L(h, m[3], mau_tien(m[3]), 14, True, padx=px(10)).pack(side="left")
+        N(h, "+ Tiền", lambda: self.__dict__.update(muc="cong", o="", go="", loi="")).pack(side="right")
+        Y = {"tinh": "", "them": "bạn tự cộng", "nghi": "nghi trùng, không tính", "bo": "bạn đã bỏ", "duoi": "dưới mức, không tính", "an": "filter ẩn, không tính"}
+        for n, s, g, t, k in self.lat(m[5], 10, N, hang):
+            h, co = hang(), k in ("tinh", "them")
+            if k in ("tinh", "nghi", "bo"):
+                N(h, "Bỏ" if k == "tinh" else "Tính", lambda n=n, k=k: self.gui(su="them", d={"lam": "bo" if k == "tinh" else "tinh", "id": self.cg, "mon": n, "nghi": k == "nghi"}), phu=True, width=4).pack(side="right", padx=(px(8), 0))
+            L(h, t or "chưa có giá", XANH if co and t else MO, 13, co).pack(side="right")
+            L(h, "%s  x%d" % (n if len(n) < 31 else n[:29] + "\u2026", s), CHU if co else MO).pack(side="left")
+            L(h, Y[k] or (g + " một cái" if s > 1 and g else ""), MO, 11, padx=px(8)).pack(side="left")
+        L(than, "Nghi trùng: món giống hệt món đã nhặt, hiện ra ngay dưới chân bạn, thường là đồ thả lại. Nếu là đồ rơi thật thì bấm Tính." if any(x[4] == "nghi" for x in m[5]) else "" if m[5] else "Chưa thấy món nào có giá.", MO, 12, wraplength=px(430)).pack(anchor="w", pady=(px(4), 0))
+
+    def phim_so(self, e):
+        """Gõ số bằng bàn phím khi một ô số đang mở."""
+        if not self.go_so or not self.f.winfo_ismapped() or self.chon:
+            return
+        s, nhan, xong = self.go_so
+        if e.keysym in ("Return", "KP_Enter"):
+            return self.chay(xong) if xong else None
+        p = "Xóa" if e.keysym == "BackSpace" else "," if e.char in (",", ".") and e.char else e.char if e.char and e.char in "0123456789" else ""
+        if p:
+            nhan(self.them_so(s, p))
+            self.chay(lambda: None)
+
+    @staticmethod
+    def them_so(s, p):
+        return s[:-1] if p == "Xóa" else s + p if len(s) < 8 and not (p == "," and "," in s) else s
+
+    def ban_so(self, than, N, px, s, nhan, xong=None):
+        self.go_so = s, nhan, xong
         bang = self.tk.Frame(than, bg=NEN_BANG)
         bang.pack(anchor="w", pady=px(4))
 
         def go(p):
-            nhan(s[:-1] if p == "Xóa" else s + p if len(s) < 8 and not (p == "," and "," in s) else s)
+            nhan(self.them_so(s, p))
         for i, p in enumerate("1 2 3 4 5 6 7 8 9 0 , Xóa".split()):
             N(bang, p, lambda p=p: go(p), width=4).grid(row=i // 6, column=i % 6, padx=1, pady=1)
 
@@ -2039,43 +2238,72 @@ class Bang:
             lam(lam="gia_them", i=self.o, g=g, dv=self.dv) if sua else lam(lam="them", g=g, dv=self.dv)
             self.o = self.go = self.loi = ""
         N(h, "Đặt giá 1 cái" if sua else "Cộng", gui, bool(self.go)).pack(side="left", padx=(px(5), 0))
-        self.ban_so(than, N, px, self.go, lambda s: setattr(self, "go", s))
+        self.ban_so(than, N, px, self.go, lambda s: setattr(self, "go", s), gui)
         L(than, "Hoặc gõ số tiền rồi bấm Cộng. Bấm giá để sửa.", MO, 12, wraplength=px(330)).pack(anchor="w", pady=(px(4), 0))
 
     def ve_cost(self, than, L, N, hang, px, d):
-        """Giá map, số tablet, giá tablet. Bấm vào số rồi gõ bằng chuột vì bảng không giành bàn phím của game."""
-        x = (d.get("pm") or {}).get("cost") or {}
-        c = self.cs or {"map": 0, "gia": 0, "sl": 0, "dung": 10, "map_dv": "chaos", "gia_dv": "chaos", **{k: v for k, v in x.items() if k != "ex"}}
-        c = {k: v for k, v in c.items()}
+        """Giá map và từng loại tablet. Bấm vào số rồi gõ."""
+        c = self.cs or json.loads(json.dumps((d.get("pm") or {}).get("cost") or {"map": 0, "map_dv": "chaos", "tab": []}))
         chu = lambda v: ("%g" % v).replace(".", ",")
 
-        def doi(**k):
-            self.cs, self.loi = {**c, **k}, ""
-        for k, t in (("map", "Giá 1 map"), ("sl", "Số tablet"), ("gia", "Giá 1 tablet"), ("dung", "Số map mỗi tablet")):
+        def doi(f):
+            self.cs = json.loads(json.dumps(c))
+            f(self.cs)
+            self.loi = ""
+
+        def o_so(h, ma, v, ghi, rong=7):
+            mo = self.o == ma
+            N(h, (self.go or "0") if mo else chu(v), lambda: (doi(lambda c: None), self.__dict__.update(o="" if mo else ma, go="")), mo, width=rong).pack(side="left", padx=(0, px(4)))
+            if mo:
+                def nhan(s):
+                    self.go = s
+                    doi(lambda c: ghi(c, float(s.replace(",", ".")) if s.strip(",") else 0))
+                self.can_so = self.go, nhan
+
+        def don_vi(h, nay, ghi):
+            for v in ("chaos", "div", "mir"):
+                N(h, v, lambda v=v: doi(lambda c: ghi(c, v)), nay == v).pack(side="left", padx=(0, px(3)))
+        self.can_so = None
+        h = hang()
+        L(h, "Giá 1 map", width=17, anchor="w").pack(side="left")
+        o_so(h, "map", c["map"], lambda c, v: c.update(map=v))
+        don_vi(h, c["map_dv"], lambda c, v: c.update(map_dv=v))
+        if c["tab"]:
+            L(than, "Tablet đang dùng: số lượng, giá 1 cái", VANG, 13, True).pack(anchor="w", pady=(px(8), 0))
+        for i, x in enumerate(c["tab"]):
             h = hang()
-            L(h, t, width=17, anchor="w").pack(side="left")
-            if k in ("map", "gia"):
-                N(h, c.get("_" + k) or chu(c[k]), lambda k=k: self.__dict__.update(o="" if self.o == k else k, cs={**c, "_" + k: ""}), self.o == k, width=8).pack(side="left", padx=(0, px(5)))
-                for v in ("chaos", "div", "mir"):
-                    N(h, v, lambda k=k, v=v: doi(**{k + "_dv": v}), c[k + "_dv"] == v, width=5 if v == "chaos" else 3).pack(side="left", padx=(0, px(3)))
-            else:
-                a, b = (0, 10) if k == "sl" else (1, 100)
-                N(h, "\u2212", lambda k=k, a=a: doi(**{k: max(a, c[k] - 1)}), width=2).pack(side="left")
-                L(h, "%d%s" % (c[k], " map" if k == "dung" else ""), VANG, 13, True, width=7).pack(side="left")
-                N(h, "+", lambda k=k, b=b: doi(**{k: min(b, c[k] + 1)}), width=2).pack(side="left")
-        if self.o:
-            self.ban_so(than, N, px, c.get("_" + self.o) or "", lambda s: doi(**{"_" + self.o: s, self.o: float(s.replace(",", ".") if s.strip(",") else 0)}))
-        a, b = (chu(c["map"]) + " " + c["map_dv"] if c["map"] else ""), ("%d \u00d7 %s %s / %d map" % (c["sl"], chu(c["gia"]), c["gia_dv"], c["dung"]) if c["sl"] and c["gia"] else "")
-        L(than, "Mỗi map tốn: " + (" + ".join(filter(None, (a, b))) or "chưa nhập"), VANG, 13, True, wraplength=px(330)).pack(anchor="w", pady=px(4))
+            L(h, x["ten"], width=14, anchor="w").pack(side="left")
+            o_so(h, "sl%d" % i, x["sl"], lambda c, v, i=i: c["tab"][i].update(sl=min(20, int(v))), 3)
+            L(h, "cái", MO, 12).pack(side="left", padx=(0, px(8)))
+            o_so(h, "gia%d" % i, x["gia"], lambda c, v, i=i: c["tab"][i].update(gia=v), 6)
+            don_vi(h, x["dv"], lambda c, v, i=i: c["tab"][i].update(dv=v))
+            N(h, "✕", lambda i=i: (doi(lambda c: c["tab"].pop(i)), setattr(self, "o", "")), phu=True).pack(side="left", padx=(px(5), 0))
+        if self.can_so:
+            self.ban_so(than, N, px, *self.can_so)
+        L(than, "Thêm loại tablet" if c["tab"] else "Bấm loại tablet bạn đang dùng", VANG, 13, True).pack(anchor="w", pady=(px(8), 0))
+        co = [t for t in TABLET if t not in [x["ten"] for x in c["tab"]]]
+        for i in range(0, len(co), 5):
+            h = hang()
+            for t in co[i:i + 5]:
+                N(h, "+ " + t, lambda t=t: (doi(lambda c: c["tab"].append({"ten": t, "sl": 1, "gia": 0, "dv": c["tab"][-1]["dv"] if c["tab"] else "chaos", "dung": 10})), self.__dict__.update(o="gia%d" % len(c["tab"]), go=""))).pack(side="left", padx=(0, px(4)))
+        if c["tab"]:
+            h, dung = hang(), c["tab"][0]["dung"]
+            L(h, "Mỗi tablet chạy được").pack(side="left", padx=(0, px(6)))
+            o_so(h, "dung", dung, lambda c, v: [x.update(dung=max(1, min(100, int(v)))) for x in c["tab"]], 3)
+            L(h, "map").pack(side="left")
+            if self.o == "dung":
+                self.ban_so(than, N, px, *self.can_so)
+        ds = ([chu(c["map"]) + " " + c["map_dv"]] if c["map"] else []) + ["%d × %s %s / %d" % (x["sl"], chu(x["gia"]), x["dv"], x["dung"]) for x in c["tab"] if x["sl"] and x["gia"]]
+        L(than, "Mỗi map tốn: " + (" + ".join(ds) or "chưa nhập"), VANG, 13, True, wraplength=px(430)).pack(anchor="w", pady=px(4))
 
         def gui(ca):
-            self.gui(su="cost", d={**{k: v for k, v in c.items() if k[0] != "_"}, "ca": ca})
-            self.cs, self.o = None, ""
-            d.setdefault("pm", {})["cost"] = {k: v for k, v in c.items() if k[0] != "_"}
+            self.gui(su="cost", d={**c, "ca": ca})
+            self.cs, self.o, self.go = None, "", ""
+            d.setdefault("pm", {})["cost"] = c
         h = hang()
-        N(h, "Lưu cả phiên", lambda: gui(True), True).pack(side="left", padx=(0, px(5)))
-        N(h, "Lưu từ map sau", lambda: gui(False)).pack(side="left")
-        L(than, "Đổi tablet giữa chừng: bấm Lưu từ map sau.", MO, 12, wraplength=px(330)).pack(anchor="w", pady=(px(4), 0))
+        N(h, "Lưu, tính cho cả lần farm này", lambda: gui(True), True).pack(side="left", padx=(0, px(5)))
+        N(h, "Lưu, tính từ map sau", lambda: gui(False)).pack(side="left")
+        L(than, "Đổi tablet giữa chừng thì bấm nút thứ hai.", MO, 12, wraplength=px(430)).pack(anchor="w", pady=(px(4), 0))
 
     def ve_farm(self, than, L, N, hang, px, d):
         x = d.get("pm") or {}
@@ -2090,15 +2318,15 @@ class Bang:
 
     def ve_cpm(self, than, L, N, hang, px, d):
         if not self.chon:
-            self.ve_co(L, N, hang, px, d, (("party", "Party • Đếm đồ rơi từ map kế tiếp", False),) + CO_PM)
-            if d.get("party"):
-                L(than, "Chỉ tính đồ trong vùng đã tải. Nhặt rồi thả lại có thể tính thêm lần nữa.",
-                  MO, 12, wraplength=px(405)).pack(anchor="w")
-                h, theo = hang(), d.get("pm_loc") != "-"
-                N(h, "Bật" if theo else "Tắt", lambda: self.dat(pm_loc="-" if theo else ""), theo, width=3).pack(side="left", padx=(0, px(8)))
-                L(h, "Chỉ đếm đồ loot filter hiện").pack(side="left")
-                if theo:
-                    L(than, d.get("loc_bao") or "Đang đọc filter…", MO, 12, wraplength=px(405)).pack(anchor="w")
+            self.ve_co(L, N, hang, px, d, CO_PM)
+            h, ghim = hang(), d.get("pm_hien")
+            N(h, "Bật" if ghim else "Tắt", lambda: self.gui(su="phim", viec="pm"), bool(ghim), width=3).pack(side="left", padx=(0, px(8)))
+            L(h, "Bảng profit trong game").pack(side="left")
+            h, theo = hang(), d.get("pm_loc") != "-"
+            N(h, "Bật" if theo else "Tắt", lambda: self.dat(pm_loc="-" if theo else ""), theo, width=3).pack(side="left", padx=(0, px(8)))
+            L(h, "Chỉ đếm đồ loot filter hiện").pack(side="left")
+            if theo:
+                L(than, d.get("loc_bao") or "Đang đọc filter…", MO, 12, wraplength=px(405)).pack(anchor="w")
             ds = d.get("league_ds") or []
             if ds:
                 L(than, "Giá poe.ninja theo league" + (" • " + d["gia_bao"] if d.get("gia_bao") else ""), MO, 12, wraplength=px(405)).pack(anchor="w", pady=(px(6), 0))
@@ -2109,19 +2337,6 @@ class Bang:
             h, so = hang(), d.get("pm_so", 5)
             L(h, "Số map hiện", width=15, anchor="w").pack(side="left")
             self.nac(h, L, N, "pm_so", so, 1, 0, 10, "%d map" % so if so else "không")
-            h, loc = hang(), d.get("loc") or 0
-            L(h, "Chỉ tính đồ từ", width=15, anchor="w").pack(side="left")
-            go = self.o == "loc"                             # bấm vào số để gõ, Lưu mới tính lại sổ
-            N(h, (self.go or "0") if go else ("%g" % loc).replace(".", ","), lambda: self.__dict__.update(o="" if go else "loc", go=""), go, width=8).pack(side="left")
-            L(h, "div", padx=px(6)).pack(side="left")
-            if go:
-                def luu():
-                    v = float(self.go.replace(",", ".")) if self.go.strip(",") else 0
-                    self.o = self.go = ""
-                    self.dat(loc=min(1000, v))
-                N(h, "Lưu", luu, True).pack(side="left")
-                self.ban_so(than, N, px, self.go, lambda s: setattr(self, "go", s))
-                L(than, "Giá một cái. Nhập 0 là tính hết.", MO, 12).pack(anchor="w")
         self.ve_phim(than, L, N, hang, px, d)
 
     def bat(self, ma):

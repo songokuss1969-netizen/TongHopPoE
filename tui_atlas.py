@@ -1,75 +1,46 @@
 """Atlas của Flip. Tk chỉ nhận kết quả đã đọc, không chạm vào tiến trình game."""
 import ctypes,json,threading,time,tempfile
 from pathlib import Path
-from tui_atlas_luat import cau_hinh,chuan_bi,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
+from tui_atlas_luat import CHINH,HO_DIV,MUC_HIEN,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
 
 NEN="#010203"
 LOP=("canh","duong","cham","nhan","chu","noi","noi_chu")
-DONG=(("thanh","Thanh tìm map trong game"),("icon","Icon nội dung trên nhãn map"),("phe","Bảng faction"),("xong","Ẩn map đã xong"),("khoa","Ẩn map chưa mở / khóa cổng"),("mo","Ẩn map chạy được"),("diem","Điểm đánh giá"),("nd","Nội dung map"),
-    ("duong","Đường đi và số bước tới mục tiêu"),("ritual","Đoán thưởng Ritual"))
 
 
 def cai_dat(b,than,L,N,hang,px,d):
     cfg=cau_hinh(d.get("atlas_cfg"))
     if not b.chon:
+        dat=lambda **k:b.dat(atlas_cfg={**cfg,**k})
         h=hang()
-        N(h,"Mở Tìm map & chỉ đường",lambda:mo_ngoai(b),True).pack(side="left",padx=(0,8))
-        L(h,"Có cả mục tiêu, Ritual và mọi cài đặt").pack(side="left")
-        L(than,"Endgame  •  Mở Atlas trong game để xem nhãn", "#7fd8c4",14,True).pack(anchor="w")
-        for k,t in DONG:
+        N(h,"Bật Atlas và mở Tìm map" if tat_atlas(d) else "Mở Tìm map & chỉ đường",lambda:mo_ngoai(b),True).pack(side="left",padx=(0,8))
+        L(h,"Trong game thì cứ mở Atlas, thanh tìm tự hiện").pack(side="left")
+        L(than,"Hiện trên Atlas","#7fd8c4",14,True).pack(anchor="w")
+        h,dang=hang(),muc_hien(cfg)
+        for ten,_,q in MUC_HIEN:
+            N(h,ten,lambda q=q:dat(**q),ten==dang,width=9).pack(side="left",padx=(0,6))
+        L(than,next((s for ten,s,_ in MUC_HIEN if ten==dang),"Bạn đang tự chỉnh. Bấm một mức để dùng lại bộ có sẵn."),"#adbac4",12,wraplength=px(390)).pack(anchor="w")
+        for k,ten in CHINH:
             h=hang()
-            N(h,"Bật" if cfg[k] else "Tắt",lambda k=k:b.dat(atlas_cfg={**cfg,k:not cfg[k]}),cfg[k],width=4).pack(side="left",padx=(0,8))
-            L(h,t).pack(side="left")
-        L(than,"Khi mở Atlas trong game, thanh tìm map tự hiện ở phía trên. Bấm nút trên thanh đó hoặc phím bên dưới để mở cửa sổ Tìm map & chỉ đường.", "#adbac4",12,wraplength=px(390)).pack(anchor="w")
+            N(h,"Bật" if cfg[k] else "Tắt",lambda k=k:dat(**{k:not cfg[k]}),cfg[k],width=4).pack(side="left",padx=(0,8))
+            L(h,ten).pack(side="left")
+        if cfg["ho_bao"]:
+            h=hang()
+            L(h,"Báo hideout từ").pack(side="left",padx=(0,8))
+            for v in HO_DIV:
+                N(h,str(v),lambda v=v:dat(ho_div=v),cfg["ho_div"]==v,width=3).pack(side="left",padx=(0,4))
+            L(h,"div").pack(side="left")
+            L(than,"Muốn báo thêm món khác: bấm nút Mở ở trên, vào trang Hideout.","#adbac4",12,wraplength=px(390)).pack(anchor="w")
     b.ve_phim(than,L,N,hang,px,d)
 
 
-class NgoaiGame:
-    """Cho Bảng Atlas chạy từ trang cài đặt, khi chưa vào game: chỉnh được hết, phần đọc từ game thì trống."""
-    def __init__(self,b):
-        import types
-        self.b=b
-        self.r=b.f.winfo_toplevel()
-        self.lop=types.SimpleNamespace(r=self.r,tk=b.tk)
-        self.data=doc_du_lieu()
-        self.icon=Icon(b.tk,self.r,self.data)
-        self.anh=self.tran=self.panel=None
-        self.tuyen_rt,self.chon,self.nk=[],{},[]
-        self.lai=False
-        self.lydo="Đang mở từ trang cài đặt. Vào game, mở Atlas để xem trạng thái đọc."
-
-    dich=lambda self,s:self.data["dich"].get(self.cfg["ngon"],{}).get(s,s)
-
-    @property
-    def cfg(self):
-        return cau_hinh(self.b.d.get("atlas_cfg"))
-
-    def luu(self,**k):
-        self.b.dat(atlas_cfg=cau_hinh({**self.cfg,**k}))
-
-    def loi(self,e):
-        self.lydo=str(e)[:160]
-
-    def xuat(self):
-        self.panel.bao("Mở cửa sổ này trong game rồi bấm lại nút.")
-
-    def tep_nk(self):
-        return Path(__file__).parent/"cache"/"atlas_ritual.jsonl"
-
-    def bang(self):
-        self.panel.dong()
-        self.b.bang_ngoai=None
+def tat_atlas(d):
+    return not (d.get("hien",True) and (d.get("plugin") or {}).get("atlas",False))
 
 
 def mo_ngoai(b):
-    cu=getattr(b,"bang_ngoai",None)
-    if cu:
-        cu.panel.r.deiconify()
-        return cu.panel.r.lift()
-    from tui_atlas_bang import Bang
-    b.bang_ngoai=at=NgoaiGame(b)
-    at.trang="Tìm map"
-    at.panel=Bang(at)
+    """Mở Tìm map từ trang cài đặt. Cửa sổ do overlay trong game mở, vì chỉ nơi đó đọc được Atlas."""
+    if tat_atlas(b.d): b.dat(hien=True,plugin={"atlas":True})
+    b.gui("atlas_mo")
 
 
 def doc_du_lieu():
@@ -387,7 +358,9 @@ class Ve:
         if o in v["du"] and not self.co_tuyen:
             self.hop((k,"du"),xx,yy+cao+3,[(nhan_ngan(s),"#73ff8c") for s in v["du"][o].split("\n")],"#1d5a2a",("nhan","chu"),False,"#061a08",giua=True)
         if cfg["hideout"] and t.get("thuong"):
-            self.hop((k,"ho"),t["x"],t["y"]-t["h"]/2-26*ti,[("★ "+t["thuong"],"#ffe699")],"#ffcc33",("nhan","chu"),False,"#1a1405",giua=True)
+            quy=ho_quy(t,cfg)                             # đáng giá thì nền vàng kèm giá, còn lại chỉ ghi tên
+            self.hop((k,"ho"),t["x"],t["y"]-t["h"]/2-(30 if quy else 26)*ti,[("★ "+"   ".join(filter(None,(t["thuong"],quy and chu_div(t["gia_ho"])))),"#1a1405" if quy else "#ffe699")],
+                "#ffffff" if quy else "#8a7434",("nhan","chu"),False,"#ffcc33" if quy else "#1a1405",giua=True,co=15 if quy else 12)
         self.nhan.append((xx-r,yy-cao,xx+r,yy+cao,x))
 
     def duoi(self,x,y):
@@ -436,7 +409,7 @@ def the_map(x,a,cfg,d):
         ra.append(("Đường tới: "+x["ly"][1],x["ly"][0]))
     ra+=[("Nằm trên đường tới: "+n,m) for n,m in qua_day(tuple(t["xy"]),a["ve"]["xem"])[:6]]
     if t.get("thuong"):
-        ra.append(("Thưởng hideout: "+t["thuong"],"#ffe699"))
+        ra.append(("Thưởng hideout: "+"   ".join(filter(None,(t["thuong"],chu_div(t.get("gia_ho"))))),"#ffe699"))
     mau={m["m"]:m["mau"] for n in cfg["nhom"] if n["bat"] for m in n["muc"] if m["bat"]}
     if t["nd"]:
         ra+=[("Trong map này","#8c8c8c")]+[("   "+ten(n),mau.get(n,"#ffffff")) for n in t["nd"]]
@@ -476,7 +449,10 @@ class Atlas:
         self.lop,self.gui,self.m=lop,gui,lop.may
         self.cua=self.panel=self.thanh=self.anh=self.cu=None
         self.icon=Icon(lop.tk,lop.r,{})
-        self.xin_phe=0
+        self.xin_phe=self.xin_gia=0
+        self.gia_cu=None
+        self.ngoai=False                                  # cửa sổ Tìm map mở từ trang cài đặt, game đang ở nền
+        self.xin_mo=self.m.dat.get("atlas_mo")
         self.nk=[]                                        # nhật ký Ritual của lần chạy này
         self.lydo="Đang chờ"
         self.lai=False
@@ -560,10 +536,24 @@ class Atlas:
             self.xin_phe=time.time()
             self.gui(su="atlas_phe")
 
+    def hoi_gia(self):
+        """Nhờ server lấy giá để định giá thưởng hideout."""
+        p=self.m.dat.get("atlas_gia") or {}
+        if p is not self.gia_cu:
+            self.gia_cu=p
+            self.data["gia"]=bang_gia(p.get("gia"))
+        if time.time()-self.xin_gia>(1200 if p.get("gia") and not p.get("loi") else 90):
+            self.xin_gia=time.time()
+            self.gui(su="atlas_gia")
+
     def chuot(self,kh):
         p=self.m.m.w.POINT()
         self.m.m.u.GetCursorPos(ctypes.byref(p))
         return p.x-kh[0],p.y-kh[1]
+
+    def game(self):
+        """Cửa sổ game để đọc. Mở từ trang cài đặt thì đọc cả khi game ở nền."""
+        return self.m.m.game() if self.ngoai else self.m.m.truoc()
 
     def doc_tran(self,bo,dt,kh,a):
         """Conquerors nằm ngoài bảng Atlas nên đọc riêng, mỗi nửa giây."""
@@ -593,12 +583,12 @@ class Atlas:
             self.tran=Tran(self.loi,self.data)
             while self.bat():
                 try:
-                    h=m.truoc()
+                    h=self.game()
                     kh=m.khung(h) if h else None
                     if not kh:
                         self.anh=None
                         self.hinh_tran=[]
-                        self.lydo="Game ở nền"
+                        self.lydo="Game đang thu nhỏ" if h else "Chưa thấy game đang chạy" if self.ngoai else "Game ở nền"
                         time.sleep(.2)
                         continue
                     pid=m.w.DWORD()
@@ -632,7 +622,7 @@ class Atlas:
                         continue
                     while self.bat() and not self.lai and time.perf_counter()-t<.33:
                         time.sleep(.025)
-                        if not m.truoc():
+                        if not self.game():
                             break
                         le=bo.dich()
                         if le is None:
@@ -663,6 +653,7 @@ class Atlas:
             self.panel.bao(str(e))
 
     def bang(self):
+        self.ngoai=False
         if self.panel:
             self.panel.dong()
             self.panel=None
@@ -699,14 +690,21 @@ class Atlas:
             if bat and (getattr(self.m,"mo_atlas",False) or (cfg["debug"] and not self.debug and not self.panel)):
                 self.m.mo_atlas=False
                 self.bang()
+            xin=self.m.dat.get("atlas_mo")
+            if bat and xin!=self.xin_mo:
+                self.xin_mo=xin
+                if not self.panel: self.bang()
+                self.ngoai=True
+                self.panel.r.lift()
+            elif self.ngoai and g and self.m.m.u.GetForegroundWindow()==g: self.ngoai=False      # đã vào game: lại ẩn hiện theo game
             self.debug=bat and cfg["debug"]
             if self.panel:
                 if not bat:
                     self.panel.dong()
                     self.panel=None
                 else:
-                    self.panel.nhip(bool(g))
-            if anh and cfg["thanh"]:
+                    self.panel.nhip(bool(g) or self.ngoai)
+            if anh and (cfg["thanh"] or cfg["ho_bao"] and any(ho_quy(x,cfg) for x in anh[1]["nodes"])):
                 if not self.thanh:
                     from tui_atlas_bang import Thanh
                     self.thanh=Thanh(self)
@@ -714,6 +712,7 @@ class Atlas:
             elif self.thanh:
                 self.thanh.an()
             if anh and cfg["phe"]: self.hoi_phe()
+            if (anh or self.panel) and cfg["ho_bao"]: self.hoi_gia()
             if not anh and not tran:
                 if self.cua and self.cu:
                     self.cua.withdraw()

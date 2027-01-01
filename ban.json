@@ -1,14 +1,32 @@
 {
- "ban": "18.11",
+ "ban": "18.12",
  "moi": [
-  "Atlas mới trong Overlay PoE: mở Atlas trong game là hiện thanh tìm map theo tên, gợi ý khi gõ, bấm kết quả để chỉ đường tới map đó. Tắt sẵn, bật trong mục Atlas.",
-  "Cửa sổ \"Tìm map & chỉ đường\": chọn map mục tiêu, đoán thưởng Ritual, hideout, xếp trận Conquerors, nhóm màu, bảng faction. Mở bằng nút \"Mở luôn\" hoặc Ctrl+Alt+A.",
-  "Ritual Wisp Alert: vẽ vòng tầm quanh wisp. Tắt sẵn.",
-  "Pickup Helper: giữ phím và rê lên món có trong bộ lọc thì tool bấm chuột nhặt hộ. Tắt sẵn.",
-  "Auto Flask: lưu cài đặt, xét charge và tác dụng của bình, thêm luật tự đặt, có chế độ chạy thử không bấm phím.",
-  "Các phần trên đọc bộ nhớ game nên có thể làm tài khoản bị khóa. Auto Flask và Pickup Helper rủi ro hơn vì tự bấm. Đây là bản đầu, nhãn có thể lệch hoặc thiếu."
+  "Atlas gọn lại: cửa sổ \"Tìm map & chỉ đường\" còn 5 trang, trang cài đặt chỉ còn vài nút. Chọn một trong ba mức Gọn, Vừa, Đầy đủ là xong. Phần chi tiết nằm trong \"Cài đặt nâng cao\".",
+  "Báo hideout có thưởng đáng giá từ 10 div, ví dụ 10 Divine Orb, Mirror of Kalandra, Headhunter, Mageblood: nhãn vàng kèm giá, vẽ đường tới đó và nhắc trên thanh tìm map. Đổi được mức từ 5 tới 100 div.",
+  "Tự thêm món muốn báo: trang Hideout, mục \"Luôn báo các món này\", gõ tên rồi bấm gợi ý. Món trong danh sách được báo dù giá bao nhiêu, bấm vào món để bỏ.",
+  "Mở Tìm map từ cửa sổ cài đặt giờ đọc được Atlas đang mở trong game. Khi chưa đọc được thì ghi rõ lý do.",
+  "Profit map có nút Bắt đầu farm và Dừng farm (ở cửa sổ Overlay PoE, trên bảng trong game, hoặc Ctrl+Alt+F). Chỉ map chạy trong lúc farm mới được tính. Dừng xong có tổng kết: số map, tổng loot, cost, lã",
+  "Tool đếm đồ rơi dưới đất mà loot filter của bạn hiện, kể cả đồ người khác nhặt. Cách đếm bằng túi đồ khi về hideout đã bỏ.",
+  "Mỗi món chỉ tính một lần, kể cả khi ra vào map hay tool mở lại giữa chừng. Đồ giống hệt món đã nhặt mà hiện ngay dưới chân được ghi là nghi trùng và không tính, bạn bấm Tính nếu đó là đồ rơi thật.",
+  "Chọn mức \"Chỉ tính món từ\" 0,5 div, 1 div, 1,2 div hoặc số bất kỳ. Đây là giá của một cái."
  ],
  "nhat_ky": [
+  [
+   "18.12",
+   [
+    "Atlas gọn lại: cửa sổ \"Tìm map & chỉ đường\" còn 5 trang, trang cài đặt chỉ còn vài nút. Chọn một trong ba mức Gọn, Vừa, Đầy đủ là xong. Phần chi tiết nằm trong \"Cài đặt nâng cao\".",
+    "Báo hideout có thưởng đáng giá từ 10 div, ví dụ 10 Divine Orb, Mirror of Kalandra, Headhunter, Mageblood: nhãn vàng kèm giá, vẽ đường tới đó và nhắc trên thanh tìm map. Đổi được mức từ 5 tới 100 div.",
+    "Tự thêm món muốn báo: trang Hideout, mục \"Luôn báo các món này\", gõ tên rồi bấm gợi ý. Món trong danh sách được báo dù giá bao nhiêu, bấm vào món để bỏ.",
+    "Mở Tìm map từ cửa sổ cài đặt giờ đọc được Atlas đang mở trong game. Khi chưa đọc được thì ghi rõ lý do.",
+    "Profit map có nút Bắt đầu farm và Dừng farm (ở cửa sổ Overlay PoE, trên bảng trong game, hoặc Ctrl+Alt+F). Chỉ map chạy trong lúc farm mới được tính. Dừng xong có tổng kết: số map, tổng loot, cost, lãi, lãi mỗi giờ. Bấm nhầm thì có nút Farm tiếp lần trước.",
+    "Tool đếm đồ rơi dưới đất mà loot filter của bạn hiện, kể cả đồ người khác nhặt. Cách đếm bằng túi đồ khi về hideout đã bỏ.",
+    "Mỗi món chỉ tính một lần, kể cả khi ra vào map hay tool mở lại giữa chừng. Đồ giống hệt món đã nhặt mà hiện ngay dưới chân được ghi là nghi trùng và không tính, bạn bấm Tính nếu đó là đồ rơi thật.",
+    "Chọn mức \"Chỉ tính món từ\" 0,5 div, 1 div, 1,2 div hoặc số bất kỳ. Đây là giá của một cái.",
+    "Mỗi map có nút Xem loot: món nào được tính, món nào dưới mức, filter ẩn hay nghi trùng.",
+    "Cost có lại: giá map, từng loại tablet với số lượng và giá riêng. Nút + Tiền ở mỗi map vẫn giữ.",
+    "Cài đặt Atlas của bản 18.11 được chuyển sang mức Vừa, map muốn tới vẫn giữ. Bảng faction tắt sẵn."
+   ]
+  ],
   [
    "18.11",
    [
@@ -145,28 +163,22 @@
     "Bản cho bạn bè có giao diện riêng, không có phần AI và không có chỗ nhập key.",
     "Tự cập nhật chắc hơn: nhận được cả file mới thêm, bản nào hỏng thì không tự tải lại bản đó."
    ]
-  ],
-  [
-   "17.2",
-   [
-    "Chỉnh overlay ngay trong game: bấm nút bánh răng cạnh khung nổi hoặc phím Ctrl+Alt+M. Đổi cỡ, độ đậm, chỗ đặt, bật tắt từng phần, đổi phím tắt, mở các trang mẹo, tất cả bằng chuột. Game cần để chế độ Windowed Fullscreen thì khung nổi mới hiện được."
-   ]
   ]
  ],
  "tep": {
-  "tui_atlas.py": "097fe8abe0f273f7008b2752d81cbe7467f4614088274bfaa3718f6b057e2b0d",
+  "tui_atlas.py": "f4a7b1247f4ff2e9ee5a61416a92d9fb9d588e26bc130727c72f0d49dba5e422",
   "tui_atlas_doc.py": "7ca6bea2f4e3aea157e90ccb18d3ec61d1dbe0c9f036cdb292ecaaeda10955ca",
   "tui_atlas_tinh.py": "ea274346eedda55024bd21a45b636fec3f23506ab796fd5f4c49110778f5aad0",
-  "tui_atlas_luat.py": "1cae32b5cb10974da585e0616c4ab5ed75c36767cc03be32c4fd1e2ca960f621",
-  "tui_atlas_bang.py": "f0117b96405dd72a4d32716922f557fd130886d93bed138721e97e1c801ffd81",
+  "tui_atlas_luat.py": "e8cad2b46400c561b2e02e139dcd1bb80beedbade92a917a7430b4906bc94dce",
+  "tui_atlas_bang.py": "760e212e6aeb6379edafcd7da2e677f5118f984d0fba6a46edce9fd5759074cb",
   "tui_atlas_tran.py": "a25be001456d7ec9192036ac257c650ae90396acf5649f29d23ef0fd0444639d",
   "tui_atlas_hinh.json": "2bd92876a8e850ed3749990d5cb67823bc7cbb94c338697372e9ec2a9cc6175c",
   "tui_atlas_ten.json": "07a3d8a6c9e7f40f74a9539288e4d16c8dd5e2a2a3d62ef9da1740913cfc6a6a",
   "tui_nhat.py": "d877b764b6b6155d422dfcfd88006cd030722ed8351a93b149f342a0b5e3ef09",
   "tui_wisp.py": "cbebdcc706f5ca4b0f5820f8541d9339d6371b681da0de74e4556bd27cd2e229",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "bd5ab4666a9635db01dca486ca7e74b674fcbc9301528e4530682c503c4aa182",
-  "overlay.py": "97292ae259d00f404d07da97effade424af367aeddf918a7b7d60fbd8d7ea192",
+  "flip_poe2.py": "c20cedf113160075c827146aac95dc880ef85e0f2ba61fe8c0d83648e1f5e546",
+  "overlay.py": "67f7938f214044ab0d8a588f2e88775538cb55d1690474b1ce01265de50955a9",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
   "capnhat.py": "36dfa7d81f71b07c6fa02cd8898fabcaf16e583fd74322f9fcad7db187d07cd3",
@@ -181,9 +193,9 @@
   "bangia.js": "e28e127380e8962ae6a748709ebe2daacef15d5d8d577dd203753655a91c5fe5",
   "sofarm.js": "d8bb8a7ed3fe50826a9720f0d28411ebde6e05818a4d6cfb153e03dc8a52100c",
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
-  "theomap.js": "b510e9dbab1b163fd826cda492a03c375584d1b5c1f36212d3d883691b9e75f6",
-  "tui_doc.py": "3ca8f222c9cdcb67b3b2f01bb08f14c69f4327f813763e610e8d31ffddb3bbb8",
-  "tui_may.py": "221f4173594fc6e1dc95fa7158666f768d022454e45461d65aee5a966dd2b346",
+  "theomap.js": "9d8ad9be83a9949ee53a69b451e3360d78c463d73e9ba57e6c1a7b867f53ff7f",
+  "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
+  "tui_may.py": "aff4651467568178d67d69d1975ba42e13f837259602dcbbf98e03c09c0e5efd",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -192,7 +204,7 @@
   "tui_rune.py": "f4b5af2fd610e9e268a8a5703e26b64956946e302c38fb79429d6bcb7e98c932",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
-  "caidatlop.js": "52bd479c95940f88615754af3252244bdbb3532a382aa2929a1d064e66ccf859",
+  "caidatlop.js": "add1e0c67f639f9db671106cc35a1896a1537d50eb6821b4a705493e9e59d7f0",
   "tracuu.js": "8a0234fbcbc52c29dbd3749d83c17cf9feeeccd03dfe0355fbd1ee340488697c",
   "tracuu.json": "49a1980792f71604c58cf76f672e5a86c197990719cee725812a016e2a0b8263",
   "timnhanh.js": "f2f8d358a327e50e21afd6ce2901cf289b71c6265e6046420e001f0e0b68077a",
@@ -219,7 +231,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "7bd01df4ea77a64b3cc947b773e4ed808bed7deae172ee4e413403b4d87e91f0",
+  "DOC TRUOC.txt": "45687b6c205fcfdf095bc64447e4642a797ed39c9cfde98e27f67ab63299af66",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

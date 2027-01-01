@@ -8,8 +8,8 @@ css.textContent = `
 .cdl .cdn button{height:42px;padding:0 20px;margin:0}.cdl .cdn button[aria-pressed=true]{background:#33291a;border-color:var(--gold);color:var(--gold2);font-weight:600}
 @media(max-width:640px){.cdl{min-width:0}.cdr{grid-template-columns:minmax(0,1fr) 70px}.cdr input{grid-column:1/-1;grid-row:2}.cdp>div{grid-template-columns:minmax(0,1fr) 140px}.cdp .md{grid-column:2}}`;
 document.head.append(css);
-const V = [['boss', 'Mẹo đánh boss', ''], ['duong', 'Thứ tự đi map', ''], ['khu', 'Việc trong khu này', ''], ['thuong', 'Thưởng còn thiếu', ''], ['exp', 'Farm exp ở đâu', ''], ['pm', 'Bật, tắt bảng', ''], ['an', 'Ẩn hoặc hiện overlay', ''], ['chinh', 'Mở bảng chỉnh trong game', '']];
-const NH = { lv: ['Leveling', ['boss', 'duong', 'khu', 'thuong', 'exp']], pm: ['Profit map', ['pm']], cd: ['Cài đặt chung', ['an', 'chinh']] };
+const V = [['boss', 'Mẹo đánh boss', ''], ['duong', 'Thứ tự đi map', ''], ['khu', 'Việc trong khu này', ''], ['thuong', 'Thưởng còn thiếu', ''], ['exp', 'Farm exp ở đâu', ''], ['farm', 'Bắt đầu, dừng farm', ''], ['pm', 'Bật, tắt bảng', ''], ['an', 'Ẩn hoặc hiện overlay', ''], ['chinh', 'Mở bảng chỉnh trong game', '']];
+const NH = { lv: ['Leveling', ['boss', 'duong', 'khu', 'thuong', 'exp']], pm: ['Profit map', ['farm', 'pm']], cd: ['Cài đặt chung', ['an', 'chinh']] };
 const PL = [['lv', 'Leveling', 'Thưởng, đường đi, boss, exp'], ['pm', 'Profit map', 'Tiền đồ từng map, mỗi giờ']], bat = k => D.dat?.plugin?.[k] !== false;
 let nhom = 'lv', D = null, cho1 = {}, cho = '', loi = '', h = 0;
 const gui = async b => { try { D = await post('/api/act', b); loi = ''; } catch (e) { loi = e.message; } ve(); };

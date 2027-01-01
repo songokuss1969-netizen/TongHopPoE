@@ -152,30 +152,30 @@ def tom(d, noi_loi=""):
     t = d["tt"] or {}
     ds = [(bool(t.get("game")), "Thấy game đang mở" if t.get("game") else "Chưa thấy Path of Exile 2 đang mở"),
           (bool(t.get("log")), "Đọc được log đổi map" if t.get("log") else "Không tìm thấy file log của game" if t.get("game") else "Chờ game để đọc log"),
-          (bool(d["moc"]) and not t.get("den"), "Màn hình chụp ra đen: đổi game sang Windowed Fullscreen" if t.get("den") else "Đã đọc được túi đồ" if d["moc"] else "Chưa thấy túi đồ: vào hideout, mở túi khoảng 20 giây")]
-    if (d.get("dang") or d.get("dat", {})).get("party"):
-        ds[-1] = (not (d.get("dang") or {}).get("chua"), "Party • Đếm đồ rơi trong vùng đã tải")
+          (bool(d["moc"]) and not t.get("den"), "Màn hình chụp ra đen: đổi game sang Windowed Fullscreen" if t.get("den") else "Đã đọc được túi đồ" if d["moc"] else "Chưa thấy túi đồ: cần cho mục Tài sản, vào hideout mở túi khoảng 20 giây")]
+    if d.get("farm_tu"):
+        ds.append((not (d.get("dang") or {}).get("chua"), "Đang farm, đếm đồ rơi trong map"))
     if d["lop"] is False:
         ds.append((False, "Python trên máy thiếu tkinter nên không có khung nổi"))
     if not t.get("game"):
         return "Sẵn sàng, chờ game", XANH, "Mở game là khung nổi tự hiện.", ds
     if d["dang"] and d["dang"].get("party"):
         m = d["dang"]
-        phu = "Đang chờ dữ liệu đồ rơi" if m.get("chua") else "Party • Đồ có giá: " + tien(m.get("thu",0), m.get("div",0))
+        phu = "Đang chờ dữ liệu đồ rơi" if m.get("chua") else "Loot map này: " + tien(m.get("thu",0), m.get("div",0))
         return "Đang ở " + m["ten"], VANG, phu, ds
     if d["dang"]:
-        return "Đang ở " + d["dang"]["ten"], VANG, "Về hideout nhớ mở túi đồ trước khi cất.", ds
-    return "Đang chạy cùng game", XANH, "Vào map là tool bắt đầu tính giờ.", ds
+        return "Đang ở " + d["dang"]["ten"], VANG, "Muốn tính profit thì bấm Bắt đầu farm." if not d.get("farm_tu") else "Map này không nằm trong lần farm, map kế mới tính.", ds
+    return "Đang chạy cùng game", XANH, "Vào map là tool bắt đầu đếm đồ rơi." if d.get("farm_tu") else "Muốn tính profit thì bấm Bắt đầu farm.", ds
 
 
 def phien(d):
     ds = [m for m in (d or {}).get("map", []) if m["id"] >= d["phien"]]
     if not ds:
-        return "Phiên này chưa có map nào."
+        return "Đang farm, chưa có map nào." if (d or {}).get("farm_tu") else "Chưa farm lần nào."
     div = next((m["div"] for m in reversed(ds) if m.get("div")), 0)
     thu = sum(m.get("thu") or 0 for m in ds)
-    gio = max(.02, (max(m.get("kt") or m["tu"] for m in ds) - ds[0]["id"] / 1000) / 3600)
-    return "Phiên này: %d map, nhặt được %s, mỗi giờ %s" % (len(ds), tien(thu, div), tien(thu / gio, div))
+    lai = thu - sum(m.get("von") or 0 for m in ds)
+    return "%s: %d map, loot %s, lãi %s%s" % ("Đang farm" if d.get("farm_tu") else "Lần farm gần nhất", len(ds), tien(thu, div), "\u2212" if lai < 0 else "", tien(abs(lai), div))
 
 
 class ChiSo:
@@ -998,8 +998,9 @@ class CaiDat:
             self.chu.flask.cua.pack_forget()
         self.khung.pack(fill="both", expand=True)
         b = self.bang
-        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"cpm", "radar":"radar", "rune":"rune", "atlas":"atlas", "wisp":"wisp", "nhat":"nhat"}[ma]
-        b.chon = b.xoa = b.cs = None
+        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "wisp":"wisp", "nhat":"nhat"}[ma]
+        b.chon = b.xoa = b.cs = b.truoc = None
+        b.trang = 0
         b.o = b.loi = b.go = ""
         b.ve()
 
@@ -1100,6 +1101,8 @@ class CuaSo:
         self.kiem.pack(fill="x")
         self.tong = L(f, "", CHU)
         self.tong.pack(fill="x", pady=(px(14), px(14)))
+        self.nf = tk.Button(f, text="▶  Bắt đầu farm", command=self.farm, bd=0, relief="flat", cursor="hand2", font=("Segoe UI", -px(14), "bold"), padx=px(14), pady=px(8), disabledforeground="#67727b")
+        self.nf.pack(anchor="w", pady=(0, px(12)))
         h = tk.Frame(f, bg=NEN)
         h.pack(fill="x")
 
@@ -1180,6 +1183,12 @@ class CuaSo:
             self.nb.configure(state="disabled")
             self.noi.bat(not d["chay"])
 
+    def farm(self):
+        """Bắt đầu hoặc dừng farm, rồi mở trang Profit map để xem tổng kết."""
+        self.noi.lam(lam="farm_chay", bat=not (self.noi.tt or {}).get("farm_tu"))
+        self.cai_dat.mo()
+        self.cai_dat.chon("pm")
+
     def dong(self):
         self.r.withdraw()
         self.flask.ngat()
@@ -1190,7 +1199,7 @@ class CuaSo:
     def ve(self):
         d = self.noi.tt
         lon, mau, phu, ds = tom(d, self.noi.loi)
-        ky = json.dumps([lon, phu, ds, phien(d) if d else "", bool(d and d["chay"]), self.noi.cong, bool(self.noi.viec)], default=str)
+        ky = json.dumps([lon, phu, ds, phien(d) if d else "", bool(d and d["chay"]), bool(d and d.get("farm_tu")), self.noi.cong, bool(self.noi.viec)], default=str)
         if ky != self.ky:
             self.ky = ky
             self.lon.configure(text=lon, fg=mau)
@@ -1203,6 +1212,8 @@ class CuaSo:
             chay = bool(d and d["chay"])
             self.nb.configure(text="Tắt overlay" if chay or not d else "Bật lại", state="normal" if d and not self.noi.viec else "disabled")
 
+            farm = bool(d and d.get("farm_tu"))
+            self.nf.configure(text="■  Dừng farm" if farm else "▶  Bắt đầu farm", bg=NEN2 if farm else XANH, fg=CHU if farm else "#0d1a17", state="normal" if chay and not self.noi.viec else "disabled")
             self.nw.configure(state="normal" if self.noi.cong else "disabled")
         self.flask.cap_nhat(d)
         self.cai_dat.cap_nhat(d)

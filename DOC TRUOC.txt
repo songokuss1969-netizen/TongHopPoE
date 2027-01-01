@@ -1,7 +1,7 @@
 TỔNG HỢP POE
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và chế độ Party của Profit map đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự bấm chuột để nhặt đồ.
+Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự bấm chuột để nhặt đồ.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -227,6 +227,19 @@ BẢN 18.11
 - Pickup Helper: giữ phím và rê lên món có trong bộ lọc thì tool bấm chuột nhặt hộ. Tắt sẵn.
 - Auto Flask: lưu cài đặt, xét charge và tác dụng của bình, thêm luật tự đặt, có chế độ chạy thử không bấm phím.
 - Các phần trên đọc bộ nhớ game nên có thể làm tài khoản bị khóa. Auto Flask và Pickup Helper rủi ro hơn vì tự bấm. Đây là bản đầu, nhãn có thể lệch hoặc thiếu.
+
+BẢN 18.12
+- Atlas gọn lại: cửa sổ "Tìm map & chỉ đường" còn 5 trang, trang cài đặt chỉ còn vài nút. Chọn một trong ba mức Gọn, Vừa, Đầy đủ là xong. Phần chi tiết nằm trong "Cài đặt nâng cao".
+- Báo hideout có thưởng đáng giá từ 10 div, ví dụ 10 Divine Orb, Mirror of Kalandra, Headhunter, Mageblood: nhãn vàng kèm giá, vẽ đường tới đó và nhắc trên thanh tìm map. Đổi được mức từ 5 tới 100 div.
+- Tự thêm món muốn báo: trang Hideout, mục "Luôn báo các món này", gõ tên rồi bấm gợi ý. Món trong danh sách được báo dù giá bao nhiêu, bấm vào món để bỏ.
+- Mở Tìm map từ cửa sổ cài đặt giờ đọc được Atlas đang mở trong game. Khi chưa đọc được thì ghi rõ lý do.
+- Profit map có nút Bắt đầu farm và Dừng farm (ở cửa sổ Overlay PoE, trên bảng trong game, hoặc Ctrl+Alt+F). Chỉ map chạy trong lúc farm mới được tính. Dừng xong có tổng kết: số map, tổng loot, cost, lãi, lãi mỗi giờ. Bấm nhầm thì có nút Farm tiếp lần trước.
+- Tool đếm đồ rơi dưới đất mà loot filter của bạn hiện, kể cả đồ người khác nhặt. Cách đếm bằng túi đồ khi về hideout đã bỏ.
+- Mỗi món chỉ tính một lần, kể cả khi ra vào map hay tool mở lại giữa chừng. Đồ giống hệt món đã nhặt mà hiện ngay dưới chân được ghi là nghi trùng và không tính, bạn bấm Tính nếu đó là đồ rơi thật.
+- Chọn mức "Chỉ tính món từ" 0,5 div, 1 div, 1,2 div hoặc số bất kỳ. Đây là giá của một cái.
+- Mỗi map có nút Xem loot: món nào được tính, món nào dưới mức, filter ẩn hay nghi trùng.
+- Cost có lại: giá map, từng loại tablet với số lượng và giá riêng. Nút + Tiền ở mỗi map vẫn giữ.
+- Cài đặt Atlas của bản 18.11 được chuyển sang mức Vừa, map muốn tới vẫn giữ. Bảng faction tắt sẵn.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor

@@ -370,6 +370,7 @@ class Theo:
     """Ghép lúc vào map, lúc về với hai lần nhìn túi đồ để ra đồ mới của map đó."""
     def __init__(self, cu=None):
         cu = cu or {}
+        self.da = {}                                         # map vừa chạy: (khu, seed) thành map, để quay lại thì cộng tiếp chứ không đếm lại từ đầu
         self.nha, self.map = True, None                      # map đang chạy: {id, khu, cap, seed, tu, phut}
         self.moc = cu.get("moc")                             # túi đồ lúc rời nhà lần cuối: {tên: số}
         self.o, self.cho, self.khoa, self.t0 = {}, None, True, 0      # ô đang thấy, map đang chờ đọc túi, đã chốt chưa
@@ -397,7 +398,10 @@ class Theo:
                 self.map["tu"] = t                           # vào lại đúng map cũ
                 bo = None
             else:
-                self.map = {"id": int(t * 1000), "khu": khu, "cap": cap, "seed": seed, "tu": t, "phut": 0, "do": {}, "la": 0}
+                cu = self.da.pop((khu, seed), None) if seed else None
+                self.map = {**cu, "tu": t} if cu else {"id": int(t * 1000), "khu": khu, "cap": cap, "seed": seed, "tu": t, "phut": 0, "do": {}, "la": 0}
+                self.da[khu, seed] = self.map
+                self.da = dict(list(self.da.items())[-8:])
             self.nha, self.cho = False, None
         return bo
 
@@ -433,7 +437,7 @@ class Theo:
 
 
 # ---------------------------------------------------------------- loot filter: món nào filter của người chơi hiện dưới đất
-COST_FARM = False      # phần Cost và Cách farm của Profit map đang tạm cất. Đổi thành True là hiện lại, sổ cũ vẫn còn nguyên
+COST_FARM = False      # phần Cách farm của Profit map đang tạm cất. Đổi thành True là hiện lại, sổ cũ vẫn còn nguyên
 LOC_SO = {"Quality": 0, "Sockets": 0, "GemLevel": 0, "WaystoneTier": 0, "UnidentifiedItemTier": 0, "Width": 1, "Height": 1}
 LOC_CO = {"Corrupted": False, "Mirrored": False, "TwiceCorrupted": False, "HasVaalUniqueMod": False, "AnyEnchantment": False, "Identified": True}
 LOC_HANG = ("normal", "magic", "rare", "unique")

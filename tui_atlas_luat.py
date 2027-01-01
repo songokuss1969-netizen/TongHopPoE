@@ -37,15 +37,29 @@ TRONG_SO = {"+25% Tribute":10,"+Favours":25,"+Free Reroll":20,"+Monster Packs":2
     **{"Omen: "+t:500 for t in ("Whittling","the Blessed","Sanctification","Sinistral Annulment","Sinistral Crystallisation","Sinistral Erasure","Dextral Annulment","Dextral Erasure")}}
 
 # Năm khóa đầu giữ như bản cũ. "xong", "khoa", "mo" là ẩn.
-MAC = {"xong":False,"khoa":False,"mo":False,"canh":False,"diem":True,"nd":True,"debug":False,
+MAC = {"xong":True,"khoa":False,"mo":False,"canh":False,"diem":False,"nd":True,"debug":False,
     "bien":True,"the":True,"duong":True,"muiten":True,"tim_duong":True,"unique":False,"lineage":False,"arbiter":False,
     "vung":True,"tau":True,"bien_trong":True,"ritual":True,"ritual_bang":True,"hideout":True,"hideout_bug":True,
     "tran":True,"tran_bang":False,"doi":True,"tuyen":True,"tuyen_mo":False,"so_node":False,
-    "thanh":True,"icon":True,"phe":True,"phe_gon":True,"nhat_ky":False,"thang":False}
-SO = {"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(5,0,50),"tim_xa":(1,0,50),"net":(100,50,400),"co":(100,60,200),"thua":(8,2,30),
+    "thanh":True,"icon":True,"phe":False,"ho_bao":True,"nang_cao":False,"phe_gon":True,"nhat_ky":False,"thang":False}
+SO = {"ho_div":(10,1,5000),"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(5,0,50),"tim_xa":(1,0,50),"net":(100,50,400),"co":(100,60,200),"thua":(8,2,30),
     "icon_co":(20,14,48),"lech_x":(0,-60,60),"lech_y":(0,-60,60),"vien":(1,1,6),"canh_day":(1,1,5),"phe_phut":(30,5,60),
     "thanh_x":(500,0,1000),"thanh_y":(70,0,980),"phe_x":(995,100,1000),"phe_y":(900,100,1000)}
 BUOC = 25
+BAN = 12
+# Ba mức hiện trên Atlas: tên, lời giải thích, các khóa được đặt.
+MUC_HIEN = (
+    ("Gọn","Chỉ hiện map đang tìm, map muốn tới và hideout có đồ giá trị.",{"xong":True,"khoa":True,"mo":True,"diem":False,"nd":True,"icon":True,"bien":True,"vung":False}),
+    ("Vừa","Thêm tên và icon nội dung của mọi map chưa xong.",{"xong":True,"khoa":False,"mo":False,"diem":False,"nd":True,"icon":True,"bien":True,"vung":True}),
+    ("Đầy đủ","Hiện cả map đã xong và điểm đánh giá từng map.",{"xong":False,"khoa":False,"mo":False,"diem":True,"nd":True,"icon":True,"bien":True,"vung":True}),
+)
+CHINH = (("thanh","Thanh tìm map khi mở Atlas"),("ho_bao","Báo hideout có đồ giá trị"),("ritual","Đoán thưởng Ritual"),("tran","Gợi ý xếp trận Conquerors"),("phe","Bảng faction"))
+HO_DIV = (5,10,20,50,100)
+
+
+def muc_hien(cfg):
+    """Đang ở mức nào, hoặc rỗng khi người chơi tự chỉnh khác đi."""
+    return next((t for t,_,q in MUC_HIEN if all(cfg[k]==v for k,v in q.items())),"")
 
 
 def mau(v,mac):
@@ -72,10 +86,13 @@ def doc_muc(x,m="",c=CAM,b=True):
 def cau_hinh(q):
     """Nhận cả cấu hình bản cũ. Thứ thiếu hoặc sai trở về mặc định."""
     q=q if isinstance(q,dict) else {}
+    if "ban" not in q and "phe_gon" in q:                 # cài đặt của bản 18.11: chuyển sang cách hiện gọn hơn, giữ mục tiêu và các phần tự nhập
+        q={**q,**MUC_HIEN[1][2],"phe":False,"canh":False,"so_node":False}
     r={k:q[k] if type(q.get(k)) is bool else v for k,v in MAC.items()}
     r.update({k:nguyen(q.get(k),*v) for k,v in SO.items()})
     r["tim"]=chu(q.get("tim"),120)
     r["tim_nd"],r["muon"],r["an_biome"]=(ds_chu(q.get(k)) for k in ("tim_nd","muon","an_biome"))
+    r["ho_mon"]=ds_chu(q["ho_mon"],60) if isinstance(q.get("ho_mon"),list) else list(QUY)
     r["tim_biome"]=sorted({v for v in q.get("tim_biome") or [] if type(v) is int and 0<=v<256}) if isinstance(q.get("tim_biome"),list) else []
     cu=[x for x in q["nhom"] if isinstance(x,dict)] if isinstance(q.get("nhom"),list) else []
     r["nhom"]=[]
@@ -95,6 +112,7 @@ def cau_hinh(q):
     t=q.get("trong_so")
     r["trong_so"]={chu(k):nguyen(v,0,-10**6,10**6) for k,v in list(t.items())[:200] if chu(k) and type(v) in (int,float)} if isinstance(t,dict) else dict(TRONG_SO)
     r["loc_ritual"]=chu(q.get("loc_ritual"),80)
+    r["ban"]=BAN
     r["ngon"]=chu(q.get("ngon"),30)
     r["mau_canh"]=mau(q.get("mau_canh"),"#bda673")
     b=q.get("mau_biome")
@@ -270,6 +288,8 @@ def xet(a,cfg,d,nhan={},muon=()):
             ly=(muc[0]["mau"],ten_muc(muc[0]["m"],d)+"  ·  "+muc[1]["ten"],muc[0]["buoc"])
         elif o in muon and chua:
             ly=("#ffd126",ten,0)
+        elif ho_quy(t,cfg):
+            ly=("#ffcc33","Hideout: "+t["thuong"],0)
         elif chua and cfg["unique"] and t.get("loai")=="unique":
             ly=("#ff00ff","Unique map",0)
         elif chua and cfg["lineage"] and "lineage" in t.get("tags",()):
@@ -352,6 +372,75 @@ def mui_ten(ds,w,h,xa,le=22):
 
 
 # ---- hideout
+QUY = ("Mirror of Kalandra","Mageblood","Headhunter")      # danh sách "luôn báo" lúc đầu, người chơi thêm bớt được
+
+
+def ma_mon(s):
+    """Tên để so: bỏ số lượng, số nhiều và dấu câu."""
+    s=re.sub(r"\borbs\b","orb",s.casefold().replace("’","'"))
+    return " ".join(re.findall(r"[a-z]+",s.replace("'","")))
+
+
+def bang_gia(ds):
+    """{tên: div} của server thành {mã: div}. Divine Orb luôn là 1."""
+    r={ma_mon(k):v for k,v in (ds or {}).items() if type(v) in (int,float) and v>0}
+    r["divine orb"]=1
+    return r
+
+
+def tach_so(s):
+    """"10x Divine Orb" thành (10, "divine orb")."""
+    n=re.search(r"(?<![\w.])x?\s?(\d{1,4})(?:\s?x)?(?![\w.])",s,re.I)
+    return int(n[1]) if n else 1,ma_mon(s[:n.start()]+" "+s[n.end():] if n else s)
+
+
+def khop_mon(s,ds):
+    """Thưởng có trong danh sách luôn báo không. Món ghi kèm số lượng thì thưởng phải có từ ngần ấy trở lên."""
+    so,m=tach_so(s)
+    for k in ds:
+        n,x=tach_so(k)
+        if so>=n and x in m if x else k.casefold() in s.casefold(): return True      # tên không phải chữ Latin thì so nguyên văn
+    return False
+
+
+def goi_mon(s,ten,n=8):
+    """Tên món có chứa chữ đang gõ, món đắt trước. `ten` là {tên: giá}."""
+    m=tach_so(s)[1]
+    if len(m)<2: return []
+    co=[t for t in ten if m in ma_mon(t)]
+    return sorted(co,key=lambda t:(not ma_mon(t).startswith(m),-(ten[t] or 0),t))[:n]
+
+
+def gia_thuong(s,gia):
+    """Thưởng hideout đáng bao nhiêu div. None khi không biết."""
+    so,m=tach_so(s)
+    for x in (m,re.sub(r"s$","",m)):
+        if x in gia: return so*gia[x]
+    ten=[k for k in gia if len(k)>6 and re.search(r"^%s\b|\b%s$"%(k,k),m)]      # game có thể kèm tên base trước hoặc sau tên unique
+    return so*gia[max(ten,key=len)] if ten else None
+
+
+def chu_div(v):
+    return "" if v is None else ("≈%s div"%f"{v:,.0f}".replace(",",".") if v>=10 else "≈%s div"%("%.1f"%v).replace(".",","))
+
+
+def ho_quy(t,cfg):
+    """Hideout chưa xong có món trong danh sách luôn báo, hoặc thưởng từ ngưỡng trở lên."""
+    return bool(cfg["ho_bao"] and t.get("thuong") and t["tt"]!="Xong" and ((t.get("gia_ho") or 0)>=cfg["ho_div"] or khop_mon(t["thuong"],cfg["ho_mon"])))
+
+
+def ds_ho(a,cfg):
+    """Các hideout đáng giá, đắt nhất trước rồi gần nhất: [(số map hoặc -1, map)]."""
+    _,truoc,nguon=mang(a)
+    ra=[]
+    for t in a["nodes"]:
+        if ho_quy(t,cfg):
+            p=duong(tuple(t["xy"]),truoc,nguon)
+            ra.append((len(p)-1 if p else -1,t))
+    return sorted(ra,key=lambda x:(-(x[1]["gia_ho"] or float("inf")),      # món tự chọn mà không có giá thì xếp đầu
+        x[0]<0,x[0],x[1]["xy"]))
+
+
 def hideout_bug(a):
     """Map thêm ở 1.0.3c nằm cạnh hideout: có tin thưởng đặt lên đó không được trả."""
     g=mang(a)[0]
@@ -637,6 +726,7 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
     nhan,muon,nhom=tuyen_quan(a["nodes"],d,cfg)
     dich=d.get("dich",{}).get(cfg["ngon"],{})
     for t in a["nodes"]:
+        if t.get("thuong"): t["gia_ho"]=gia_thuong(t["thuong"],d.get("gia") or {"divine orb":1})
         t["diem"]=cfg["diem_rieng"].get(t["ten"],d["mapratings"].get(t["ten"]))
         t["dich"]=[dich[x] for x in (t["ten"],*t["nd"]) if x in dich]
     du={}
@@ -703,7 +793,7 @@ def dong_phe(p):
 def xuat_duoc(a):
     """Bản ghi để gửi đi: bỏ phần tính thêm và tên chủ hideout."""
     r={k:v for k,v in a.items() if k not in ("ve","mang","du_doan","bug_ho")}
-    r["nodes"]=[{k:v for k,v in t.items() if k not in ("chu","dich")} for t in a["nodes"]]
+    r["nodes"]=[{k:v for k,v in t.items() if k not in ("chu","dich","gia_ho")} for t in a["nodes"]]
     if r.get("ritual"):
         r["ritual"]=dict({k:v for k,v in r["ritual"].items() if k!="chu"},bang=[[*k,v] for k,v in r["ritual"]["bang"].items()])
     return r

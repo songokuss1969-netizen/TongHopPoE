@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.11"
+VERSION = "18.12"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -1748,9 +1748,9 @@ _tm_khoa = threading.RLock()
 _tm = {"p": None, "tt": {}, "lop": None, "loi": "", "d": None, "tui": None, "dang": None, "ngu": 0}
 TM_BO = re.compile(r"Waystone \(|Uncut |Scroll of Wisdom$")
 TM_CHO = ("giua", "trai", "phai", "tu")
-TM_PHIM = {"atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "an": "H", "chinh": "M"}
+TM_PHIM = {"atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M"}
 TM_RADAR = ("quai", "magic", "rare", "boss", "than", "ban", "npc", "ruong", "den", "cong", "thang", "dau", "act", "loi")      # các loại dấu trên radar, trùng LOAI_RADAR của tui_may.py
-TM_PLUGIN = {"atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm",)}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
+TM_PLUGIN = {"atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
 TM_TRONG = {"dau": "", "phu": "", "ds": [], "dong": [], "chan": ""}
 TM_TO = re.compile(r"(?=.*(?:\+|F\d))(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))")
 TM_ACT = re.compile(r"(C_)?[GP]\d")
@@ -1761,7 +1761,7 @@ def tm_doc():
         d = bantin.read_json(TM_TEP, {})
         if not d and os.path.exists(TM_TEP):
             d = bantin.read_json(TM_TEP + ".cu", {})
-        _tm["d"] = {"dat": {}, "map": [], "phien": 0, "cu": {}, "lech": None, "ruong": {}, "farm": {}, "act": {}, **d}
+        _tm["d"] = {"dat": {}, "map": [], "phien": 0, "cu": {}, "lech": None, "ruong": {}, "farm": {}, "act": {}, "buoi": [], **d}
     return _tm["d"]
 
 
@@ -1924,7 +1924,7 @@ def tm_dinh_gia(m):
     """Ghi giá hiện tại vào map. Chưa có giá thì để nguyên giá cũ."""
     gia, div = tm_gia()
     if div:
-        m["gia"], m["div"], m["lg"] = {n: gia[n] for n in m.get("do") or {} if n in gia}, div, tm_league()
+        m["gia"], m["div"], m["lg"] = {n: gia[n] for n in {**(m.get("do") or {}), **(m.get("nghi") or {})} if n in gia}, div, tm_league()
     tm_tinh(m)
 
 
@@ -1983,14 +1983,94 @@ def tm_phien(d):
     ds = [m for m in d["map"] if m["id"] >= d["phien"]]
     if not ds:
         return ds, 0, 0
-    return ds, sum(m.get("thu") or 0 for m in ds), max(.02, (max(m.get("kt") or m["tu"] for m in ds) - ds[0]["id"] / 1000) / 3600)
+    return ds, sum(m.get("thu") or 0 for m in ds), tm_gio(ds)
+
+
+def tm_dang_chay(m):
+    """Map này đang chạy và đang được tính."""
+    return bool(_tm["dang"] and _tm["dang"]["id"] == m["id"] and tm_farm_tu())
+
+
+def tm_gio(ds):
+    return max(.02, ((time.time() if tm_dang_chay(ds[-1]) else max(m.get("kt") or m["tu"] for m in ds)) - ds[0]["id"] / 1000) / 3600)
+
+
+def tm_farm_tu():
+    """Mốc bắt đầu lần farm đang chạy, 0 khi không farm. Chỉ đếm đồ của map có từ mốc này."""
+    b = tm_doc()["buoi"]
+    return b[-1]["tu"] if b and not b[-1].get("den") else 0
+
+
+def tm_farm(bat, tiep=False):
+    """Nút Bắt đầu farm và Dừng farm."""
+    d, m = tm_doc(), _tm["dang"]
+    gio = int(time.time() * 1000)
+    if bat == bool(tm_farm_tu()):
+        return
+    if bat:
+        if not (_tm["p"] and _tm["p"].poll() is None):
+            raise bantin.NewsError("Overlay đang tắt. Bật overlay rồi bấm lại.")
+        cu = next((y for y in d["map"] if m and y["id"] == m["id"]), None)
+        if tiep and d["buoi"]:
+            d["buoi"][-1].pop("den", None)
+            if cu:                                            # vẫn đứng trong map lúc dừng: đếm tiếp vào chính map đó
+                m.update({k: cu[k] for k in ("them", "tru", "nhan", "cost") if k in cu})
+                d["map"][d["map"].index(cu)] = m
+        else:
+            tu = m["id"] if m and not cu else gio
+            d["buoi"] = (d["buoi"] + [{"tu": tu}])[-50:]
+            d["phien"] = tu
+        d["dat"]["plugin"] = {**d["dat"].get("plugin", {}), "pm": True}
+        tm_gui(dat={"plugin": d["dat"]["plugin"], "farm_tu": tm_farm_tu()})
+    else:
+        if m and m in d["map"]:
+            d["map"][d["map"].index(m)] = {**m, "phut": m["phut"] + max(0, gio / 1000 - m["tu"]) / 60, "kt": gio / 1000}
+        d["buoi"][-1]["den"] = gio
+        tm_gui(dat={"farm_tu": 0})
+    tm_ve(buoc="bat" if bat else "het")
+    tm_ghi()
+
+
+def tm_dem(m):
+    """Số lượng từng món của map: đồ đếm được, bớt món người chơi bỏ, thêm món nghi trùng mà người chơi bảo cứ tính."""
+    do, tru, nhan = m.get("do") or {}, m.get("tru") or {}, m.get("nhan") or {}
+    return {n: s for n in {**do, **nhan} if (s := do.get(n, 0) + nhan.get(n, 0) - tru.get(n, 0)) > 0}
+
+
+def tm_khoe(ds):
+    """Tổng kết một lần farm: số map, tổng loot, cost, lãi."""
+    if not ds:
+        return None
+    div = tm_gia()[1] or next((m["div"] for m in reversed(ds) if m.get("div")), 0)
+    thu, von, gio, gom = sum(m.get("thu") or 0 for m in ds), sum(map(tm_cost, ds)), tm_gio(ds), {}
+    them = sum(s * g for m in ds for _, s, g in m.get("them") or [])
+    for m in ds:
+        for n, s, g in tm_mon(m):
+            x = gom.setdefault(n, [n, 0, 0])
+            x[1], x[2] = x[1] + s, x[2] + s * g
+    t = lambda v: tm_tien(v, div) or "0"
+    return {"luc": time.strftime("%d/%m %H:%M", time.localtime(ds[0]["id"] / 1000)), "map": len(ds), "phut": round(gio * 60), "thu": t(thu), "them": t(them) if them else "", "cost": t(von), "lai": tm_lai(thu - von, div),
+            "moi_map": tm_lai((thu - von) / len(ds), div), "moi_gio": tm_lai((thu - von) / gio, div), "loai": [[n, s, t(v)] for n, s, v in sorted(gom.values(), key=lambda x: -x[2])]}
+
+
+def tm_loot(m):
+    """Danh sách loot của một map: [tên, số, giá 1 cái, tổng, loại]. Loại: tinh, them, nghi, duoi, bo, an."""
+    div, g, dem = m.get("div") or tm_gia()[1], m.get("gia") or {}, tm_dem(m)
+    t = lambda v: tm_tien(v, div)
+    tinh = tm_mon(m)
+    ten = {n for n, *_ in tinh[:]}
+    ra = [[n, s, t(v), t(s * v), "tinh"] for n, s, v in tinh if n in dem]
+    ra += [[n, s, t(v), t(s * v), "them"] for n, s, v in m.get("them") or []]
+    for k, ds in (("nghi", {n: s for n, s in (m.get("nghi") or {}).items() if n not in (m.get("nhan") or {})}), ("bo", m.get("tru") or {}), ("duoi", {n: s for n, s in dem.items() if n not in ten}), ("an", m.get("an") or {})):
+        ra += sorted(([n, s, t(g.get(n, 0)), t(s * g.get(n, 0)), k] for n, s in ds.items()), key=lambda x: -x[1] * g.get(x[0], 0))
+    return ra[:150]
 
 
 def tm_mon(m):
     """Các món được tính tiền của một map: [tên, số, giá ex]. Currency dưới mức lọc thì bỏ, món tự cộng thì luôn tính."""
     nguong = (tm_doc()["dat"].get("loc") or 0) * (m.get("div") or 0) * .995      # giá đã làm tròn nên nới một chút
     g = m.get("gia") or {}
-    ds = [[n, s, g.get(n, 0)] for n, s in (m.get("do") or {}).items() if g.get(n, 0) >= nguong]
+    ds = [[n, s, g.get(n, 0)] for n, s in tm_dem(m).items() if g.get(n, 0) >= nguong]
     return sorted(ds + [list(x) for x in m.get("them") or []], key=lambda x: -x[1] * x[2])
 
 
@@ -2083,9 +2163,17 @@ def tm_nghe():
 
 def tm_cost(m):
     """Tiền bỏ ra cho một map (ex): waystone, phần tablet đã dùng, và vốn khác của cách farm. Đang tạm cất thì coi như không có."""
-    if not tui_doc.COST_FARM:
-        return 0
-    return sum(m.get("cost") or [0]) + ((tm_doc()["farm"].get(m.get("f") or "") or {}).get("von") or 0)
+    return sum(m.get("cost") or [0]) + ((tm_doc()["farm"].get(m.get("f") or "") or {}).get("von") or 0 if tui_doc.COST_FARM else 0)
+
+
+def tm_cost_doc(c):
+    """Cost đã nhập: giá map và từng loại tablet. Sổ cũ chỉ có một loại tablet thì đổi sang danh sách."""
+    c = c or {}
+    so = lambda v, a, b, md: min(b, max(a, float(v))) if isinstance(v, (int, float)) and v == v else md
+    dv = lambda v: v if v in ("ex", "div", "mir") else "chaos"
+    tab = c.get("tab") if isinstance(c.get("tab"), list) else [{"ten": "Tablet", "sl": c.get("sl"), "gia": c.get("gia"), "dv": c.get("gia_dv"), "dung": c.get("dung")}] if c.get("sl") and c.get("gia") else []
+    return {"map": so(c.get("map"), 0, 1e6, 0), "map_dv": dv(c.get("map_dv")),
+            "tab": [{"ten": str(x.get("ten") or "Tablet")[:40], "sl": int(so(x.get("sl"), 0, 20, 1)), "gia": so(x.get("gia"), 0, 1e6, 0), "dv": dv(x.get("dv")), "dung": int(so(x.get("dung"), 1, 100, 10))} for x in tab[:12] if isinstance(x, dict)]}
 
 
 def tm_lai(v, div):
@@ -2118,9 +2206,13 @@ def tm_ve(m=None, buoc=""):
 
 
 def tm_pm_hien():
-    """Bảng profit có đang ghim không. Chưa ai bấm gì thì tự ghim khi đã chơi map, đang chạy act thì thôi."""
+    """Bảng profit có đang ghim không. Chưa ai bấm gì thì tự ghim trong lúc farm, đang chạy act thì thôi."""
     g, d = tm_doc()["dat"].get("pm_ghim"), tm_doc()
-    return tm_bat("pm") and (bool(_tm["dang"] or d["map"]) and not TM_ACT.match(_tm["tt"].get("khu") or "") if g is None else bool(g))
+    return tm_bat("pm") and (bool(tm_farm_tu()) and not TM_ACT.match(_tm["tt"].get("khu") or "") if g is None else bool(g))
+
+
+def tm_phut(m):
+    return m["phut"] + (max(0, time.time() - m["tu"]) / 60 if tm_dang_chay(m) else 0)
 
 
 def tm_pm_ve():
@@ -2128,9 +2220,11 @@ def tm_pm_ve():
     h = _tm["pm_hien"] = tm_pm_hien()
     P = tm_phien(d)[0]
     div = next((m["div"] for m in reversed(P) if m.get("div")), 0)
-    hang = lambda m, t: [m["id"], tm_ten(m), max(1, round(m["phut"])), t, [[n, s, tm_tien(s * g, m.get("div") or div)] for n, s, g in m.get("them") or []]]
-    dg = _tm["dang"] if _tm["dang"] and not any(m["id"] == _tm["dang"]["id"] for m in P) else None
-    tm_gui(dat={"pm_hien": h, "pm": {"map": ([hang(dg, "đang chạy")] if dg else []) + [hang(m, tm_pm_tien(m, div)) for m in P[:-9:-1]], "cost": d["dat"].get("cost") or {},
+    hang = lambda m: [m["id"], tm_ten(m), max(1, round(tm_phut(m))), tm_pm_tien(m, div), [[n, s, tm_tien(s * g, m.get("div") or div)] for n, s, g in m.get("them") or []], tm_loot(m), tm_dang_chay(m)]
+    ma = [[m["id"], m.get("thu"), m.get("cost"), len(m.get("them") or [])] for m in d["map"] if m["id"] < d["phien"]][-400:], [dict(b) for b in d["buoi"]]
+    if _tm.get("pm_truoc", (None,))[0] != ma:                # các lần farm trước chỉ tính lại khi sổ đổi
+        _tm["pm_truoc"] = ma, [x for b in d["buoi"][-6:] if b["tu"] != d["phien"] and (x := tm_khoe([m for m in d["map"] if b["tu"] <= m["id"] <= (b.get("den") or 0)]))][::-1]
+    tm_gui(dat={"pm_hien": h, "pm": {"map": [hang(m) for m in P[:-61:-1]], "cost": tm_cost_doc(d["dat"].get("cost")), "farm_tu": tm_farm_tu(), "tong": tm_khoe(P), "truoc": _tm["pm_truoc"][1], "buoi": bool(d["buoi"]),
                                      "farm": [[k, v["ten"]] for k, v in list(d["farm"].items())[-10:]], "f": d["dat"].get("f") or ""}})
     if not tm_bat("pm"):
         return tm_gui(ve={"pm": TM_TRONG})
@@ -2139,7 +2233,7 @@ def tm_pm_ve():
         m, buoc = None, ""                                   # map vừa bị xóa khỏi sổ
     x = _tm.get("pm_rg") or tm_pm_bao(m, buoc)
     if h:
-        x = tm_pm_bang(["vang", x["dau"], x.get("chan") if _tm.get("pm_rg") else x["phu"]] if _tm.get("pm_rg") or buoc in ("ve", "moc", "mo") or m and m.get("chua") else None)
+        x = tm_pm_bang(["vang", x["dau"], x.get("chan") if _tm.get("pm_rg") else x["phu"]] if _tm.get("pm_rg") or buoc == "het" or m and m.get("chua") else None)
     elif d["dat"].get("pm_bao") is False:
         x = TM_TRONG
     tm_gui(ve={"pm": x})
@@ -2152,25 +2246,22 @@ def tm_pm_bang(nhac):
     P, thu, gio = tm_phien(d)
     div = div or next((m["div"] for m in reversed(P) if m.get("div")), 0)
     t = lambda v, dv=0: tm_tien(v, dv or div) or "0"
-    x = {**TM_TRONG, "dau": "Profit map", "ghim": True, "nhac": nhac, "so": [], "map": []}
-    if _tm["dang"]:
+    x = {**TM_TRONG, "dau": "Profit map" if tm_farm_tu() else "Profit map • đã dừng", "ghim": True, "nut": bool(tm_farm_tu()), "nhac": nhac, "so": [], "map": []}
+    if _tm["dang"] and tm_dang_chay(_tm["dang"]):
         m = _tm["dang"]
-        ten = tm_ten(m)
-        if m.get("party"):
-            ten += " • Party " + ("…" if m.get("chua") else t(m.get("thu",0)))
-        x["dang"] = [ten, m["tu"], m["phut"]]
+        x["dang"] = [tm_ten(m) + " • " + ("…" if m.get("chua") else t(m.get("thu", 0))), m["tu"], m["phut"]]
     if not P:
-        return {**x, "chan": "Party • Tính đồ rơi trong vùng đã tải" if (_tm.get("dang") or {}).get("party") else "Chưa có map nào. Xong map, về hideout mở túi trước khi cất đồ."}
-    x["phu"] = "%d map phiên này" % len(P)
+        return {**x, "chan": "Vào map là tool bắt đầu đếm đồ rơi." if tm_farm_tu() else "Bấm Bắt đầu farm để tính."}
+    x["phu"] = "%d map" % len(P)
     von = sum(map(tm_cost, P))
-    nhan = "Giá trị đồ" if any(m.get("party") for m in P) else "Nhặt được"
+    nhan = "Tổng loot"
     if von:
         x["so"] = [[nhan, t(thu)], ["Cost %d map" % len(P), t(von)], ["Lãi thật", tm_lai(thu - von, div)], ["Lãi mỗi giờ", tm_lai((thu - von) / gio, div)]]
     else:
         x["so"] = [[nhan, t(thu)], ["Mỗi giờ", t(thu / gio)], ["Mỗi map", t(thu / len(P))]]
-        x["chan"] = "Chưa trừ cost" if tui_doc.COST_FARM else "Giá poe.ninja • " + tm_league() if div else "Chưa lấy được giá poe.ninja"
+        x["chan"] = "Giá poe.ninja • " + tm_league() if div else "Chưa lấy được giá poe.ninja"
     so = d["dat"].get("pm_so", 5)
-    x["map"] = [[tm_ten(m), "%d phút" % max(1, round(m["phut"])), tm_pm_tien(m, div)] for m in P[:-so - 1:-1]] if so else []
+    x["map"] = [[tm_ten(m), "%d phút" % max(1, round(tm_phut(m))), tm_pm_tien(m, div)] for m in P[:-so - 1:-1]] if so else []
     m = P[-1]
     if d["dat"].get("pm_do") is not False and tm_mon(m):
         x["ten_ds"] = "Đồ từ " + tm_ten(m)
@@ -2190,18 +2281,17 @@ def tm_pm_bao(m, buoc):
     gia, div = tm_gia()
     ds, thu, gio = tm_phien(d)
     von = sum(map(tm_cost, ds))
-    chan = "Phiên này: %d map, %s%s, mỗi giờ %s" % (len(ds), "lãi " if von else "", tm_lai(thu - von, div), tm_lai((thu - von) / gio, div)) if ds and (thu or von) else ""
+    chan = "Lần farm này: %d map, %s%s, mỗi giờ %s" % (len(ds), "lãi " if von else "", tm_lai(thu - von, div), tm_lai((thu - von) / gio, div)) if ds and (thu or von) else ""
     x = {"dau": "Tool đang theo", "phu": "", "ds": [], "chan": chan}
-    if buoc == "vao":
+    if buoc == "het":
+        k = tm_khoe(ds)
+        x.update(dau="Đã dừng farm", phu="%d map, loot %s, lãi %s" % (k["map"], k["thu"], k["lai"]) if k else "chưa có map nào", chan="", ds=k["loai"][:6] if k else [])
+    elif buoc == "bat":
+        x.update(dau="Bắt đầu farm", phu="đang đếm đồ rơi trong map")
+    elif buoc == "vao":
         x.update(dau=tm_ten(m), phu="map thứ %d" % next((i + 1 for i, y in enumerate(ds) if y["id"] == m["id"]), len(ds) + 1))
     elif m and m.get("party") and m.get("chua"):
-        x.update(dau="Party • Chưa đọc được đồ rơi", phu=tm_ten(m))
-    elif buoc == "ve":
-        x.update(dau="Mở túi đồ để đếm", phu="%s, %d phút" % (tm_ten(m), round(m["phut"])))
-    elif buoc == "moc":
-        x.update(dau="Đã ghi túi đồ", phu="vào map được rồi")
-    elif buoc == "mo":
-        x.update(dau="Mở túi đồ một lần", phu="giữ mở khoảng 20 giây, trong túi có vài loại currency")
+        x.update(dau="Chưa đọc được đồ rơi", phu=tm_ten(m))
     elif m:
         if m.get("chua"):
             x.update(dau="Đã ghi túi đồ", phu="từ map sau sẽ đếm được đồ mới")
@@ -2451,6 +2541,31 @@ def tm_su(x):
             tm_gui(dat={"atlas_phe": r})
         threading.Thread(target=gui_phe, daemon=True).start()
         return
+    if su == "atlas_gia":
+        def gui_gia_ho():
+            """Giá theo div của currency và unique, để biết thưởng hideout nào đáng giá."""
+            r = {"luc": time.time()}
+            try:
+                nj_leagues()
+                lg = r["league"] = tm_league()
+                gia, div = tm_gia()
+                if not div:
+                    xong = nj_goi(lg)
+                    if xong:
+                        xong.wait(60)
+                    gia, div = tm_gia()
+                if not div:
+                    raise SourceError(_nj["loi"].get(lg) or "poe.ninja chưa trả giá")
+                r["gia"] = {n: float("%.3g" % (v / div)) for n, v in gia.items() if v >= div * .02}
+                re_nhat = {}
+                for n, _, v in tm_unique():                  # một tên có nhiều bản thì lấy bản rẻ nhất
+                    re_nhat[n] = min(v / div, re_nhat.get(n, v))
+                r["gia"].update({n: float("%.3g" % v) for n, v in re_nhat.items() if v >= 1})
+            except (SourceError, OSError, KeyError, TypeError, ValueError, AttributeError) as e:
+                r["loi"] = "Chưa tải đủ giá: " + str(e)[:120]
+            tm_gui(dat={"atlas_gia": r})
+        threading.Thread(target=gui_gia_ho, daemon=True).start()
+        return
     if su == "nhat_them":
         import tui_nhat
         with _tm_khoa:
@@ -2471,10 +2586,7 @@ def tm_su(x):
         d = tm_doc()
         if su == "tt":
             _tm["tt"] = x
-            if not d["dat"].get("party") and not d["cu"].get("moc") and x.get("nha") and x.get("log") and not _tm["ngu"] and not TM_ACT.match(x.get("khu") or ""):
-                _tm["ngu"] = 1
-                tm_ve(buoc="mo")
-            elif _tm.get("pm_hien") != tm_pm_hien():         # vào act hay về khu endgame: tự ẩn, tự ghim
+            if _tm.get("pm_hien") != tm_pm_hien():         # vào act hay về khu endgame: tự ẩn, tự ghim
                 tm_pm_ve()
         elif su == "lop":
             _tm["lop"] = x["co"]
@@ -2486,19 +2598,19 @@ def tm_su(x):
             tm_ghi()
         elif su == "roi":
             m = _tm.get("dang")
-            if m and m.get("party") and m["id"] == x.get("id"):
+            if m and m.get("party") and m["id"] == x.get("id") and tm_dang_chay(m) and m["id"] >= d["phien"]:
                 gia, _ = tm_gia()
-                m["do"], m["an"] = tm_do(x["do"], gia), tm_do(x.get("an") or {}, gia)
+                m["do"], m["an"], m["nghi"] = tm_do(x["do"], gia), tm_do(x.get("an") or {}, gia), tm_do(x.get("nghi") or {}, gia)
                 m["chua"] = False
                 tm_dinh_gia(m)
+                if time.time() - _tm.get("roi_ghi", 0) > 60:
+                    _tm["roi_ghi"] = time.time()
+                    tm_ghi()
                 tm_pm_ve()
         elif su == "tui":
             _tm["tui"] = {"ds": x["ds"], "la": x["la"], "luc": time.time()}
-            lan = not d["cu"].get("moc")
             d["cu"] = x["cu"]
             tm_ghi()
-            if lan and not d["dat"].get("party") and not TM_ACT.match(_tm["tt"].get("khu") or ""):
-                tm_ve(buoc="moc")
         elif su == "ruong":
             d["ruong"][str(x["tab"])[:30]] = {"luc": int(time.time() * 1000), "do": x["do"], "che": x["che"], "ten": x["ten"]}
             tm_ghi()
@@ -2570,6 +2682,9 @@ def tm_su(x):
             threading.Thread(target=post_theomap, args=({"lam": "bat", "bat": False},), daemon=True).start()
         elif su == "phim" and x["viec"] == "pm":
             tm_trang("pm")
+        elif su == "phim" and x["viec"] == "farm":           # phím tắt hoặc nút trên bảng trong game
+            if tm_bat("pm"):
+                tm_farm(not tm_farm_tu())
         elif su == "phim" and x["viec"] in tui_doc.LV_TRANG:
             tm_trang(x["viec"])
             tm_act_ve()
@@ -2589,27 +2704,27 @@ def tm_su(x):
                 _tm["dang"] = m
                 tm_gui(dat={"trang": _tm["trang"]})
                 tm_act_ve()
+            tinh = tm_farm_tu() and m.get("party") and m["id"] >= tm_farm_tu()
+            if not tinh:                                     # không farm thì không ghi sổ
+                d["cu"] = x.get("cu") or d["cu"]
+                _tm["dang"] = m if su == "vao" else None
+                tm_lv_map(_tm["dang"])
+                return tm_ve()
             cu = next((y for y in d["map"] if y["id"] == m["id"]), {})
             m["f"] = cu.get("f", d["dat"].get("f") or "")
-            m["them"] = (cu or (_tm["dang"] if _tm["dang"] and _tm["dang"]["id"] == m["id"] else {})).get("them") or []      # món tự cộng thì giữ nguyên
+            m["them"] = cu.get("them") or []                 # món tự cộng, món đã bỏ thì giữ nguyên
+            m.update({k: cu[k] for k in ("tru", "nhan") if cu.get(k)})
             m["cost"] = cu.get("cost") if cu else (d["dat"].get("cost") or {}).get("ex")      # chốt theo giá lúc chạy, sau này đổi giá không làm sai map cũ
             m["do"] = {n: s for n, s in m["do"].items() if not TM_BO.match(n)}
             d["cu"] = x.get("cu") or d["cu"]
             _tm["dang"] = m if su == "vao" else None
-            if su == "vao" and m.get("party"):
-                m["do"], m["an"] = tm_do(m["do"], tm_gia()[0]), tm_do(m.get("an") or {}, tm_gia()[0])
-                tm_dinh_gia(m)
-            if su != "vao":
-                if m.get("party"):
-                    gia, _ = tm_gia()
-                    m["do"], m["an"] = tm_do(m["do"], gia), tm_do(m.get("an") or {}, gia)
-                    su = "map"
-                tm_dinh_gia(m)
-                cuoi = d["map"][-1] if d["map"] else None
-                if m["id"] > d["phien"] and (not cuoi or m["id"] / 1000 - (cuoi.get("kt") or cuoi["tu"]) > 3 * 3600):
-                    d["phien"] = m["id"]                    # nghỉ trên 3 tiếng thì tính phiên mới
-                d["map"] = sorted([y for y in d["map"] if y["id"] != m["id"]] + [m], key=lambda y: y["id"])
-                tm_ghi()
+            gia, _ = tm_gia()
+            for k in ("do", "an", "nghi"):
+                m[k] = tm_do(m.get(k) or {}, gia)
+            tm_dinh_gia(m)
+            d["map"] = sorted([y for y in d["map"] if y["id"] != m["id"]] + [m], key=lambda y: y["id"])      # map đang chạy cũng nằm trong sổ, tắt ngang không mất
+            tm_ghi()
+            su = "vao" if su == "vao" else "map"
             _tm["giu"] = time.time() if su == "map" and m.get("mo") else 0
             tm_lv_map(_tm["dang"])
             tm_ve(m, su)
@@ -2623,7 +2738,7 @@ def tm_mo():
         d = tm_doc()
         try:
             p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(HERE, "tui_may.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", cwd=HERE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-            p.stdin.write(json.dumps({**d["dat"], "phim": tm_phim_gui(), "cu": d["cu"], "lech": d["lech"]}) + "\n")
+            p.stdin.write(json.dumps({**d["dat"], "phim": tm_phim_gui(), "farm_tu": tm_farm_tu(), "cu": d["cu"], "lech": d["lech"]}) + "\n")
             p.stdin.flush()
         except OSError:
             _tm["loi"] = "Không mở được overlay."
@@ -2661,7 +2776,7 @@ def tm_tat():
 def tm_xem():
     d = tm_doc()
     return {"dat": d["dat"], "chay": bool(_tm["p"] and _tm["p"].poll() is None), "tt": _tm["tt"], "lop": _tm["lop"], "loi": _tm["loi"], "phien": d["phien"], "moc": bool(d["cu"].get("moc") is not None),
-            "map": [{**m, "ten": tm_ten(m)} for m in d["map"][-400:]], "dang": {**_tm["dang"], "ten": tm_ten(_tm["dang"])} if _tm["dang"] else None, "tui": _tm["tui"], "farm": d["farm"],
+            "farm_tu": tm_farm_tu(), "map": [{**m, "do": tm_dem(m), "von": tm_cost(m), "phut": tm_phut(m), "ten": tm_ten(m)} for m in d["map"][-400:]], "dang": {**_tm["dang"], "ten": tm_ten(_tm["dang"])} if _tm["dang"] else None, "tui": _tm["tui"], "farm": d["farm"],
             "he": tm_he(), "league": tm_league(), "league_ds": _nj["ds"], "gia_bao": tm_gia_bao(), "loc_bao": tm_loc_bao(), "cost_farm": tui_doc.COST_FARM,
             "ruong": {k: {"luc": r["luc"], "n": len(r["do"]), "che": r["che"]} for k, r in d["ruong"].items()}}
 
@@ -2765,6 +2880,10 @@ def post_theomap(q):
                 tm_ve_lai()
         elif lam == "chinh":
             tm_gui(ve={"chinh": bool(q.get("bat"))})
+        elif lam == "atlas_mo":                              # mở cửa sổ Tìm map từ trang cài đặt: overlay trong game mới đọc được Atlas
+            if not (_tm["p"] and _tm["p"].poll() is None):
+                raise bantin.NewsError("Overlay đang tắt. Bật overlay rồi bấm lại.")
+            tm_gui(dat={"atlas_mo": time.time_ns()})
         elif lam == "thu":
             tm_act_ve()
             if not tm_bat("lv"):
@@ -2776,8 +2895,8 @@ def post_theomap(q):
             tm_trang(q["trang"]) if q.get("trang") in tui_doc.LV_TRANG + ("pm",) else None
             tm_act_ve()
             tm_gui(ve={"thu": 1})
-        elif lam == "phien":
-            d["phien"] = int(time.time() * 1000)
+        elif lam == "farm_chay":
+            tm_farm(bool(q.get("bat")), bool(q.get("tiep")))
         elif lam == "them":
             m = tm_tim(q.get("id"))
             if q.get("chu"):
@@ -2812,10 +2931,8 @@ def post_theomap(q):
             m["them"] = ds
             tm_tinh(m)
         elif lam == "cost":
-            so = lambda k, a, b, md: min(b, max(a, float(q[k]))) if isinstance(q.get(k), (int, float)) and q[k] == q[k] else md
-            c = {"map": so("map", 0, 1e6, 0), "gia": so("gia", 0, 1e6, 0), "sl": int(so("sl", 0, 10, 0)), "dung": int(so("dung", 1, 100, 10)),
-                 **{k: q[k] if q.get(k) in ("ex", "div", "mir") else "chaos" for k in ("map_dv", "gia_dv")}}
-            c["ex"] = [round(c["map"] * tm_doi(c["map_dv"]), 3) if c["map"] else 0, round(c["sl"] * c["gia"] * tm_doi(c["gia_dv"]) / c["dung"], 3) if c["sl"] and c["gia"] else 0]
+            c = tm_cost_doc(q)
+            c["ex"] = [round(c["map"] * tm_doi(c["map_dv"]), 3) if c["map"] else 0, round(sum(x["sl"] * x["gia"] * tm_doi(x["dv"]) / x["dung"] for x in c["tab"] if x["sl"] and x["gia"]), 3)]
             d["dat"]["cost"] = c
             if _tm["dang"]:
                 _tm["dang"]["cost"] = c["ex"]
@@ -2841,14 +2958,19 @@ def post_theomap(q):
                         m["f"] = f
         elif lam == "xoa":
             d["map"] = [m for m in d["map"] if m["id"] != q.get("id")]
-        elif lam == "bo":
-            for m in d["map"]:
-                if m["id"] == q.get("id") and m["do"].pop(q.get("mon"), None):
-                    tm_tinh(m)
+        elif lam in ("bo", "tinh"):                          # bỏ một món đọc sai khỏi map, hoặc tính lại món đã bỏ, món nghi trùng
+            m, n = tm_tim(q.get("id")), str(q.get("mon") or "")
+            if lam == "bo" and n in tm_dem(m):
+                m["tru"] = {**(m.get("tru") or {}), n: (m.get("do") or {}).get(n, 0) + (m.get("nhan") or {}).get(n, 0)}
+            elif lam == "tinh" and q.get("nghi"):
+                m["nhan"] = {**(m.get("nhan") or {}), n: (m.get("nghi") or {}).get(n, 0)}
+            elif lam == "tinh":
+                m["tru"] = {k: v for k, v in (m.get("tru") or {}).items() if k != n}
+            tm_tinh(m)
         elif lam != "bat":
             raise bantin.NewsError("Không rõ việc cần làm.")
         tm_ghi()
-        if lam in ("dat", "phien", "farm", "xoa", "bo", "cost", "them", "bo_them", "gia_them"):
+        if lam in ("dat", "farm_chay", "farm", "xoa", "bo", "tinh", "cost", "them", "bo_them", "gia_them"):
             tm_pm_ve()
         return tm_xem()
 
