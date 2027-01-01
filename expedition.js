@@ -1,0 +1,85 @@
+/* Expedition: giá từng công thức rune, tác dụng 33 rune, tin đồn các đảo, cách lấy Boon.
+   Nét rune và tên đảo theo tin đồn lấy từ saxe78/poe2pricer (MIT). Tên và hình thuộc Grinding Gear Games. */
+(() => {
+'use strict';
+const css = document.createElement('style');
+css.textContent = `
+#xp{max-width:1560px}#xp h3{margin:0;font:500 21px/1.25 Got,serif;color:var(--gold2)}#xp .dim{color:var(--dim)}#xp p{line-height:1.55}
+#xp .xmu{margin:0 0 16px;max-width:100%;overflow-x:auto}#xp .xmu button{height:42px;padding:0 17px;font-size:15px;white-space:nowrap}
+.xr{display:inline-block;width:30px;height:30px;flex:none;border:1px solid #4a3d29;background:#191410;vertical-align:middle}.xr canvas,.xr img{width:100%;height:100%;display:block}.xr.lan{border-color:#e3bd72;box-shadow:0 0 0 1px #e3bd72}
+.xch{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px}.xch button{padding:2px;border:1px solid transparent;background:none;cursor:pointer;line-height:0}.xch button:hover{border-color:#8a713f}.xch button[aria-pressed=true]{border-color:#f0d59a;background:#4a3a1c}
+.xbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}.xbar input,.xbar select{height:42px;padding:0 12px;background:#110f0d;color:var(--text);border:1px solid var(--line);font:inherit}.xbar input{flex:1 1 260px;max-width:420px}
+.xct{list-style:none;margin:0;padding:0;border-top:1px solid #352d24}.xct li{display:grid;grid-template-columns:46px minmax(180px,1fr) minmax(0,1.3fr) 118px;gap:14px;align-items:center;padding:8px 10px;border-bottom:1px solid #2c261f}.xct li:hover{background:#1b1611}.xct .a{width:42px;height:42px;display:grid;place-items:center}.xct .a img,.xct .a .ico{width:40px;height:40px;object-fit:contain;margin:0}.xct .a .xr{width:36px;height:36px}.xct b{font-size:16px}.xct .r{display:flex;flex-wrap:wrap;gap:4px}.xct .g{text-align:right;font:500 18px/1.2 Got,serif;color:var(--gold2);white-space:nowrap}.xct .g.k{color:var(--dim);font-family:inherit;font-size:14px}.xct li.nh{background:#33280f;box-shadow:inset 4px 0 #e3bd72}.xct small{display:block;color:var(--dim);font-size:13.5px}.xct small.tr{color:#ff9d7f}
+.xru{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 26px;margin:0 0 24px;border-top:1px solid #352d24}.xru>div{display:grid;grid-template-columns:50px minmax(0,1fr);gap:13px;align-items:center;padding:9px 4px;border-bottom:1px solid #2c261f}.xru .xr{width:48px;height:48px}.xru b{font-size:16.5px}.xru span{display:block;font-size:14.5px;line-height:1.42;color:#cfc8b8}.xru span.ky{color:var(--dim);font-size:13.5px}
+.xda{width:100%;border-collapse:collapse}.xda th{text-align:left;color:var(--dim);font-size:13.5px;font-weight:600;padding:8px 12px;border-bottom:1px solid #40372b}.xda td{white-space:normal;text-align:left;padding:11px 12px;border-bottom:1px solid #2c261f;vertical-align:top;line-height:1.45}.xda td:first-child{white-space:nowrap;font-weight:600;color:var(--gold2)}.xda a{color:#d9c08a}.xm{display:inline-block;white-space:nowrap;font-weight:600}.xm.a{color:#86e0ab}.xm.b{color:#ffc46b}.xm.c{color:#9b907e}
+.xbo{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 16px}.xbo span{display:flex;gap:9px;align-items:center;font-size:16px}.xbo img{width:44px;height:44px;object-fit:contain}#xp .egg{margin-top:0}
+@media(max-width:760px){.xct li{grid-template-columns:42px minmax(0,1fr) auto;gap:6px 11px}.xct .r{grid-column:2/-1;grid-row:2}.xda,.xda tbody,.xda tr,.xda td{display:block}.xda thead{display:none}.xda td,.xda td:first-child{border:0;padding:2px 4px;white-space:normal;text-align:left}.xda tr{display:block;padding:10px 0;border-bottom:1px solid #2c261f}}`;
+document.head.append(css);
+const EGB=["Xong chuỗi quest The Grand Expedition (Farrow, rồi Dannig ở Ruins of Kingsmarch), hạ The Aberration và nói chuyện với Dannig lần cuối. Từ đó mới dùng được Logbook thường.", "Mua Expedition Logbook trên Currency Exchange, đỡ mất công farm.@GIA", "Trên Atlas, rê chuột vào biểu tượng thuyền ở mép biển (Uncharted Waters). Nó cho xem trước tối đa 3 tin đồn mà chưa tốn Logbook.", "Thuyền nào có tin đồn Fallen stars... thì mở ngay. Đó là đảo Moor of Fallen Skies, có sẵn một Remnant lớn, thường đủ 10 ô.", "Chưa thấy Fallen stars thì mở thuyền có đủ 3 tin đồn trước, vì vùng đó nhiều đảo hơn, rồi làm map ngoài rìa để hiện thêm thuyền mới.", "Vào đảo bằng Waystone Tier 14 trở lên. Nổ hết các vòng đá Runic Henge để thêm ô cho Remnant ở giữa. Chưa nổ hết thì chưa bấm được.", "Mở Runeshape Tome, chọn Boon còn thiếu. Xong nhớ bấm chuột phải vào Boon trong túi đồ."],
+EGM=["Mỗi đảo Fallen stars cho 1 Boon, nên 3 Boon là cần khoảng 3 đảo như vậy.", "Rê vào thuyền mà không thấy Fallen stars: cầm một cuốn Saga trong túi, bật lên rồi xem lại. Saga làm đổi 3 tin đồn đang hiện, có khi lộ ra Fallen stars bị giấu.", "Tin đồn Unknown ruins... cũng nên lấy: nổ đủ 3 đường leyline là được mở thêm một vùng biển miễn phí, khỏi tốn Logbook.", "Khi mở vùng, để ý dòng ghi có một Remnant tối thiểu 9 ô. Đó là cơ hội thứ hai để gặp loại 10 ô.", "Ở đảo thường, nhìn qua hết Remnant trước khi đặt thuốc nổ. Thấy cái 10 ô thì giữ nguyên, đừng đổi bằng Liquid Verisium.", "Cây Atlas: Steady Development và Expanding Territory chọn nhánh Remnants để có nhiều Remnant hơn mỗi lần.", "Muốn tự kiếm Logbook: làm Expedition trên map thường, nổ chỗ có hai cờ đỏ (Runic Monsters). Trong Grand Expedition không rơi Logbook.", "Không mua được Boon vì nó là đồ nhiệm vụ. Boss trùng tên cũng không rơi Boon."],
+EGD=[["Vorana's Boon", "Có độc, tia sáng và sóng nước chạy khắp sân: mang charm giải độc, đi liên tục, giết nhanh kẻo quái nhập lại thành con mạnh hơn."], ["Medved's Boon", "Quái cuồng nộ, đất cháy: cần kháng Fire cao, đừng đứng yên."], ["Uhtred's Boon", "Quái có thể trụ lại ở 1 máu và không bị cull, đánh tới khi chết hẳn. Có rune Lightning nên giữ kháng Lightning cao."], ["Olroth's Boon", "Có con chuyên gọi thêm quái: giết nó trước. Có rune Cold nên giữ kháng Cold cao."], ["Chung", "Dọn quái quanh Remnant trước khi bật. Mỗi đợt thêm một rune nên đợt cuối khó nhất. Quái có khiên Protective thì phải đứng gần mới đánh được."]];
+const lvLog=()=>{const p=k=>S?.game==='poe2'&&S.trend?.find(r=>r.id.endsWith(k)),b=p('/Expedition2Logbook'),e=p('/CurrencyAddModToRare');return b&&e?` Giá lúc này khoảng ${(b.price/e.price).toLocaleString('vi-VN',{maximumFractionDigits:1})} Exalted một cuốn${b.d7==null?'':`, 7 ngày qua ${pct(b.d7)}`}.`:''};
+const lvEg = () => `<div class="egg"><div><h3>Cách kiếm nhanh nhất</h3><ol>${EGB.map(x => `<li>${x.includes('@GIA') ? esc(x.replace('@GIA', '')) + lvLog() : esc(x)}</li>`).join('')}</ol></div><div><h3>Mẹo để gặp nhiều hơn</h3><ul>${EGM.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div><div><h3>Lưu ý khi đánh 9 đợt quái</h3><ul>${EGD.map(([a, b]) => `<li><b>${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul></div></div>`;
+/* rune đáng để lan sang các đợt sau, và rune kỵ kiểu build nào */
+const TOT = ['Opulent', 'Power', 'Bond', 'Death', 'Oath', 'Soul', 'Time', 'Wisdom'], KY = { Wisdom: 'người đã đủ cấp, chỉ hợp lúc cày cấp', Stone: 'build Physical, build dựa vào choáng', Arcane: 'người dễ bị choáng', Momentum: 'build sống nhờ đóng băng, làm chậm', Protective: 'build bắn xa', Adaptive: 'build một loại sát thương', Vision: 'build dùng Curse, Shock, Chill', Tempest: 'build Shock hoặc Chill', Prismatic: 'build nguyên tố', Bloodletting: 'build hút máu', Cyclonic: 'người thiếu kháng', Gasp: 'cận chiến, kháng Fire thấp', Electrocuting: 'kháng Lightning thấp, dễ bị giữ chân', Toxic: 'cận chiến, kháng Chaos thấp', Celestial: 'cận chiến', Life: 'build đánh từng con', Rage: 'người máu mỏng' };
+const DAO = [
+ ['Fallen stars...', 'Moor of Fallen Skies', 'a', 'Remnant khổng lồ, có loại 10 ô. Chỗ để lấy Boon và công thức dài đắt tiền.'],
+ ['Unknown ruins...', 'Exhumed Ruins', 'a', 'Nổ đủ 3 đường leyline thì mở thêm một vùng biển, khỏi tốn Logbook.'],
+ ['Origin of the fall...', 'Obscure Island', 'a', 'Boss Olroth, rơi Shattered Triskelion để vào đánh The Aberration.'],
+ ['Crazed Chieftain...', 'The Jade Isles', 'a', 'Boss Manoki, có thể rơi Lineage support. Chết là mất map.'],
+ ['Endless cliffs...', 'Craggy Peninsula', 'a', 'Tăng item rarity, thêm Rogue Exile.'],
+ ['Sulphite!', 'Scorched Cay', 'a', 'Tăng item rarity.'],
+ ['Cold as ice...', 'Frigid Bluffs', 'a', 'Có Vaal Relic cho thưởng Expedition kiểu cũ.'],
+ ['End of the circle...', 'Sprawling Jungle', 'b', 'Boss Medved. Cần cho quest, đồ rơi thường.'],
+ ['Stardrinker...', 'Secluded Temple', 'b', 'Boss Uhtred, có cơ hội rơi Depleted Mana Rune.'],
+ ['Bleak and awful...', 'Bleached Shoals', 'b', 'Nhiều Strongbox.'],
+ ['Warm but risky...', 'Grazed Prairie', 'b', 'Beyond, hoard và thêm kinh nghiệm.'],
+ ["Nothin' to drink...", 'Stagnant Basin', 'b', 'Giàn khoan dầu, vụ nổ rất to nên đứng xa ra.'],
+ ['Reflective waters...', 'The Fractured Lake', 'b', 'Quái Rare soi gương, nhân đôi.'],
+ ['All that glitters...', 'Castaway', 'b', 'Đồ rơi biến thành gold. Vào khi thiếu gold.'],
+ ['Almost paradise.', 'Untainted Paradise', 'b', 'Rất nhiều kinh nghiệm nhưng quái không rơi đồ. Vào khi cày cấp.'],
+ ['A good fellow...', 'Moment of Zen', 'b', 'Gặp một thương nhân, vào vài giây là ra.'],
+ ["Somethin' fishy...", 'Barren Atoll', 'c', 'Nhiều gold, rương trai có Pearlescent Amulet.'],
+ ['The last to fall...', 'Mournful Cliffside', 'c', 'Boss Vorana. Chỉ vào khi quest cần.'],
+ ['Wild roaming free...', 'Lush Isle', 'c', 'Thêm kinh nghiệm và Azmeri Spirit.'],
+ ["It's dry at least...", 'Sloughed Gully', 'c', 'Quái mạnh hơn, thưởng không tương xứng.']];
+const LOAI = ['Currency', 'Rune', 'Skill gem', 'Alloy', 'Unique'];
+let R = null, muc = 'ct', loi = '', tim = '', loai = '', xep = 'gia', chon = new Set, net = [];
+const E = () => $('#xp'), rune = (i, c = '') => i < 0 ? `<span class="xr ${c}" title="Rune bất kỳ"></span>` : `<span class="xr ${c}" title="${esc(R.ten[i])}: ${esc(R.vi[i])}"><img src="${net[i]}" alt="${esc(R.ten[i])}"></span>`;
+const mauRune = t => t === 'Wisdom' ? [184, 176, 235] : TOT.includes(t) ? [240, 207, 127] : [226, 146, 118];
+async function napRune() {
+  R = await fetch('/tui_rune.json').then(r => { if (!r.ok) throw Error('Thiếu file tui_rune.json trong thư mục tool.'); return r.json(); });
+  const b = Uint8Array.from(atob(R.mau), c => c.charCodeAt(0)), m = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  let i = 0; net = R.ten.map(t => { let u = ''; for (const s of R.co) { if (s === R.co.at(-1)) { const c = document.createElement('canvas'); c.width = c.height = s + 5; const x = c.getContext('2d'), d = x.createImageData(s, s), [r, g, l] = mauRune(t); for (let k = 0; k < s * s; k++) { d.data[k * 4] = r; d.data[k * 4 + 1] = g; d.data[k * 4 + 2] = l; d.data[k * 4 + 3] = m[i + k]; } x.putImageData(d, 2, 2); u = c.toDataURL(); } i += s * s; } return u; });
+}
+const giaMon = (n, s) => { const p = GIA?.m.get(n)?.p; return p == null ? null : p * s; };
+function hinh(n, run) { if (R.anh[n]) return `<img src="https://repoe-fork.github.io/poe2/Art/2DArt/SkillIcons/${esc(R.anh[n])}.webp" alt="" loading="lazy" referrerpolicy="no-referrer">`; if (MVA[n]) return lvPic('2/' + MVA[n], n); const g = /^Uncut (Skill|Spirit|Support) Gem/.exec(n)?.[0]; if (g && !IC.ten[n]) return IC.ten[g] ? anhMon(g) : rune(run.at(-1)); return IC.ten[n] || IC.unique[n] ? anhMon(n) : rune(run.at(-1)); }
+const dong = (run, n, s, gia, o = {}) => `<li class="${o.nh ? 'nh' : ''}"><span class="a">${hinh(n, run)}</span><span><b>${s > 1 ? s + 'x ' : ''}${esc(n)}</b>${o.phu || ''}</span><span class="r">${run.map(i => rune(i, o.lan === i ? 'lan' : '')).join('')}</span><span class="g ${gia == null ? 'k' : ''}">${gia == null ? 'chưa có giá' : tienEx(gia)}</span></li>`;
+function congThuc() {
+  const q = tim.trim().toLowerCase(), L = R.ct.map(([r, n, s, l]) => ({ r, n, s, l, g: giaMon(n, s) })).filter(x => (loai === '' || x.l === +loai) && (!chon.size || [...chon].every(i => x.r.includes(i))) && (!q || x.n.toLowerCase().includes(q) || x.r.some(i => R.ten[i]?.toLowerCase() === q)));
+  L.sort((a, b) => xep === 'rune' ? a.r.length - b.r.length || (b.g ?? -1) - (a.g ?? -1) : xep === 'moi' ? (b.g ?? -1) / b.r.length - (a.g ?? -1) / a.r.length : (b.g ?? -1) - (a.g ?? -1));
+  return `<div class="xbar"><input id="xtim" type="search" placeholder="Tìm phần thưởng hoặc tên rune" value="${esc(tim)}" aria-label="Tìm công thức"><select data-l aria-label="Loại thưởng"><option value="">Mọi loại thưởng</option>${LOAI.map((t, i) => `<option value="${i}" ${loai === String(i) ? 'selected' : ''}>${t}</option>`).join('')}</select><select data-x aria-label="Sắp xếp">${[['gia', 'Đắt nhất trước'], ['moi', 'Lời nhất trên mỗi rune'], ['rune', 'Ít rune nhất trước']].map(([k, t]) => `<option value="${k}" ${xep === k ? 'selected' : ''}>${t}</option>`).join('')}</select>${chon.size ? '<button class="btn" data-bo style="margin:0;height:42px">Bỏ chọn rune</button>' : ''}</div>
+  <p class="dim" style="margin:0 0 7px">Bấm các rune để chỉ xem công thức có chúng.</p><div class="xch">${R.ten.map((t, i) => `<button data-ru="${i}" aria-pressed="${chon.has(i)}" aria-label="${esc(t)}">${rune(i)}</button>`).join('')}</div>
+  <p class="dim" id="xso" style="margin:0 0 6px">${L.length} công thức. Mỗi rune là thêm một đợt quái.</p><ul class="xct" id="xds">${L.map(x => dong(x.r, x.n, x.s, x.g)).join('') || '<li style="display:block">Không có công thức nào khớp. Thử bỏ bớt rune hoặc xóa chữ tìm.</li>'}</ul>`;
+}
+function tacDung() {
+  const o = i => { const t = R.ten[i]; return `<div>${rune(i)}<div><b>${esc(t)}</b><span>${esc(R.vi[i][0].toUpperCase() + R.vi[i].slice(1))}</span>${KY[t] ? `<span class="ky">Kỵ ${esc(KY[t])}</span>` : ''}</div></div>`; }, I = R.ten.map((_, i) => i), tot = I.filter(i => TOT.includes(R.ten[i])).sort((a, b) => TOT.indexOf(R.ten[a]) - TOT.indexOf(R.ten[b])), con = I.filter(i => !TOT.includes(R.ten[i]));
+  return `<p style="margin:0 0 16px;max-width:85ch">Rune nằm trong ô viền vàng sẽ lan sang các Remnant bạn mở sau đó. Vì vậy nên chọn dòng có rune tăng đồ ở ô viền vàng, càng sớm càng tốt.</p><h3 style="margin:0 0 8px">Đáng để lan, xếp từ tốt nhất</h3><div class="xru">${tot.map(o).join('')}</div><h3 style="margin:0 0 8px">Làm quái khó hơn</h3><div class="xru">${con.map(o).join('')}</div>`;
+}
+const dao = () => `<p style="margin:0 0 14px;max-width:85ch">Rê chuột vào thuyền ở Uncharted Waters để đọc tin đồn trước khi tốn Logbook. Mỗi câu là một đảo.</p><table class="xda"><thead><tr><th>Tin đồn</th><th>Đảo</th><th>Có gì</th><th>Nên mở không</th></tr></thead><tbody>${DAO.map(([t, d, m, c]) => `<tr><td>${esc(t)}</td><td><a href="#w/z/${encodeURIComponent(d)}">${esc(d)}</a></td><td>${esc(c)}</td><td><span class="xm ${m}">${{ a: 'Nên mở', b: 'Tùy lúc cần', c: 'Bỏ qua được' }[m]}</span></td></tr>`).join('')}</tbody></table>`;
+const boon = () => `<div class="xbo">${['Vorana', 'Medved', 'Uhtred', 'Olroth'].map(t => `<span>${hinh(t + "'s Boon", [])}<b>${t}'s Boon</b></span>`).join('')}</div>${lvEg()}`;
+const MUC = [['ct', 'Công thức rune', congThuc], ['ru', 'Rune nào nên lan', tacDung], ['da', 'Tin đồn đảo', dao], ['boon', 'Cách lấy Boon', boon]];
+function ve() {
+  const e = E(); if (!e || tab !== 'xp') return;
+  if (f.game.value !== 'poe2') { e.innerHTML = '<h2>Expedition</h2><p class="note">Mục này chỉ có cho Path of Exile 2.</p>'; return; }
+  if (!R) { e.innerHTML = `<h2>Expedition</h2>${loi ? `<p class="warn">${esc(loi)}</p>` : '<p class="note">Đang mở…</p>'}`; if (!loi) napRune().then(ve).catch(x => { loi = x.message || 'Không đọc được bảng rune.'; ve(); }); return; }
+  if (!e.querySelector('#xth')) { e.innerHTML = `<h2>Expedition</h2><div class="seg xmu" role="group" aria-label="Phần"></div><div id="xth"></div>`; veMuc(); }
+  theo();
+}
+function veMuc() { const e = E(); e.querySelector('.xmu').innerHTML = MUC.map(([k, t]) => `<button data-m="${k}" aria-pressed="${muc === k}">${t}</button>`).join(''); $('#xth').innerHTML = MUC.find(x => x[0] === muc)[2](); }
+function theo() { napGia().then(() => { if (tab === 'xp' && muc === 'ct' && document.activeElement?.id !== 'xtim') veMuc(); }).catch(() => { }); }
+document.addEventListener('click', e => { const t = e.target.closest?.('#xp button'); if (!t) return; const d = t.dataset; if (d.m) { muc = d.m; return veMuc(); } if (d.ru) { const i = +d.ru; chon.has(i) ? chon.delete(i) : chon.add(i); veMuc(); return $(`#xp [data-ru="${i}"]`)?.focus({ preventScroll: true }); } if ('bo' in d) { chon.clear(); return veMuc(); } });
+document.addEventListener('input', e => { if (e.target.id !== 'xtim') return; tim = e.target.value; const v = document.createElement('div'); v.innerHTML = congThuc(); $('#xds').replaceWith(v.querySelector('#xds')); $('#xso').replaceWith(v.querySelector('#xso')); });
+document.addEventListener('change', e => { const t = e.target, d = t.dataset; if (!t.closest?.('#xp')) return; if ('l' in d) { loai = t.value; veMuc(); } if ('x' in d) { xep = t.value; veMuc(); } });
+window.XpUI = { ve, muc: k => { muc = k; if (tab === 'xp' && $('#xth')) veMuc(); } };
+})();

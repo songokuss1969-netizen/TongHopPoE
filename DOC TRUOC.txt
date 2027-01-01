@@ -1,0 +1,212 @@
+TỔNG HỢP POE
+
+CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
+Radar, Runecraft Helper, Auto Flask và chế độ Party của Profit map đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana.
+Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
+
+CÁCH CHẠY
+1. Giải nén hết ra một thư mục. Đừng chạy ngay trong file zip.
+2. Bấm đúp "Tổng hợp PoE" (icon vàng) để mở trang web. Windows chặn thì bấm More info, rồi Run anyway.
+3. Máy chưa có Python: gõ C rồi Enter, tool tự tải bản gọn từ python.org.
+4. Trang tool tự mở trong trình duyệt. Đừng đóng cửa sổ đen, đóng là tắt tool.
+5. Muốn khung nổi trong game: bấm đúp "Overlay PoE" (icon xanh). Mở riêng hay mở cùng trang web đều được, hai bên dùng chung sổ. Cần Python đầy đủ cài từ python.org.
+Mọi thứ khác nằm trong thư mục tool, không cần mở.
+
+CÁCH DÙNG
+Nhập vốn, bấm Quét, chọn ô điểm cao nhất, gõ đúng số vào game. Lần đầu thử vốn nhỏ.
+
+BẢN TIN (bản của chủ tool, bản chia sẻ không có phần này)
+Muốn tool đọc bình luận để chấm video thì vào Cài đặt, thêm key YouTube (miễn phí) và key Gemini (miễn phí). Key Claude là dự phòng khi Gemini hỏng, có tính tiền.
+Key nằm trong file khoa.txt. Đừng gửi file này cho ai. Muốn chia sẻ tool thì dùng nút Gửi cho bạn bè.
+
+VIDEO MỚI
+Tool đang mở mà kênh trong kenh.json ra video PoE thì góc dưới bên phải trang hiện một ô nhỏ. Không thích thì tắt trong Cài đặt.
+
+TỰ CẬP NHẬT
+Tool tự tải bản mới từ GitHub của người đưa tool cho bạn (nếu gói có ghi địa chỉ) rồi tự mở lại. Không thích thì tắt trong Cài đặt.
+
+Trang web chỉ đọc giá công khai. Phần overlay thì xem cảnh báo ở đầu file.
+Số lời là ước lượng, vẫn có thể lỗ.
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+
+BÀN CRAFT GIẢ LẬP (6.3)
+- GGG không công bố tỉ lệ ra dòng, nên mọi phần trăm là ước tính.
+- Dòng và base: RePoE (giấy phép MIT). Tỉ lệ: bảng cộng đồng của poe2db.tw, lấy qua dữ liệu của LazyPoe2 (GPL-3.0).
+- Công thức: poe2markethunter.com của DivineRapier-NK, đọc trực tiếp mỗi giờ.
+- File của mục này: maycraft.js, bancraft.js, craft.json, ten_mon.json.
+
+FARM RA TIỀN (6.5)
+- Số div mỗi giờ, mức chuẩn bị và thứ tự tăng cây Atlas: poe2markethunter.com, họ gom từ Farm of Exile và video người chơi.
+- Vị trí và công dụng node Atlas, ảnh base và currency: RePoE.
+- File của mục này: farm.js, atlas.json, anh_mon.json.
+
+BẢN 7.0
+- Bảng giá (bangia.js): giá mọi món theo Currency Exchange và poe.ninja, quy đổi, báo khi chạm giá, tài sản, sổ mua bán.
+- Sổ profit (sofarm.js): đếm đồ rơi, tính div mỗi giờ. Lưu ở file so_farm.json trên máy này, không nằm trong gói gửi cho bạn bè.
+- Đồ nghề (tracuu.js, tracuu.json): chuỗi lọc Waystone và Tablet, tra mod, rune, Instilling, so vũ khí. Mod lấy từ RePoE, rune từ Path of Building (MIT).
+- Tìm nhanh (timnhanh.js): bấm Ctrl+K ở bất kỳ mục nào.
+- Unique farm: chỗ rơi và tỉ lệ đọc từ poe2markethunter.com, là số cộng đồng ước tính.
+- Kho món và báo giá lưu trong trình duyệt của bạn.
+- Tìm cách craft (kehoach.js): chọn base và mod muốn có, tool tự ghép chuỗi orb, omen, essence, bone rồi chạy thử để tìm đường rẻ nhất.
+
+BẢN 7.5
+- Sổ flip (soflip.js): kéo nút “Gửi về Tổng hợp PoE” lên thanh dấu trang, mở trang History hoặc trang tìm đồ trên trade rồi bấm nút đó.
+  Sổ lưu ở so_flip.json trên máy này, không nằm trong gói gửi bạn bè. Tool không tự mua, bán hay bấm gì trong game.
+
+BẢN 8.0
+- Kế hoạch (muctieu.js): đang để dành mua gì, bao lâu đủ tiền, hôm nay nên làm gì. Lưu trong trình duyệt.
+- Định giá món (dinhgia.js): Ctrl+C món trong game rồi Ctrl+V ở bất kỳ mục nào.
+- Lọc đồ rơi (locdo.js): thêm luật theo giá lên đầu loot filter NeverSink (giấy phép MIT, tải từ GitHub của họ) hoặc filter của bạn.
+  Nút “Lưu thẳng vào game” chỉ ghi một file “Flip gia hom nay.filter” trong Documents\My Games\Path of Exile 2.
+- Meta và gem (meta.js, gem.json): class đang đông từ poe.ninja, tra skill và support. Dữ liệu gem từ RePoE (MIT).
+
+BẢN 8.1
+- Soát đồ (soatdo.js): dán từng món đang mặc, tool cộng resist, máu, chỉ số, chỉ món nên thay và mở trade đúng phần còn thiếu. Lưu trong trình duyệt.
+- Đồ nghề có kho chuỗi hay dùng và chuỗi tự lưu. Sổ flip có cột theo ngày.
+
+BẢN 8.2
+- Xưởng video (xuong.js): ý tưởng video từ số liệu trong tool, kịch bản và tên tiếng Anh, thumbnail 1280x720, mốc cắt kèm file .bat cho ffmpeg.
+  Nút “Nhờ AI viết kỹ hơn” dùng Gemini trước, chỉ chạy khi bấm.
+
+BẢN 8.3, 8.4
+- Bảng giá có thêm Bản đồ giá và trò Đoán giá. Hộp chi tiết của món và gem ghi luôn patch gần đây có nhắc tới không.
+
+BẢN 8.5
+- Bảng giá, mục Cả mùa: giá từng ngày từ lúc mở mùa (lấy từ chợ currency của GGG, giữ ở cache/mua_poe2.json). Lần đầu tool tải lùi dần, mất một, hai phút.
+
+BẢN 8.6
+- Cửa sổ nhỏ (nho.js): nổi trên game khi game để Windowed Fullscreen. Tra giá, dán món, đánh dấu mốc video. Cần Chrome hoặc Edge.
+
+BẢN 9.0
+- Sao lưu: những gì bạn nhập trong trình duyệt được chép vào sao_luu.json mỗi phút, giữ 7 ngày. Nút Sao lưu ở cuối thanh bên trái. File này không nằm trong gói gửi bạn bè.
+
+BẢN 9.1
+- Xưởng video có mục Đang lên trên YouTube, dùng key YouTube của bạn, tìm lại nhiều nhất 10 phút một lần.
+
+BẢN 9.2, 9.3
+- Trang chủ kể lại giá đổi gì khi bạn vắng từ 3 giờ trở lên.
+
+BẢN 10.0
+- Wiki (wiki.js, wiki.json): trang riêng cho từng unique, base, gem, currency, rune, mod, passive, ascendancy, khu vực, luật game, quest item.
+  Dữ liệu game từ RePoE (giấy phép MIT), chỉ số unique từ poe.ninja lúc mở. Bản dịch tiếng Việt do Gemini làm, nằm ở wiki_vi.json và cache/wiki_vi.json.
+
+BẢN 10.2
+- Khóa trade (bật sẵn): mọi link sang trang trade đều hỏi lại trước khi mở. Tắt ở Cài đặt. Tool không bao giờ tự tìm đồ bằng tài khoản của bạn.
+
+BẢN 11.0
+- Tính build (pob.js, pob_may.py, pob_may.lua, pob.zip): dùng bộ tính mã mở Path of Building PoE2 của PathOfBuildingCommunity (giấy phép MIT)
+  chạy bằng thư viện lupa (giấy phép MIT). Tool tự giải nén pob.zip vào thư mục pob ở lần mở đầu. Build đã lưu nằm ở pob_build.json.
+  Phần này cần Python 3.14 bản 64-bit.
+
+BẢN 11.1
+- Wiki thêm: quái, boss của map và pinnacle, cơ chế và hướng dẫn, bảng số liệu, nhân vật truyện, passive nhỏ, mod waystone và tablet.
+  Trang unique có khoảng roll và nơi rơi, essence ghi rõ ra mod gì. Số liệu lấy từ dữ liệu của Path of Building PoE2 (MIT) và RePoE (MIT).
+  Ảnh boss và khu vực lấy từ poe2wiki.net lúc xem.
+
+BẢN 11.3
+- Tính build thêm phần Đánh thử: chọn boss hoặc quái, xem từng cú đánh, thời gian hạ, chạy nhiều trận và so với mốc đã ghi.
+  Số mỗi cú đánh do bộ tính Path of Building đưa ra. Máu boss là ước tính, sửa được.
+
+BẢN 11.4
+- Tính build mở được build từ mã Path of Building, link pobb.in, Maxroll, pob.codes, poe2db, Pastebin, Rentry và link pob của poe.ninja.
+  Link nhân vật poe.ninja: tool mở trang đó, bạn bấm Copy PoB code rồi quay lại. poe.ninja không cho công cụ ngoài tự lấy nhân vật.
+
+BẢN 12.0
+- Sổ profit thêm mục Tài sản (taisan.js): chụp rương bằng Ctrl+C trong game, xem tổng tài sản, đường theo thời gian, tiền mỗi giờ, so hai lần chụp, phiên farm.
+  Tool chỉ đọc khay nhớ từ lúc bấm quét tới lúc bấm Lưu hoặc Hủy, và chỉ giữ chữ của món đồ PoE. Dữ liệu nằm ở tai_san.json, không vào gói gửi bạn bè.
+
+BẢN 13.0
+- Sổ profit thêm mục Theo map (theomap.js, tui_may.py, tui_doc.py, tui_mau.bin): khung nhỏ nổi trên game, mỗi lần về hideout mở túi đồ là đếm currency mới của map vừa chạy.
+  Tool đọc dòng đổi khu trong file log của game và chụp phần túi đồ trên màn hình. Không đọc bộ nhớ game, không bấm phím hay chuột, không gửi ảnh đi đâu. (Đúng cho cách đếm này; các phần thêm sau có đọc bộ nhớ, xem đầu file.)
+  Dữ liệu nằm ở theo_map.json, không vào gói gửi bạn bè. Hình mẫu dựng từ danh mục của saxe78/poe2pricer (MIT), ảnh món thuộc Grinding Gear Games.
+
+BẢN 14.0
+- Overlay đọc luôn các tab rương đặc biệt (Currency, Essence, Breach, Ritual, Delirium, Abyss, Expedition, Runes, Soul Cores, Idols) khi bạn mở ra, rồi tự ghi vào Tài sản.
+  Tab thường và Quad tab chưa đọc. Chỗ của từng ô lấy từ saxe78/poe2pricer (MIT), nằm ở tui_ruong.json.
+- Sổ profit có phần So cách farm: tiền mỗi giờ thật của bạn cho từng cách, đã trừ vốn.
+- Trang chủ gọn lại còn ba việc. Các ô cũ nằm trong nút Xem thêm.
+
+BẢN 15.0
+- Đường đi act có nhắc thưởng ngay trong game (theoact.js, tui_act.json): vào khu nào thì hiện thưởng vĩnh viễn của khu đó, chỗ nên rẽ, và những thứ còn sót.
+  Tool đọc trong log đúng các dòng: đổi khu, tên khu, lên cấp, nhận thưởng, đăng nhập. Điểm passive tự nhận ra; Spirit, kháng, Life thì log có thể không ghi nên bạn bấm tổ hợp phím ghi trên khung nhắc khi đã lấy.
+
+BẢN 16.0
+- Overlay chỉnh được: kéo chỗ đặt bằng chuột, đổi cỡ, độ đậm, thời gian thu gọn, tự đặt phím tắt (caidatlop.js, nút Cài đặt overlay).
+- Bấm phím trong game để mở mẹo đánh boss, thứ tự đi map, việc trong khu và thưởng còn thiếu. Dữ liệu lấy từ mục Đường đi act.
+  Phím chỉ được giữ lúc game đang ở trước mặt. Tool chỉ nghe đúng các tổ hợp đã đặt và không gửi phím nào vào game. (Từ khi có Auto Flask thì riêng phần đó có gửi phím.)
+- Tool không còn tự gọi Gemini hay Claude. Cập nhật bản tin, mở patch, mở web đều không tốn lượt. Chỉ khi bấm Dịch, Tóm tắt, Đọc bình luận, Nghe thì mới gọi AI, kết quả được giữ lại.
+
+BẢN 17.0
+- Mục Expedition riêng (expedition.js, trong nhóm Farm): giá của 324 công thức rune, tác dụng 33 rune, ý nghĩa 20 tin đồn đảo, cách lấy Boon.
+  Nét rune và tên đảo theo tin đồn lấy từ saxe78/poe2pricer (MIT). Công thức và tên thuộc Grinding Gear Games.
+
+BẢN 17.1
+- Bỏ overlay cho bảng Runeshape Combinations. Mục Expedition trên web giữ nguyên. File tui_rune.py không còn dùng, xóa được.
+
+BẢN 17.2
+- Chỉnh overlay ngay trong game: bấm nút bánh răng cạnh khung nổi hoặc phím Ctrl+Alt+M. Đổi cỡ, độ đậm, chỗ đặt, bật tắt từng phần, đổi phím tắt, mở các trang mẹo, tất cả bằng chuột.
+  Game cần để chế độ Windowed Fullscreen thì khung nổi mới hiện được.
+
+BẢN 17.3
+- Gửi tool cho bạn bè bằng file: bấm nút Gửi cho bạn bè, tải gói rồi gửi. Có bản mới thì gửi lại.
+- Bản cho bạn bè có giao diện riêng, không có phần AI và không có chỗ nhập key.
+- Tự cập nhật chắc hơn: nhận được cả file mới thêm, bản nào hỏng thì không tự tải lại bản đó.
+
+BẢN 17.4
+- Tool và trang web đổi tên từ Flip PoE thành Tổng hợp PoE. File mở tool và dữ liệu cũ giữ nguyên.
+
+BẢN 17.5
+- Thư mục gọn lại: chỉ còn hai icon để bấm, mọi file khác nằm trong thư mục tool.
+- Overlay mở riêng bằng icon Overlay PoE, không cần mở trang web. Số liệu vẫn chung với web.
+
+BẢN 17.6
+- Overlay hiện được nhiều trang cùng lúc: mẹo boss, thứ tự đi, việc trong khu, thưởng còn thiếu. Bấm trang nào thì bật tắt riêng trang đó.
+- Sang khu mới các trang đang mở vẫn giữ và tự đổi theo khu.
+
+BẢN 17.7
+- Bảng chỉnh trong game có mục Thưởng: bấm Đã lấy để tool thôi nhắc món đó, bấm nhầm thì sang Đã lấy, bấm Hiện lại.
+- Bỏ nút và phím "Đã lấy thưởng đang nhắc", mục Thưởng thay cho nó.
+
+BẢN 17.8
+- Bỏ nút Tính phiên mới trong bảng chỉnh của overlay. Nghỉ quá 3 tiếng thì tool tự tính phiên mới, trên web vẫn có nút Phiên mới.
+
+BẢN 17.9
+- Overlay báo khi bạn lệch cấp với khu nên bị trừ exp, ghi còn nhận bao nhiêu phần trăm và chỗ farm tốt nhất. Tắt được trong bảng chỉnh.
+- Trang mới "Farm exp ở đâu" (Ctrl+Alt+E), mở được cả ở hideout lúc chọn Waystone.
+- Công thức exp lấy theo mã nguồn Path of Building bản PoE 2, exp quái lấy từ dữ liệu game (RePoE).
+
+BẢN 18.0
+- Overlay chia ba mục: Leveling (boss, đường đi, việc trong khu, thưởng, farm exp), DPS kỹ năng, và Cài đặt. Bảng trong game và web giống nhau. Web có nút Overlay ở cột trái.
+- Plugin mới DPS kỹ năng (Ctrl+Alt+D): chép mã build từ poe.ninja hoặc link pobb.in, bấm Nạp build vừa chép, overlay hiện DPS từng kỹ năng. Số do bộ tính Path of Building ra, không phải đo trong trận.
+
+BẢN 18.1
+- Mỗi khung trong game giờ là một cửa sổ riêng: nắm khung nào thì kéo khung đó, chỗ đặt được nhớ riêng. Góc khung có ổ khóa (khóa rồi thì đứng yên, chuột bấm xuyên qua) và dấu X để tắt.
+- Khung nhắc và các trang hiện cùng lúc, không còn thay nhau.
+- Tạm gỡ plugin DPS kỹ năng.
+
+BẢN 18.2
+- Plugin mới Profit map (Ctrl+Alt+P): bảng ghim trong game có tiền phiên này, mỗi giờ, mỗi map, các map gần đây và đồ vừa nhặt. Chung sổ với Sổ profit, mục Theo map trên web.
+- Mỗi plugin có cài đặt riêng. Cài đặt chung để bật tắt plugin, giao diện và phím của overlay.
+
+BẢN 18.3
+- Profit map tính cả cost: giá map, số tablet, giá tablet, mỗi tablet chạy được mấy map. Cost nhân theo số map đã chạy, trừ ra lãi thật và lãi mỗi giờ. Nhập được trong game (Profit map, mục Cost) và trên web (Sổ profit, mục Theo map), hai bên chung một sổ.
+
+BẢN 18.4
+- Cộng tiền vào từng map cho món tool không tự đếm được. Trong game: bảng chỉnh, Profit map, Các map, bấm + Tiền rồi Ctrl+C lên món, tool tự tra giá, cả unique. Trên web: nút Cộng tiền ở mỗi map.
+- Lọc đồ rác: không tính currency có giá một cái dưới x div. Đồ vẫn nằm trong sổ nên đổi mức lúc nào cũng tính lại được.
+
+BẢN 18.5
+- Profit tính theo chaos, div, mirror thay cho ex, cả chỗ hiện và chỗ nhập giá.
+
+BẢN 18.6
+- Mức "Chỉ tính đồ từ x div" nhập bằng số, nằm trong Cài đặt của Profit map.
+
+BẢN 18.7
+- Thêm cảnh báo: Radar, Runecraft Helper, Auto Flask và chế độ Party đọc bộ nhớ game, Auto Flask còn tự bấm phím. Dùng có thể bị khóa tài khoản. Các phần này tắt sẵn.
+- Sửa các câu giới thiệu cũ ghi sai là tool không đụng vào game.
+
+GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
+Path of Building (pob.zip): Copyright (c) 2016 David Gowor
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
