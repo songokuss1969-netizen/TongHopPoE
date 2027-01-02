@@ -1,3 +1,6 @@
+# Tổng hợp PoE — Copyright (c) 2026-2027 Onehandbadluck. Bản quyền thuộc tác giả.
+# Chỉ dùng và tự cập nhật qua kênh chính thức. Không sao chép, sửa rồi phát hành lại,
+# hay bán lại khi chưa có sự đồng ý của tác giả. Xem mục GIẤY PHÉP trong DOC TRUOC.txt.
 """Tự cập nhật cho Tổng hợp PoE.
 
 Hai đường: (1) file trong thư mục tool bị thay, ví dụ Claude ghi bản mới vào; (2) bản mới trên GitHub, địa chỉ ghi trong cap_nhat.json.
@@ -16,7 +19,7 @@ LON = {"pob.zip": 20_000_000}      # file được phép nặng hơn mức thư�
 AGAIN = 77                  # mã thoát: mở lại bằng code mới
 TRUYEN = re.compile(r"truyen/(moc\.json|(tt|gg)-[a-z0-9]{2,8}\.mp3)")
 TEP_MOI = re.compile(r"[a-z][a-z0-9_]{0,40}\.(js|json|py|lua|bin)")      # bản sau có thể thêm file mà bản đang chạy chưa biết tên
-RIENG = {"khoa.txt", "cap_nhat.json", "cai_dat.json", "so_farm.json", "so_flip.json", "tai_san.json", "theo_map.json", "sao_luu.json", "pob_build.json", "dang_khoa.json", "ban.json"}      # của người dùng máy này: cập nhật không bao giờ đụng tới
+RIENG = {"khoa.txt", "khoa.bin", "cap_nhat.json", "cai_dat.json", "so_farm.json", "so_flip.json", "tai_san.json", "theo_map.json", "sao_luu.json", "pob_build.json", "dang_khoa.json", "ban.json"}      # của người dùng máy này: cập nhật không bao giờ đụng tới
 KHO = "songokuss1969-netizen/TongHopPoE"          # kho công khai mà bản khách tự lấy bản mới. Trống: chỉ gửi bằng file, bản khách không tự cập nhật
 CONF_KHACH = {"repo": KHO, "tu_dong": True, "khach": True}
 HONG = os.path.join(HERE, "cache", "ban_hong.txt")
@@ -178,6 +181,33 @@ def look(now):
         raise ValueError("danh sách file không đủ")
     ky = [[str(v)[:20], [str(x)[:400] for x in ds[:12]]] for v, ds in (d.get("nhat_ky") or [])[:20] if number(v) > number(now)]
     return {"nhat_ky": ky, "ban": str(d["ban"])[:20], "moi": [str(x)[:200] for x in (d.get("moi") or [])[:8]], "tep": files, "repo": c["repo"]}
+
+
+def toan_ven(now):
+    """Bản khách: so mã trên máy với bản chính thức cùng số hiệu trên GitHub.
+    Trả về danh sách file code bị sửa khác (để cảnh báo bản bị chỉnh/chèn thêm). Chủ tool (repo trống) không chạy."""
+    c = config()
+    if not c["repo"]:
+        return []
+    try:
+        d = json.loads(grab(RAW + c["repo"] + "/main/ban.json", 200_000))
+    except (OSError, ValueError):
+        return []
+    if number(d.get("ban")) != number(now):     # khác số bản (đang có bản mới hoặc máy còn bản cũ): không so
+        return []
+    tep = d.get("tep") or {}
+    bad = []
+    for n in CODE:
+        want = tep.get(n)
+        if not (isinstance(want, str) and re.fullmatch(r"[0-9a-f]{64}", want)):
+            continue
+        try:
+            with open(path(n), "rb") as f:
+                if hashlib.sha256(f.read()).hexdigest() != want:
+                    bad.append(n)
+        except OSError:
+            pass
+    return bad
 
 
 def install(new):

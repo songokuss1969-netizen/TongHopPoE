@@ -1,3 +1,6 @@
+# Tổng hợp PoE — Copyright (c) 2026-2027 Onehandbadluck. Bản quyền thuộc tác giả.
+# Chỉ dùng và tự cập nhật qua kênh chính thức. Không sao chép, sửa rồi phát hành lại,
+# hay bán lại khi chưa có sự đồng ý của tác giả. Xem mục GIẤY PHÉP trong DOC TRUOC.txt.
 """Bản tin PoE: gom tin, đọc bình luận rồi tự đếm bằng chứng để chấm video. Chỉ dùng thư viện có sẵn của Python.
 
 Nguyên tắc chấm: AI chỉ phân loại từng bình luận (làm được, không được, nói quá, lỗi thời, lên giá, không liên quan).
@@ -11,6 +14,8 @@ from html.parser import HTMLParser
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
 KEYFILE = os.path.join(HERE, "khoa.txt")
+KEYBIN = os.path.join(HERE, "khoa.bin")      # key được mã hóa, gắn theo tài khoản Windows của máy này (DPAPI)
+KEYMAGIC = b"FKEY1\n"                         # dấu đầu file khoa.bin, để biết là bản mã hóa của tool
 SETFILE = os.path.join(HERE, "cai_dat.json")
 OLD_KEYS = [os.path.join(os.path.dirname(HERE), "Bantinpoe", "khoa.txt"),
             os.path.join(os.path.expanduser("~"), "Desktop", "Bantinpoe", "khoa.txt")]
@@ -46,8 +51,89 @@ def nap(s):
 
 
 # ---------------------------------------------------------------- key và cài đặt
-def load_keys(path=KEYFILE):
+# Key để ở khoa.bin, mã hóa bằng DPAPI của Windows: chỉ tài khoản Windows này mới giải được,
+# chép file sang máy khác hay tài khoản khác là vô dụng. Không mã hóa được (không phải Windows)
+# thì quay về khoa.txt dạng chữ như cũ để tool vẫn chạy.
+def _dpapi(data, unprotect):
+    import ctypes
+    from ctypes import wintypes
+
+    class BLOB(ctypes.Structure):
+        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+    buf = ctypes.create_string_buffer(bytes(data), len(data))
+    src = BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+    out = BLOB()
+    fn = ctypes.windll.crypt32.CryptUnprotectData if unprotect else ctypes.windll.crypt32.CryptProtectData
+    args = [ctypes.byref(src), None, None, None, None, 0, ctypes.byref(out)]
+    if not fn(*args):
+        raise OSError("DPAPI lỗi")
+    try:
+        return ctypes.string_at(out.pbData, out.cbData)
+    finally:
+        ctypes.windll.kernel32.LocalFree(out.pbData)
+
+
+def _keys_to_text(keys):
+    return "".join("%s=%s\n" % kv for kv in keys.items())
+
+
+def _parse_keys(text):
     keys = {}
+    for line in text.splitlines():
+        k, _, v = line.partition("=")
+        if k.strip() in ("GEMINI", "YOUTUBE", "CLAUDE") and v.strip():
+            keys[k.strip()] = v.strip()
+    return keys
+
+
+def _read_bin():
+    """Đọc khoa.bin đã mã hóa, trả về chữ bên trong hoặc None nếu không có/không giải được."""
+    try:
+        with open(KEYBIN, "rb") as f:
+            data = f.read()
+    except OSError:
+        return None
+    if os.name != "nt" or not data.startswith(KEYMAGIC):
+        return None
+    try:
+        return _dpapi(data[len(KEYMAGIC):], True).decode("utf-8")
+    except (OSError, UnicodeDecodeError, ValueError):
+        return None
+
+
+def _write_bin(text):
+    """Ghi khoa.bin đã mã hóa. Trả về True nếu mã hóa và đọc lại được (an toàn để xóa khoa.txt)."""
+    if os.name != "nt":
+        return False
+    try:
+        blob = KEYMAGIC + _dpapi(text.encode("utf-8"), False)
+        with open(KEYBIN + ".tmp", "wb") as f:
+            f.write(blob)
+        os.replace(KEYBIN + ".tmp", KEYBIN)
+    except OSError:
+        return False
+    return _read_bin() == text      # đọc lại đúng thì mới coi là chắc
+
+
+def load_keys(path=KEYFILE):
+    if path == KEYFILE:
+        text = _read_bin()
+        if text is not None:
+            return _parse_keys(text)
+        try:                                    # chưa mã hóa: đọc khoa.txt cũ rồi tự chuyển sang khoa.bin
+            with open(KEYFILE, encoding="utf-8-sig") as f:
+                text = f.read()
+        except OSError:
+            return {}
+        keys = _parse_keys(text)
+        if keys and _write_bin(_keys_to_text(keys)):
+            try:
+                os.remove(KEYFILE)
+            except OSError:
+                pass
+        return keys
+    keys = {}                                   # key cũ ở thư mục khác: đọc chữ thường như trước
     try:
         with open(path, encoding="utf-8-sig") as f:
             for line in f:
@@ -69,8 +155,15 @@ def save_keys(new):
             del keys[k]
         elif v:
             raise NewsError("Key %s không đúng dạng, chép lại cả dòng, không có dấu cách." % k.title())
-    with open(KEYFILE, "w", encoding="utf-8") as f:
-        f.write("".join("%s=%s\n" % kv for kv in keys.items()))
+    text = _keys_to_text(keys)
+    if _write_bin(text):                        # mã hóa được thì xóa bản chữ thường cho sạch
+        try:
+            os.remove(KEYFILE)
+        except OSError:
+            pass
+    else:
+        with open(KEYFILE, "w", encoding="utf-8") as f:
+            f.write(text)
     return keys
 
 

@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# Tổng hợp PoE — Copyright (c) 2026-2027 Onehandbadluck. Bản quyền thuộc tác giả.
+# Chỉ dùng và tự cập nhật qua kênh chính thức. Không sao chép, sửa rồi phát hành lại,
+# hay bán lại khi chưa có sự đồng ý của tác giả. Xem mục GIẤY PHÉP trong DOC TRUOC.txt.
 """Tổng hợp PoE - tìm kèo đổi tiền có lời trên Currency Exchange của Path of Exile 1 và 2.
 
 Chỉ dùng thư viện có sẵn của Python 3.9+. Phần web chỉ ĐỌC giá công khai. Overlay có phần đọc bộ nhớ game và Auto Flask gửi phím: xem cảnh báo trong DOC TRUOC.txt.
@@ -16,7 +19,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.24"
+VERSION = "18.25"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -4011,7 +4014,7 @@ def game_arg(q):
     return "poe1" if q.get("game") == "poe1" else "poe2"
 
 
-UPDATE = {"ban": None, "moi": [], "nhat_ky": [], "loi": None, "luc": 0, "dang": False}
+UPDATE = {"ban": None, "moi": [], "nhat_ky": [], "loi": None, "luc": 0, "dang": False, "toan_ven": None, "da_soi": False}
 UP_KHOA = threading.Lock()
 VUA = os.path.join(CACHE, "vua_cap.json")      # vừa đổi từ bản nào sang bản nào, để báo cho người dùng tới khi họ xem
 
@@ -4063,6 +4066,12 @@ def _check_update(force, chi_hoi):
         if new and not chi_hoi and (force or capnhat.config()["tu_dong"]):
             UPDATE["dang"] = True
             capnhat.install(new)          # watch_files thấy file đổi sẽ tự mở lại
+        elif not new and not UPDATE["da_soi"] and capnhat.config()["repo"]:
+            UPDATE["da_soi"] = True        # đang ở bản mới nhất: soi một lần xem mã có bị sửa khác bản chính thức không
+            bad = capnhat.toan_ven(VERSION)
+            UPDATE["toan_ven"] = bad or None
+            if bad:
+                print("CẢNH BÁO: các file sau khác bản chính thức, có thể đã bị sửa hoặc chèn thêm:", ", ".join(bad))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         UPDATE["dang"] = False
         UPDATE["loi"] = bantin.why(e) if isinstance(e, OSError) else "bản tải về không hợp lệ nên đã bỏ"

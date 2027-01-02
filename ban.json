@@ -1,9 +1,19 @@
 {
- "ban": "18.24",
+ "ban": "18.25",
  "moi": [
-  "Sửa: mod tablet tăng vùng nổ Expedition nay được tính vào. Bản 18.23 bỏ sót mod này nên vẽ vòng nổ nhỏ hơn thật."
+  "Bảo mật: key YouTube, Gemini, Claude nay được mã hóa gắn theo tài khoản Windows của máy (file khoa.bin). Lần mở đầu tự chuyển từ khoa.txt rồi xóa bản cũ. Chép file sang máy khác không đọc được key.",
+  "Thêm ghi chú bản quyền trong mã nguồn và mục giấy phép sử dụng tool ở cuối tài liệu này.",
+  "Bản chia sẻ tự kiểm tra mã có khớp bản chính thức trên GitHub không, báo nếu file bị sửa khác (phòng bản bị chèn thêm)."
  ],
  "nhat_ky": [
+  [
+   "18.25",
+   [
+    "Bảo mật: key YouTube, Gemini, Claude nay được mã hóa gắn theo tài khoản Windows của máy (file khoa.bin). Lần mở đầu tự chuyển từ khoa.txt rồi xóa bản cũ. Chép file sang máy khác không đọc được key.",
+    "Thêm ghi chú bản quyền trong mã nguồn và mục giấy phép sử dụng tool ở cuối tài liệu này.",
+    "Bản chia sẻ tự kiểm tra mã có khớp bản chính thức trên GitHub không, báo nếu file bị sửa khác (phòng bản bị chèn thêm)."
+   ]
+  ],
   [
    "18.24",
    [
@@ -187,12 +197,6 @@
    [
     "Mức \"Chỉ tính đồ từ x div\" nhập bằng số, nằm trong Cài đặt của Profit map."
    ]
-  ],
-  [
-   "18.5",
-   [
-    "Profit tính theo chaos, div, mirror thay cho ex, cả chỗ hiện và chỗ nhập giá."
-   ]
   ]
  ],
  "tep": {
@@ -217,11 +221,11 @@
   "tui_so.py": "ea45f722bc44fc4437630d06996a6fc8f13a8b6d3cbbe5baeaaa081fdad11b47",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "bd3397ebf764a7240100c51d90f29d6e0b6f5dfd8ddfb14efd5f38f1ffb15a55",
+  "flip_poe2.py": "4db25cb9ace797422956d3773391073c3d2883ad5db3a67cab3a328333294496",
   "overlay.py": "bf74b61853136ef7385a8422c51b2341fa4c0e7f913dfcd83fe4ac21062467c4",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
-  "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
-  "capnhat.py": "13f5dec11186974b4565fd3a8da99df8bf9575309e5bee7537601e3f399dc9d5",
+  "bantin.py": "7a0b4abde07bf8116e3c225d3a67d512848c58b7882cf17238f38a324aac5276",
+  "capnhat.py": "6ea5a336971e3f14caaf076cccd198489a491cd50eaf6aba53c596bf867229b7",
   "giaodien.html": "6525c26fa52d54d65a127b9e600334ef7c5a379c2016f630990e1b56171dbf3d",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "7a5759de04780fbb936f2d7266049d6f15b63d990e5c25a78a9f0f31e38e9bf8",
@@ -274,7 +278,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "89238aca61fc4745cf58ec09f6f76db2ab7d42304bce4531443012c924954050",
+  "DOC TRUOC.txt": "8ea40741bb903c85eb647d597cebfef6c84556136b4278431df771bae30ddc38",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",
