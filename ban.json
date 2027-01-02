@@ -1,11 +1,21 @@
 {
- "ban": "18.15",
+ "ban": "18.16",
  "moi": [
-  "Expedition: có vòng vùng nổ kèm số thứ tự và đường nối vẽ ngay dưới đất, quả kế tiếp màu vàng. Tắt được trong Runecraft Helper, mục Vòng đặt thuốc ngay dưới đất.",
-  "Expedition: đặt xong quả nào thì chỉ dẫn của quả đó ẩn đi, nối đủ thì ẩn hết, hoàn tác thì hiện lại. Bãi đã nổ không còn bị vẽ lại trên bản đồ.",
-  "Phần Expedition mới này chưa được thử với game thật."
+  "Expedition: đường nối tính theo địa hình, đi vòng qua tường và bỏ điểm không nối tới được. Đặt lệch hướng dẫn hay hoàn tác thì tool tự tính lại từ quả vừa đặt.",
+  "Bảng Runeshape Combinations: đánh dấu hai dòng đáng bấm, vàng là thưởng cao, xanh là rune đẹp. Một dòng đạt cả hai thì có cả hai màu.",
+  "Vòng và đường nối dưới đất, trên bản đồ mảnh và mờ hơn. Chỉnh ở Runecraft Helper, mục Độ đậm phần nối.",
+  "Các phần mới này chưa được thử với game thật."
  ],
  "nhat_ky": [
+  [
+   "18.16",
+   [
+    "Expedition: đường nối tính theo địa hình, đi vòng qua tường và bỏ điểm không nối tới được. Đặt lệch hướng dẫn hay hoàn tác thì tool tự tính lại từ quả vừa đặt.",
+    "Bảng Runeshape Combinations: đánh dấu hai dòng đáng bấm, vàng là thưởng cao, xanh là rune đẹp. Một dòng đạt cả hai thì có cả hai màu.",
+    "Vòng và đường nối dưới đất, trên bản đồ mảnh và mờ hơn. Chỉnh ở Runecraft Helper, mục Độ đậm phần nối.",
+    "Các phần mới này chưa được thử với game thật."
+   ]
+  ],
   [
    "18.15",
    [
@@ -153,13 +163,6 @@
     "Bảng chỉnh trong game có mục Thưởng: bấm Đã lấy để tool thôi nhắc món đó, bấm nhầm thì sang Đã lấy, bấm Hiện lại.",
     "Bỏ nút và phím \"Đã lấy thưởng đang nhắc\", mục Thưởng thay cho nó."
    ]
-  ],
-  [
-   "17.6",
-   [
-    "Overlay hiện được nhiều trang cùng lúc: mẹo boss, thứ tự đi, việc trong khu, thưởng còn thiếu. Bấm trang nào thì bật tắt riêng trang đó.",
-    "Sang khu mới các trang đang mở vẫn giữ và tự đổi theo khu."
-   ]
   ]
  ],
  "tep": {
@@ -175,7 +178,7 @@
   "tui_so.py": "cfc6fe37b803c3ef7650dabc030f41c37bb7a1391e4262b37643db426b2550b4",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "e1bea3a0b447c90c04eb902565ff1edee2b3497b8cad8d8a11d5562bb785fd26",
+  "flip_poe2.py": "0fedd7cf15b4c233175ec47ed1d0ec0085585eecbffdee0f74f52ffbb5950b1f",
   "overlay.py": "1be3492a0903c58946c4956509bcfacdcaef99a515083973ed0d7169a3a3b654",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
@@ -193,13 +196,13 @@
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "f25131dbb434637125374db1ee6cb739ff3966226c068251610d144f559336fa",
+  "tui_may.py": "26842735f3d96ee3974d522768267c445d4498e86a0ef643b1ab8504e5ee0e01",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
   "tui_rune.json": "2342ffc4e29d8101b8a83b82ef2ad5d005863f6cb856ffd204e09ea045d20f6b",
   "tui_flask.py": "0de2b2528b95ca4c85c0f7eb39853273f5c7f5477132c586ab3d4aec4e63c354",
-  "tui_rune.py": "9c3d3bd576334421c9756f42f52bf374fea51243d260e1778ef6039c80e9d868",
+  "tui_rune.py": "b84c5ae1ddc40bea37b7e16020d15584373d8c24648644a7dcc8d3f43f6030ba",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
   "caidatlop.js": "e00d8ad35ce355afab3e85652e598ab57b5c19cd712ded94b8b3e9317add1eac",
@@ -229,7 +232,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "11da60301df9ccf9bbcf0a8dea5a5d9f6211482fefb2a13717e45d4a2ace78f7",
+  "DOC TRUOC.txt": "e218401eeacb823847980ee6dbe3fe4def88ba49ad9268d1331e1501c6ff055b",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

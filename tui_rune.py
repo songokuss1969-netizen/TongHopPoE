@@ -213,7 +213,7 @@ class BangRune:
                 if time.monotonic() >= gia_luc:
                     self.gui(su="rune_gia")
                     gia_luc = time.monotonic() + (600 if d.get("gia_rune") else 60)
-                if not d.get("rune_gia",True) or ((d.get("rune_map",True) or d.get("rune_bom",True))
+                if not (d.get("rune_gia",True) or d.get("rune_chon",True)) or ((d.get("rune_map",True) or d.get("rune_bom",True))
                         and not any(k.startswith(("rune:Monolith","rune:Remnant")) for _,_,_,k in m.diem)):
 
                     self.kq = cu = None
@@ -229,11 +229,14 @@ class BangRune:
                 mau = (kh, px[::97])
                 if cu != mau:
                     self.kq = None
-                    ds = [(yy,ct) for yy,_,_,ct,_ in bo.doc(px) if ct]
+                    ds = [(yy,r,v,ct) for yy,r,v,ct,_ in bo.doc(px) if ct]
                     cu = mau
                 gia = d.get("gia_rune",{}) if time.time()-d.get("gia_rune_luc",0)<1800 else {}
-                self.kq = (kh, trai+round(KW*k), tren, k,
-                           [(yy, gia_dong(ct,gia,d.get("div_rune",0))) for yy,ct in ds]) if ds else None
+                cao, dep, chu, loi = None, None, "", []
+                if ds and d.get("rune_chon",True):
+                    cao, dep, chu, loi = chon_bang(ds,getattr(m,"goi_rune",None),bo.ten+["Bait"],gia,d.get("div_rune",0),cau_hinh(d.get("rune_cfg")))
+                self.kq = (kh, trai+round(690*k), tren, k,
+                           [(yy, gia_dong(ct,gia,d.get("div_rune",0)) if d.get("rune_gia",True) else "", yy==cao, chu if yy==dep else "") for yy,_,_,ct in ds], tuple(loi)) if ds else None
             except (OSError, ValueError, KeyError, IndexError):
                 self.kq = cu = None
 
@@ -249,7 +252,7 @@ class BangRune:
                 return
             if self.cu == q:
                 return
-            _, x,y,k,ds = q
+            _, x,y,k,ds,loi = q
             if not self.cua:
                 c = self.cua = tk.Toplevel(self.lop.r, bg="#010203")
                 c.withdraw()
@@ -260,14 +263,26 @@ class BangRune:
                 c.update_idletasks()
                 u, p = m.m.u, self.lop.chinh.kieu_cua(c)
                 u.SetWindowLongW(p,-20,u.GetWindowLongW(p,-20)|0x20)
-            self.cua.geometry(f"175x{round(KH*k)}{x:+d}{y:+d}")
+            self.cua.geometry(f"{max(300,round(460*k))}x{round(KH*k)}{x:+d}{y:+d}")
             cv = self.cv
             cv.delete("all")
-            for yy, t in ds:
-                i = cv.create_text(6, round(yy*KH*k/H), text=t, anchor="w",
-                    fill="#68f5ca" if " div" in t else "#ffdb70" if t!="?" else "#adbac4", font=("Segoe UI",-max(12,round(18*k)),"bold"))
+            co = max(12,round(18*k))
+            for yy, t, cao, dep in ds:
+                # Vàng: thưởng cao. Xanh: rune đẹp. Một dòng đạt cả hai thì có cả hai màu.
+                x = 6
+                for chu, nen, mau in ((("★ "+(t or "Thưởng")) if cao else t, "#ffd24a" if cao else "#121b22", "#1d1603" if cao else "#adbac4"),
+                                      (dep and "◆ "+dep, "#58c8ff", "#04151f")):
+                    if not chu:
+                        continue
+                    i = cv.create_text(x, round(yy*KH*k/H), text=chu, anchor="w", fill=mau, font=("Segoe UI",-co,"bold"))
+                    a,b,c,e = cv.bbox(i)
+                    cv.tag_lower(cv.create_rectangle(a-4,b-1,c+4,e+1,fill=nen,outline="#735633" if nen=="#121b22" else nen))
+                    x = c+12
+            if loi:
+                i = cv.create_text(6, round(ds[-1][0]*KH*k/H)+round(30*k)+6, text="\n".join(loi), anchor="nw",
+                    fill="#bff7d6", font=("Segoe UI",-co,"bold"))
                 a,b,c,e = cv.bbox(i)
-                cv.tag_lower(cv.create_rectangle(a-4,b-1,c+4,e+1,fill="#121b22",outline="#735633"))
+                cv.tag_lower(cv.create_rectangle(a-4,b-2,c+4,e+2,fill="#121b22",outline="#3f8f66"))
             self.cua.deiconify()
             self.cu = q
         finally:
@@ -355,6 +370,24 @@ class Monolith:
                     ra.setdefault(self.ten[runes[i]],mon)
         return ra
 
+    def cong_thuc(self,tt,cap):
+        """Mọi dòng mà bảng Runeshape của cột này có thể đưa ra: [(các rune, thưởng, số lượng)]."""
+        so,r,vt = tt
+        ra = []
+        for (runes,mon,sl,_),(thap,cao) in self.ct:
+            n = len(runes)
+            if n>so or (cap and cao and not thap<=cap<=cao):
+                continue
+            if r is not None:
+                if vt>=n or runes[vt]!=(-1 if r==33 else r):
+                    continue
+                if n<so:
+                    muc = self.phu.get((r,vt,n))
+                    if muc is None or (cap and cap<muc):
+                        continue
+            ra.append((tuple(runes),mon,sl))
+        return ra
+
     def thuong(self, tt, cap, gia, div, chi_tiet=False):
         if not tt or not div or div<=0:
             return ""
@@ -382,6 +415,192 @@ class Monolith:
         if chi_tiet:
             return mon,v/div,so,self.ten[r]
         return mon+" • "+("%.2f" % (v/div)).rstrip("0").rstrip(".")+" div"
+
+
+def chon_hai(ds,vang,ten,gia,div,cfg,lan=()):
+    """Hai dòng đáng bấm trong bảng Runeshape Combinations: (thưởng cao nhất, rune đẹp nhất), thiếu thì None.
+    Rune đẹp là rune ở ô vàng, sẽ lan sang các cột nổ sau. Rune đã lan hay dưới Ngưỡng rune thì coi như không có,
+    khi đó lấy dòng dài nhất vì mỗi rune là một đợt quái."""
+    cao = dep = None
+    for runes,mon,sl in ds:
+        d = gia.get(mon,0)*sl
+        v,r = max(((cfg.get(ten[runes[i]],0),ten[runes[i]]) for i in vang if i<len(runes) and ten[runes[i]] not in lan),default=(0,None))
+        if v<max(1,cfg.get("nguong",25)):
+            v,r = 0,None
+        c = {"runes":runes,"mon":mon,"sl":sl,"rune":r,"div":d/div if div and div>0 else 0}
+        if d>0 and (not cao or (d,len(runes),runes)>cao[0]):
+            cao = (d,len(runes),runes),c
+        khoa = v,len(runes),sum(cfg.get(ten[x],0) for x in set(runes)),d,runes
+        if not dep or khoa>dep[0]:
+            dep = khoa,c
+    return cao and cao[1],dep and dep[1]
+
+
+def chon_chuoi(chuoi,cot,no,ten,gia,div,cfg):
+    """Đi theo đúng thứ tự nổ của tuyến, chọn dòng cho từng cột. cot: {tọa độ: (vị trí rune vàng, các dòng)}.
+    Trả về {tọa độ: (quả thứ mấy, dòng thưởng cao, dòng rune đẹp)}."""
+    con, ra, lan = set(cot), {}, set()
+    for i,t in enumerate(chuoi,1):
+        for p in sorted(p for p in con if math.dist(t[:2],p)*.092<=no+.001):
+            con.discard(p)
+            cao,dep = chon_hai(cot[p][1],cot[p][0],ten,gia,div,cfg,lan)
+            if dep:
+                ra[p] = i,cao,dep
+                if dep["rune"]:
+                    lan.add(dep["rune"])
+    return ra
+
+
+def chu_rune(c):
+    return c["rune"] or "%d đợt quái" % len(c["runes"])
+
+
+def chu_cot(cao, dep):
+    """Chữ nhỏ ở chân cột: rune đẹp và thưởng từ 1 divine."""
+    ds = [dep["rune"]] if dep and dep["rune"] else []
+    if cao and cao["div"]>=1:
+        ds.append(("%.1f" % cao["div"]).removesuffix(".0")+" div")
+    return " • ".join(ds)
+
+
+def chon_bang(dong,goi,ten,gia,div,cfg):
+    """dong: [(y, các rune, vị trí vàng, [(thưởng, số)])] đọc từ bảng đang mở.
+    goi: (x, y, {tọa độ: (vị trí vàng, các dòng, lựa chọn theo tuyến)}).
+    Trả về (y dòng thưởng cao, y dòng rune đẹp, chữ của dòng rune đẹp, [lời ghi])."""
+    thay = {tuple(d[1]) for d in dong}
+    x,y,cot = goi or (0,0,{})
+    hop = [p for p,(_,ds,_) in cot.items() if ds and thay<={r for r,_,_ in ds}]
+    loi = []
+    if hop:
+        vang,ds,c = cot[min(hop,key=lambda p:math.dist(p,(x,y)))]
+        if c:
+            loi.append("Quả %d" % c[0])
+        elif any(v[2] for v in cot.values()):
+            loi.append("Tuyến không tới cột này")
+        cao,dep = c[1:] if c else chon_hai(ds,vang,ten,gia,div,cfg)
+    else:                                # không đọc được cột: chọn theo các dòng đang thấy
+        vang = [v for v in {d[2] for d in dong} if v is not None]
+        cao,dep = chon_hai([(tuple(r),mon,sl) for _,r,_,ct in dong for mon,sl in ct],vang,ten,gia,div,cfg)
+    def tim(c,t):
+        if not c:
+            return None
+        y = next((d[0] for d in dong if tuple(d[1])==c["runes"]),None)
+        if y is None:
+            loi.append("Cuộn bảng • %s: %dx %s" % (t,c["sl"],c["mon"]))
+        return y
+    a,b = tim(cao,"Thưởng cao"),tim(dep,"Rune đẹp")
+    return a,b,chu_rune(dep) if dep else "",loi
+
+
+class DiaHinh:
+    """Từ điểm này kéo dây tới điểm kia có được không, tính theo quãng đường đi bộ vòng qua tường như RunecraftHelper."""
+    NHIEU = 30           # số lần dò đường dài tối đa cho một lần tính tuyến
+
+    def __init__(self, luoi, day, B=3):
+        self.B, self.luoi, self.tho = B, luoi, None
+        self.di, self.day, self.nut, self.vung_gan, self.vung_xa, self.nho, self.ke = luoi.di_duoc, day, {}, {}, {}, {}, {}
+        self.lan_do = 0
+
+    def o(self, p):
+        """Nút lưới thưa gần điểm này nhất mà đứng được. None nếu quanh đó toàn tường."""
+        x,y = round(p[0]*.092),round(p[1]*.092)
+        if (x,y) not in self.nut:
+            B, ra = self.B, None
+            for r in (B,2*B,24):
+                u,v = round(x/B)*B,round(y/B)*B
+                ds = [((i-x)**2+(j-y)**2,(i,j)) for i in range(u-r,u+r+1,B) for j in range(v-r,v+r+1,B) if self.di(i,j)]
+                thay = [d for d in ds if self.thang((x,y),d[1])]
+                if thay or ds and r==24:
+                    ra = min(thay or ds)[1]
+                    break
+            self.nut[x,y] = ra
+        return self.nut[x,y]
+
+    def thang(self, a, b):
+        """Đi thẳng từ ô a tới ô b không vướng tường. Ô đầu được bỏ qua vì kíp nổ hay đứng trên ô chặn."""
+        x,y = a
+        u,v = b
+        dx,dy,i,j = abs(u-x),abs(v-y),1 if u>x else -1,1 if v>y else -1
+        e, di = dx-dy, self.di
+        while (x,y)!=(u,v):
+            f = 2*e
+            if f>-dy:
+                e -= dy
+                x += i
+            if f<dx:
+                e += dx
+                y += j
+            if not di(x,y):
+                return False
+        return True
+
+    def canh(self, p):
+        """Các nút kề đi tới được, chỉ dò địa hình một lần cho mỗi nút."""
+        B, di = self.B, self.di
+        x,y = p
+        ra = self.ke[p] = [((x+B*i,y+B*j),B*(1.4143 if i and j else 1)) for i,j in
+            ((1,0),(-1,0),(0,1),(0,-1),(1,1),(1,-1),(-1,1),(-1,-1))
+            if all([di(x+k*i,y+k*j) for k in range(1,B+1)]) and (not (i and j) or di(x+i,y) and di(x,y+j))]
+        return ra
+
+    def lan(self, goc, tran):
+        """{nút: (quãng đường, nút trước)} quanh goc trong tầm tran."""
+        import heapq, time
+        xong, hang, gia, ke = {}, [(0,goc,None)], {goc:0}, self.ke
+        while hang:
+            g,p,cha = heapq.heappop(hang)
+            if p in xong:
+                continue
+            xong[p] = g,cha
+            if len(xong)%2000==0:
+                time.sleep(.001)
+            for q,d in ke.get(p) or self.canh(p):
+                d += g
+                if d<=tran and q not in xong and d<gia.get(q,1e9):
+                    gia[q] = d
+                    heapq.heappush(hang,(d,q,p))
+        return xong
+
+    def duoc(self, a, b):
+        """a, b theo tọa độ thế giới."""
+        p,q = (round(a[0]*.092),round(a[1]*.092)),(round(b[0]*.092),round(b[1]*.092))
+        if math.dist(p,q)>self.day+1:
+            return False
+        if (p,q) not in self.nho:
+            ok = self.thang(p,q)
+            if not ok:
+                s,t = self.o(a),self.o(b)
+                if s and t:
+                    if s not in self.vung_gan:
+                        self.vung_gan[s] = self.lan(s,self.day)
+                    g = self.vung_gan[s].get(t)
+                    ok = bool(g) and g[0]+math.dist(t,q)<=self.day
+            self.nho[p,q] = ok
+        return self.nho[p,q]
+
+    def duong(self, a, b, tran):
+        """Đường đi bộ từ a tới b, [(x, y)] theo tọa độ thế giới. Rỗng nếu không tới được trong quãng đường tran."""
+        if self.tho is None:                     # đường dài dò trên lưới thưa gấp đôi cho nhanh
+            self.tho = DiaHinh(self.luoi,self.day,6)
+        s,t = self.tho.o(a),self.tho.o(b)
+        if not s or not t:
+            return []
+        # Đường hai chiều như nhau, nên dùng lại lần dò từ đầu kia nếu đã có.
+        for u,v,nguoc in ((s,t,True),(t,s,False)):
+            ds = self.vung_xa.get(u,(0,{}))[1]
+            if v in ds:
+                break
+        else:
+            if self.vung_xa.get(s,(0,))[0]>=tran or self.vung_xa.get(t,(0,))[0]>=tran or self.lan_do>=self.NHIEU:
+                return []
+            self.lan_do += 1
+            ds, v, nguoc = self.tho.lan(s,tran), t, True
+            self.vung_xa[s] = tran,ds
+        ra = []
+        while v in ds:
+            ra.append((v[0]/.092,v[1]/.092))
+            v = ds[v][1]
+        return ra[::-1] if nguoc else ra
 
 
 def ten_gon(r,cfg):
@@ -497,12 +716,14 @@ def chia_cum(moc,day,goc=None,cua=None):
     return ra
 
 
-def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=None):
+def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=None, dia=None):
     """Bỏ phần các quả đã đặt lo rồi, xếp các quả còn lại và trả về mục tiêu thực sự trúng."""
     def xa(a,b):
         return math.hypot(a[0]-b[0],a[1]-b[1])*.092
     def trong(p):
-        return not luoi or luoi.di_duoc(round(p[0]*.092),round(p[1]*.092))
+        x,y = round(p[0]*.092),round(p[1]*.092)
+        # Chừa hai ô quanh điểm đặt để bấm hơi lệch vẫn đặt được.
+        return not luoi or all(luoi.di_duoc(x+i,y+j) for i,j in ((0,0),(2,0),(-2,0),(0,2),(0,-2)))
     dau = moc[0]
     da_dat = [p for p in moc if p[3]=="Placed"]
     cu = []
@@ -518,7 +739,7 @@ def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=No
             xa(p,dau)<=so*day+no and all(xa(p,q)>no for q in cu)]
     goc = (*dau[:3],"Detonator")
     cfg = cfg or cau_hinh(None)
-    net = xep_bom(goc,dich,so,day,no,gia,tram or {},cfg,trong,rune_da_lan(moc,day,no,tram or {},cfg),uu)
+    net = xep_bom(goc,dich,so,day,no,gia,tram or {},cfg,trong,rune_da_lan(moc,day,no,tram or {},cfg),uu,dia)
     trung = {p for p in dich if any(xa(p,b)<=no+.001 for b in net[1:])}
     return net,trung,dich,len(cu)
 
@@ -583,7 +804,7 @@ def buoc_toi(net, qua, no):
 def hinh_dat(vong, w, h):
     """Hình vẽ dưới đất trên cửa sổ game: [(loại, các điểm, màu, nét, chữ)]. Camera đọc sai thì trả rỗng."""
     from tui_wisp import chieu
-    mt, nv, net, no = vong
+    mt, nv, net, no, chon = vong
     p = chieu(mt,*nv,w,h)
     if not p or not (.03*w < p[0] < .97*w and .03*h < p[1] < .97*h):
         return []                                # nhân vật luôn ở trong màn hình
@@ -602,23 +823,26 @@ def hinh_dat(vong, w, h):
     ra = []
     for a,b in zip(net,net[1:]):
         for ds in doan([tuple(u+(v-u)*i/24 for u,v in zip(a[:3],b[:3])) for i in range(25)]):
-            ra.append(("day",ds,"#62ead4",2,""))
+            ra.append(("day",ds,"#62ead4",1,""))
     for i,t in enumerate(net[1:]):
         mau = "#62ead4" if i else "#ffdf6b"
-        for r,net_ve in ((no/.092,2 if i else 4),(3/.092,3)):
-            for ds in tron(t,r):
-                ra.append(("vong",ds,mau,net_ve,""))
+        for ds in tron(t,no/.092):
+            ra.append(("vong",ds,mau,1 if i else 2,""))
     for i,t in enumerate(net[1:]):
         q = chieu(mt,*t[:3],w,h)
         if q and 0<q[0]<w and 0<q[1]<h:
-            ra.append(("so",[q],"#62ead4" if i else "#ffdf6b",2,t[3][4:]))
+            ra.append(("so",[q],"#62ead4" if i else "#ffdf6b",1,t[3][4:]))
+    for u,v,z,chu in chon:
+        q = chieu(mt,u,v,z,w,h)
+        if q and 0<q[0]<w and 0<q[1]<h:
+            ra.append(("chon",[q],"#ffe392",1,chu))
     return ra
 
 
 class VongDat:
     """Cửa sổ trong suốt phủ lên game, vẽ vòng đặt thuốc ngay trên mặt đất. Dữ liệu do quet_vung để ở may.vong."""
     def __init__(self, lop):
-        self.lop, self.cua, self.cu, self.co = lop, None, None, None
+        self.lop, self.cua, self.cu, self.co, self.dam = lop, None, None, None, None
         lop.r.after(200,self.nhip)
 
     def nhip(self):
@@ -640,7 +864,7 @@ class VongDat:
                 self.cua.withdraw()
                 self.cu = None
             return
-        if self.cu == (kh,ds):
+        if self.cu == (kh,ds) and self.dam==self.lop.may.dat.get("rune_mo",45):
             return
         if not self.cua:
             tk, nen = self.lop.tk, "#010203"
@@ -657,6 +881,10 @@ class VongDat:
             self.co = kh
             self.cua.geometry(f"{kh[2]}x{kh[3]}{kh[0]:+d}{kh[1]:+d}")
         self.to(self.cv,ds)
+        dam = self.lop.may.dat.get("rune_mo",45)
+        if self.dam!=dam:
+            self.dam = dam
+            self.cua.attributes("-alpha",max(15,min(100,dam))/100)
         if not self.cu:
             self.cua.deiconify()
         self.cu = kh,ds
@@ -665,16 +893,26 @@ class VongDat:
     def to(cv, ds):
         cv.delete("all")
         for loai,p,mau,net,chu in ds:
-            if loai != "so":
-                cv.create_line(p,fill="#0c1a1c",width=net+3)
+            if loai not in ("so","chon"):
                 cv.create_line(p,fill=mau,width=net)
                 continue
-            (a,b), r = p[0], 14
+            (a,b), r = p[0], 10
+            if loai=="chon":
+                i = cv.create_text(a,b+20,text=chu,fill=mau,anchor="n",justify="center",font=("Segoe UI",-13,"bold"))
+                x,y,u,v = cv.bbox(i)
+                cv.tag_lower(cv.create_rectangle(x-5,y-2,u+5,v+2,fill="#121b22",outline=""),i)
+                continue
             cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline=mau,width=net)
-            cv.create_text(a,b,text=chu,fill="white",font=("Segoe UI",-17,"bold"))
+            cv.create_text(a,b,text=chu,fill="white",font=("Segoe UI",-13,"bold"))
 
 
-def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,dau=0):
+def nhat(mau, dam):
+    """Pha màu về xám tối. Canvas trên bản đồ dùng chung với Radar nên không làm trong suốt riêng được."""
+    k = .25+.75*max(15,min(100,dam))/100
+    return "#"+"".join("%02x" % round(int(mau[i:i+2],16)*k+38*(1-k)) for i in (1,3,5))
+
+
+def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,dau=0,dam=45):
     """Vòng liền: vùng nổ của từng quả. Vòng đứt: tầm dây, quả kế phải nằm trong vòng đó."""
     tag = "tuyen_rune"
     so,_,txt = chu.partition("|")
@@ -685,18 +923,15 @@ def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,dau=0):
         cv.create_oval(p[0]-rx,p[1]-ry,p[0]+rx,p[1]+ry,outline=mau,width=day_net,tags=tag,**k)
     if day and tam:
         for p in net[:1] if tam==1 else net[:-1]:
-            vong(p,day,"#e0a94e",1,dash=(4,4))
+            vong(p,day,nhat("#e0a94e",dam*.6),1,dash=(2,6))
     if no:
-        for p in net[1:]:
-            vong(p,no,"#0c1a1c",4 if lon else 3)
         for i,p in enumerate(net[1:],1):
-            vong(p,no,"#ffdf6b" if i==1 else "#62ead4",2 if lon else 1)
+            vong(p,no,nhat("#ffdf6b" if i==1 else "#62ead4",dam),1)
     if len(net)>1:
-        cv.create_line(net,fill="#0c1a1c",width=5 if lon else 3,tags=tag)
-        cv.create_line(net,fill="#62ead4",width=2 if lon else 1,tags=tag)
-        r = 9 if lon else 6
+        cv.create_line(net,fill=nhat("#62ead4",dam),width=1,tags=tag)
+        r = 7 if lon else 5
         for i,(a,b) in enumerate(net):
-            cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline="#ffdf6b" if i==1 else "#62ead4",tags=tag)
+            cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline=nhat("#ffdf6b" if i==1 else "#62ead4",dam),tags=tag)
             cv.create_text(a,b,text=str(i+dau) if i else ("+" if tiep else "D"),fill="white",font=("Segoe UI",r,"bold"),tags=tag)
     if txt and lon:
         i = cv.create_text(w/2,h*.12,text=txt,fill="#ffdf93",font=("Segoe UI",-14,"bold"),tags=tag)
@@ -759,16 +994,19 @@ def bang_diem(b,than,L,N,hang,px,d):
     return True
 
 
-def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True):
+def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
     """Chọn tâm nổ cho cả chuỗi cùng lúc: rune đáng lan đi trước, Remnant nhiều đợt quái theo sau.
     Mỗi ô của Remnant là một đợt quái. Quái ở cọc đầu lâu (Marker) không rơi đồ nên không tính.
     Dựng nhiều tuyến song song rồi sửa từng quả (dời, chèn, bỏ) đến khi điểm không tăng nữa."""
     import time
     mode = cfg["mode"]
-    day *= .999
+    day = dia.day if dia else day*.999
     R = no+.001
     def xa(a,b):
         return math.hypot(a[0]-b[0],a[1]-b[1])*.092
+    def toi_duoc(a,b):
+        """Kéo dây từ a tới b được: đủ dài và không bị địa hình chặn."""
+        return xa(a,b)<=day and (not dia or dia.duoc(a,b))
     def la_cot(p):
         return p[3] in ("Monolith","Remnant")
     def rune(p):
@@ -785,7 +1023,9 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True):
             return 1                                      # rương: chỉ ghé khi thừa thuốc
         if p[:2] in tram:
             o = tram[p[:2]][0]
-            return 0 if mode==1 else cfg["cot"]+o*cfg["o"]+cfg["gia"]*gia.get(p[:2],0)
+            g = gia.get(p[:2],0)
+            # Cột có thưởng từ 1 divine đáng ghé hơn hẳn một cột thường.
+            return 0 if mode==1 else cfg["cot"]+o*cfg["o"]+cfg["gia"]*g+(40 if g>=1 and cfg["gia"] else 0)
         if mode==1 and tram:
             return 0
         return (45 if uu else 20)+min(600,gia.get(p[:2],0)*100)
@@ -909,18 +1149,39 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True):
         return tt[0]+tt[4]-.01*len(net)-.0001*dai
     def noi(a,b,con):
         """Các quả bắc cầu từ a tới b, né chỗ không đứng được và ghé qua mốc ven đường. None nếu không tới."""
+        if dia and con>0 and xa(a,b)<=day:
+            return noi_vong(a,b,con)
+        ra = noi_thang(a,b,con)
+        return noi_vong(a,b,con) if ra is None and dia else ra
+    def noi_vong(a,b,con):
+        """Bắc cầu theo đường đi bộ vòng qua tường."""
+        if toi_duoc(a,b):
+            return []
+        ds = dia.duong(a,b,min((con+1)*day,2.5*xa(a,b)+day))
+        ra, i = [], 0
+        while ds and not toi_duoc(a,b):
+            if len(ra)>=con:
+                return None
+            # Nút xa nhất trên đường mà dây còn với tới và đặt được.
+            j = next((j for j in range(min(len(ds)-1,i+int(day/3)+1),i,-1) if trong(ds[j]) and toi_duoc(a,ds[j])),None)
+            if j is None:
+                return None
+            i, a = j, (*ds[j],a[2]+(b[2]-a[2])*j/len(ds))
+            ra.append((a,phu(a)))
+        return ra if ds else None
+    def noi_thang(a,b,con):
         ra = []
-        while xa(a,b)>day:
+        while not toi_duoc(a,b):
             if len(ra)>=con:
                 return None
             d = xa(a,b)
             toi = (con-len(ra))*day                       # còn từng này quả thì phải tới gần b tới đâu
-            hop = [(t,m) for t,m in tam if xa(a,t)<=day and xa(t,b)<=min(toi,d-day*.55)]
+            hop = [(t,m) for t,m in tam if xa(t,b)<=min(toi,d-day*.55) and toi_duoc(a,t)]
             for goc_lech in (0,.25,-.25,.5,-.5,.8,-.8):
                 g = math.atan2(b[1]-a[1],b[0]-a[0])+goc_lech
                 for s in (1,.85):
                     t = (a[0]+math.cos(g)*day*s/.092,a[1]+math.sin(g)*day*s/.092,a[2]+(b[2]-a[2])*min(1,day*s/d))
-                    if xa(t,b)<=min(toi,d-day*.2) and trong(t):
+                    if xa(t,b)<=min(toi,d-day*.2) and trong(t) and toi_duoc(a,t):
                         hop.append((t,None))
             if not hop:
                 return None
@@ -960,7 +1221,7 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True):
             for j,(t,m) in enumerate(tam):
                 if not m&~tt[1]:
                     continue
-                if xa(a,t)<=day:
+                if toi_duoc(a,t):
                     hop.append((no_qua(tt,m,k+1),net+[(t,m)],k+1))
                 elif j<40 and xa(a,t)<=(so-k)*day:
                     key = a[:2],j
@@ -999,12 +1260,12 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True):
                 for _,m in truoc+sau:
                     da |= m
                 for e in tam:
-                    if e[1]&~da and xa(a,e[0])<=day and (b is None or xa(e[0],b)<=day):
+                    if e[1]&~da and toi_duoc(a,e[0]) and (b is None or toi_duoc(e[0],b)):
                         thu(truoc+[e]+sau)
             for i in range(len(net)):
                 thay(net[:i],net[i+1:])
                 a = net[i-1][0] if i else goc
-                if i+1==len(net) or xa(a,net[i+1][0])<=day:
+                if i+1==len(net) or toi_duoc(a,net[i+1][0]):
                     it = net[:i]+net[i+1:]
                     thu(it)
                     for k in range(len(it)+1):
@@ -1017,7 +1278,7 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True):
             for i in range(len(net)):
                 for j in range(i+1,len(net)):
                     n = net[:i]+net[i:j+1][::-1]+net[j+1:]
-                    if xa(n[i-1][0] if i else goc,n[i][0])<=day and (j+1==len(n) or xa(n[j][0],n[j+1][0])<=day):
+                    if all(toi_duoc(n[k-1][0] if k else goc,n[k][0]) for k in range(i,min(j+2,len(n)))):
                         thu(n)
             if tot is None:
                 break
