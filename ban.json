@@ -1,13 +1,15 @@
 {
- "ban": "18.23",
+ "ban": "18.24",
  "moi": [
-  "Runecraft Helper có bảng Rune trên map: mọi cột Expedition chưa nổ, quả thứ mấy, số wave, rune lan được kèm điểm và thưởng. Kéo để dời, có ổ khóa và dấu X.",
-  "Trang Bảng rune: tự chọn 9 màu, gõ mức thưởng được hiện và mức được tô nổi, chỉnh cỡ chữ, độ đậm, số cột.",
-  "Thưởng hiện trên bản đồ: gõ từ mấy divine mới hiện, không còn cố định 1 divine. Gõ 0 là hiện hết.",
-  "Tự đọc mod tăng tầm dây và vùng nổ của map, tablet. Grand Expedition và Logbook tự dùng tầm lớn hơn, không cần gõ số.",
-  "Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Thấy sai thì báo lại cho tác giả."
+  "Sửa: mod tablet tăng vùng nổ Expedition nay được tính vào. Bản 18.23 bỏ sót mod này nên vẽ vòng nổ nhỏ hơn thật."
  ],
  "nhat_ky": [
+  [
+   "18.24",
+   [
+    "Sửa: mod tablet tăng vùng nổ Expedition nay được tính vào. Bản 18.23 bỏ sót mod này nên vẽ vòng nổ nhỏ hơn thật."
+   ]
+  ],
   [
    "18.23",
    [
@@ -191,13 +193,6 @@
    [
     "Profit tính theo chaos, div, mirror thay cho ex, cả chỗ hiện và chỗ nhập giá."
    ]
-  ],
-  [
-   "18.4",
-   [
-    "Cộng tiền vào từng map cho món tool không tự đếm được. Trong game: bảng chỉnh, Profit map, Các map, bấm + Tiền rồi Ctrl+C lên món, tool tự tra giá, cả unique. Trên web: nút Cộng tiền ở mỗi map.",
-    "Lọc đồ rác: không tính currency có giá một cái dưới x div. Đồ vẫn nằm trong sổ nên đổi mức lúc nào cũng tính lại được."
-   ]
   ]
  ],
  "tep": {
@@ -222,7 +217,7 @@
   "tui_so.py": "ea45f722bc44fc4437630d06996a6fc8f13a8b6d3cbbe5baeaaa081fdad11b47",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "94d53dd73d8804ef20de48646a5266118ef9f7c0384193b4e20185d213a9e8f8",
+  "flip_poe2.py": "bd3397ebf764a7240100c51d90f29d6e0b6f5dfd8ddfb14efd5f38f1ffb15a55",
   "overlay.py": "bf74b61853136ef7385a8422c51b2341fa4c0e7f913dfcd83fe4ac21062467c4",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
@@ -240,7 +235,7 @@
   "taisan.js": "a09623886280fe03b097f6929496db9542808eadfa211506b601dc13be863efa",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "a3b8db3183a552750a2449516fa78c3da290d54e62d0c0787055489a9029d2d8",
+  "tui_may.py": "785f1503bd815382d886ef90150fe2f59e98990ee908653c1c87e9ff1482df03",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -279,7 +274,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "585b32bcbd1f791c8c5b4ab19a3292c5e5a39a1207bc710b1154e82e4e0e6b64",
+  "DOC TRUOC.txt": "89238aca61fc4745cf58ec09f6f76db2ab7d42304bce4531443012c924954050",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

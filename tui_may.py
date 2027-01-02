@@ -242,7 +242,7 @@ def so_gon(v):
 DA_NO = set()      # (mã khu, tọa độ kíp) của các expedition đã nổ, giữ cả khi mở lại bộ đọc
 
 
-STAT_NO, STAT_DAY = 13235, 13449       # % bán kính nổ và % tầm đặt thuốc của map, cùng mã với RunecraftHelper
+STAT_NO, STAT_DT, STAT_DAY = 13235, 13236, 13449      # % bán kính nổ, % diện tích nổ (mod tablet), % tầm đặt thuốc của map
 
 
 def mod_map(c, a):
@@ -510,12 +510,13 @@ class QuetVung:
     def cong_mod(self, a, khu):
         """Tầm dây và bán kính nổ thật của map này, thay cho hai số gõ tay. Cách tính theo RunecraftHelper: bãi thường
         90 và 30, Grand Expedition (Logbook, hoặc bãi từ 13 quả) 108 và 37, rồi cộng phần trăm của mod map và tablet.
-        Bán kính bớt 1 ô để đặt hơi lệch vẫn trúng."""
+        Tablet tăng diện tích nổ nên bán kính chỉ tăng theo căn bậc hai. Bán kính bớt 1 ô để đặt hơi lệch vẫn trúng."""
         moi = mod_map(self.c,a)
         if moi is not None:                          # một lần đọc hỏng thì giữ số cũ, khỏi đổi tuyến
             self.mod = moi
         self.grand = self.grand or khu.lower().startswith("expeditionlogbook") or any(t[2]>=13 for t in self.dem)
-        pd,pn = (min(300,max(-80,(self.mod or {}).get(k,0))) for k in (STAT_DAY,STAT_NO))
+        pd,pn,dt = (min(300,max(-80,(self.mod or {}).get(k,0))) for k in (STAT_DAY,STAT_NO,STAT_DT))
+        pn = round(((1+pn/100)*(1+dt/100)**.5-1)*100)
         gd,gn = (108,37) if self.grand else (90,30)
         bom,so,_,_,*con = self.cau_rune
         self.cau_rune = (bom,max(so,15) if self.grand else so,round(gd*(1+pd/100),1),round(gn*(1+pn/100)-1,1),*con)

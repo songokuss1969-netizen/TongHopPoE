@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.23"
+VERSION = "18.24"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
