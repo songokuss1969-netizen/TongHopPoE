@@ -523,7 +523,158 @@ def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=No
     return net,trung,dich,len(cu)
 
 
-def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False):
+def da_bam_no(c, sm):
+    """Kíp nổ đã được bấm chưa: trạng thái "activated" của đối tượng, như bản RunecraftHelper của GameHelper."""
+    import struct
+    try:
+        a,b = struct.unpack("<QQ",c.doc(sm+352,16))
+        n = (b-a)//8
+        if not 0<n<=256:
+            return False
+        gia, ten = struct.unpack(f"<{n}q",c.doc(a,n*8)), c.ptr(c.ptr(sm+344)+16)
+        for i,v in enumerate(gia):
+            buf,dai,cap = struct.unpack("<16sQQ",c.doc(ten+i*192,32))
+            if dai==9 and (buf[:9] if cap<16 else c.doc(struct.unpack_from("<Q",buf)[0],9))==b"activated":
+                return v != 0
+    except (OSError,struct.error,TypeError):
+        pass
+    return False
+
+
+class CanhNo:
+    """Theo một expedition để biết lúc nào nối xong và lúc nào đã nổ. Quả đặt theo mã đối tượng trong game."""
+    CHO = 1          # quả biến mất phải kéo dài từng này giây mới coi là nổ
+
+    def __init__(self):
+        self.da, self.thay_hud, self.xong, self.luc = set(), False, False, None
+
+    def xet(self, qua, con, hud, con_lai, mat_kip, gio):
+        """qua: mã các quả của bãi này. con: mã mọi quả còn thấy. hud: số quả còn lại, None là không đọc được.
+        con_lai: số quả còn lại tính theo tuyến. mat_kip: đứng sát mà kíp nổ không còn.
+        Trả về "no" (đã nổ), "cho" (vừa mất quả, chờ xem), "xong" (đã nối hết) hoặc ""."""
+        self.da |= qua
+        nay = self.da & con
+        if hud is not None:
+            self.thay_hud, self.luc = True, None
+            self.xong = bool(nay) and hud == 0
+            if hud:
+                self.da = nay                    # bấm hoàn tác thì số quả còn lại tăng lên, không phải nổ
+            return "xong" if self.xong else ""
+        mat = len(self.da)-len(nay)
+        # Nổ thì bộ đếm tắt và quả biến mất. Chưa từng đọc được bộ đếm thì đòi mất từ hai quả.
+        if mat >= (1 if self.thay_hud else 2) or mat_kip and self.thay_hud and self.da:
+            self.luc = gio if self.luc is None else self.luc
+            return "no" if gio-self.luc >= self.CHO else "cho"
+        self.luc = None
+        self.xong = self.xong and self.thay_hud or con_lai is not None and con_lai <= 0
+        return "xong" if self.xong else ""
+
+
+def buoc_toi(net, qua, no):
+    """Đã đặt tới quả thứ mấy của tuyến. Quả đặt lệch quá nửa bán kính nổ thì không tính."""
+    toi = 0
+    for p in qua:
+        d,i = min(((math.dist(p[:2],t[:2])*.092,i) for i,t in enumerate(net[1:],1)),default=(no,0))
+        if d <= no/2:
+            toi = max(toi,i)
+    return toi
+
+
+def hinh_dat(vong, w, h):
+    """Hình vẽ dưới đất trên cửa sổ game: [(loại, các điểm, màu, nét, chữ)]. Camera đọc sai thì trả rỗng."""
+    from tui_wisp import chieu
+    mt, nv, net, no = vong
+    p = chieu(mt,*nv,w,h)
+    if not p or not (.03*w < p[0] < .97*w and .03*h < p[1] < .97*h):
+        return []                                # nhân vật luôn ở trong màn hình
+    def doan(ds):
+        ra, nay = [], []
+        for q in [chieu(mt,*d,w,h) for d in ds]+[None]:
+            if q and -4*w < q[0] < 5*w and -4*h < q[1] < 5*h:
+                nay.append(q)
+                continue
+            if len(nay)>1 and max(a for a,_ in nay)>0 and min(a for a,_ in nay)<w and max(b for _,b in nay)>0 and min(b for _,b in nay)<h:
+                ra.append(nay)
+            nay = []
+        return ra
+    def tron(t,r):
+        return doan([(t[0]+r*math.cos(i*math.pi/24),t[1]+r*math.sin(i*math.pi/24),t[2]) for i in range(49)])
+    ra = []
+    for a,b in zip(net,net[1:]):
+        for ds in doan([tuple(u+(v-u)*i/24 for u,v in zip(a[:3],b[:3])) for i in range(25)]):
+            ra.append(("day",ds,"#62ead4",2,""))
+    for i,t in enumerate(net[1:]):
+        mau = "#62ead4" if i else "#ffdf6b"
+        for r,net_ve in ((no/.092,2 if i else 4),(3/.092,3)):
+            for ds in tron(t,r):
+                ra.append(("vong",ds,mau,net_ve,""))
+    for i,t in enumerate(net[1:]):
+        q = chieu(mt,*t[:3],w,h)
+        if q and 0<q[0]<w and 0<q[1]<h:
+            ra.append(("so",[q],"#62ead4" if i else "#ffdf6b",2,t[3][4:]))
+    return ra
+
+
+class VongDat:
+    """Cửa sổ trong suốt phủ lên game, vẽ vòng đặt thuốc ngay trên mặt đất. Dữ liệu do quet_vung để ở may.vong."""
+    def __init__(self, lop):
+        self.lop, self.cua, self.cu, self.co = lop, None, None, None
+        lop.r.after(200,self.nhip)
+
+    def nhip(self):
+        m = self.lop.may
+        v = getattr(m,"vong",None)
+        try:
+            h = m.m.truoc() if v else None
+            kh = m.m.khung(h) if h else None
+            self.ve(kh,v if kh else None)
+        except OSError:
+            self.ve(None,None)
+        finally:
+            self.lop.r.after(25 if v else 150,self.nhip)
+
+    def ve(self, kh, v):
+        ds = hinh_dat(v,kh[2],kh[3]) if v else []
+        if not ds:
+            if self.cu:
+                self.cua.withdraw()
+                self.cu = None
+            return
+        if self.cu == (kh,ds):
+            return
+        if not self.cua:
+            tk, nen = self.lop.tk, "#010203"
+            c = self.cua = tk.Toplevel(self.lop.r,bg=nen)
+            c.withdraw()
+            c.overrideredirect(True)
+            c.attributes("-topmost",True,"-transparentcolor",nen)
+            self.cv = tk.Canvas(c,bg=nen,bd=0,highlightthickness=0)
+            self.cv.pack(fill="both",expand=True)
+            c.update_idletasks()
+            u, k = self.lop.may.m.u, self.lop.chinh.kieu_cua(c)
+            u.SetWindowLongW(k,-20,u.GetWindowLongW(k,-20)|0x20)
+        if self.co != kh:
+            self.co = kh
+            self.cua.geometry(f"{kh[2]}x{kh[3]}{kh[0]:+d}{kh[1]:+d}")
+        self.to(self.cv,ds)
+        if not self.cu:
+            self.cua.deiconify()
+        self.cu = kh,ds
+
+    @staticmethod
+    def to(cv, ds):
+        cv.delete("all")
+        for loai,p,mau,net,chu in ds:
+            if loai != "so":
+                cv.create_line(p,fill="#0c1a1c",width=net+3)
+                cv.create_line(p,fill=mau,width=net)
+                continue
+            (a,b), r = p[0], 14
+            cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline=mau,width=net)
+            cv.create_text(a,b,text=chu,fill="white",font=("Segoe UI",-17,"bold"))
+
+
+def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,dau=0):
     """Vòng liền: vùng nổ của từng quả. Vòng đứt: tầm dây, quả kế phải nằm trong vòng đó."""
     tag = "tuyen_rune"
     so,_,txt = chu.partition("|")
@@ -546,7 +697,7 @@ def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False):
         r = 9 if lon else 6
         for i,(a,b) in enumerate(net):
             cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline="#ffdf6b" if i==1 else "#62ead4",tags=tag)
-            cv.create_text(a,b,text=str(i) if i else ("+" if tiep else "D"),fill="white",font=("Segoe UI",r,"bold"),tags=tag)
+            cv.create_text(a,b,text=str(i+dau) if i else ("+" if tiep else "D"),fill="white",font=("Segoe UI",r,"bold"),tags=tag)
     if txt and lon:
         i = cv.create_text(w/2,h*.12,text=txt,fill="#ffdf93",font=("Segoe UI",-14,"bold"),tags=tag)
         a,b,c,d = cv.bbox(i)

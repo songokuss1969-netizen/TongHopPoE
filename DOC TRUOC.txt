@@ -251,6 +251,11 @@ BẢN 18.13
 BẢN 18.14
 - Thêm phần Giới thiệu, ghi tên tác giả Onehandbadluck. Trên web là nút Giới thiệu ở cột trái, trong Overlay PoE là Cài đặt chung, mục Giới thiệu.
 
+BẢN 18.15
+- Expedition: có vòng vùng nổ kèm số thứ tự và đường nối vẽ ngay dưới đất, quả kế tiếp màu vàng. Tắt được trong Runecraft Helper, mục Vòng đặt thuốc ngay dưới đất.
+- Expedition: đặt xong quả nào thì chỉ dẫn của quả đó ẩn đi, nối đủ thì ẩn hết, hoàn tác thì hiện lại. Bãi đã nổ không còn bị vẽ lại trên bản đồ.
+- Phần Expedition mới này chưa được thử với game thật.
+
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
