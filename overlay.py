@@ -11,6 +11,7 @@ import ctypes, json, os, socket, subprocess, sys, threading, time, urllib.reques
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import capnhat
+from tui_phim import DI_CHUYEN, MOT, o_phim
 
 CONG = int(os.environ.get("FLIP_PORT", "8765"))
 TEN = "Overlay PoE"
@@ -37,6 +38,7 @@ class Noi:
         self.bao_bang = None
         self.p, self.cong, self.ma, self.muon, self.dong = None, 0, None, "--tat" not in sys.argv, False
         self.tt, self.loi, self.viec, self.co = None, "", [], threading.Event()
+        self.dang = False                        # đang gửi việc đi: self.tt còn là số cũ
         self.da_hoi = False
         self.info, self.cap, self.cap_loi = {}, "", ""      # cap: "" | "hoi" | "cai", việc cập nhật đang chờ làm
 
@@ -98,6 +100,7 @@ class Noi:
             self.ma = ma
             if self.muon:
                 goi(c, "/api/theomap", {"lam": "bat", "bat": True, "cua": "overlay"}, 20)
+        self.dang = bool(self.viec)
         while self.viec:
             try:
                 goi(c, "/api/theomap", self.viec.pop(0), 20)
@@ -106,6 +109,7 @@ class Noi:
                     raise
                 self.bao_bang = json.load(e).get("error", "Không lưu được cài đặt.")
         self.tt = goi(c, "/api/theomap?bang=1", cho=20)
+        self.dang = False
         self.loi = ""
         if self.cap:
             viec, self.cap_loi = self.cap, ""
@@ -435,7 +439,8 @@ class AutoFlask:
         if self.game() != game or any(u.GetAsyncKeyState(k) & 0x8000
                                       for k in (0x10, 0x11, 0x12, 0x5B, 0x5C, phim)):
             return False
-        nut = (self.Gui * 2)(*(self.Gui(1, self.SuKien(phim=self.Phim(phim, 0, co, 0, 0)))
+        roi = phim in DI_CHUYEN.values()      # cụm Insert, Home… phải kèm cờ này, không thì Windows hiểu là phím số bên phải
+        nut = (self.Gui * 2)(*(self.Gui(1, self.SuKien(phim=self.Phim(phim, 0, co | roi, 0, 0)))
                                for co in (0, 2)))
         if u.GetForegroundWindow() != game[0]:
             return False
@@ -580,7 +585,7 @@ class AutoFlask:
     def gui_phim(self, game, phim, vi, gio):
         if self.cfg["thu"]:
             self.vua_bam.set("Chạy thử %s: sẽ bấm phím %s (%s)" % (time.strftime("%H:%M:%S"), phim, vi))
-        elif self.bam(game, ord(phim)):
+        elif self.bam(game, MOT[phim]):
             self.vua_bam.set("Vừa bấm %s: phím %s (%s)" % (time.strftime("%H:%M:%S"), phim, vi))
         else:
             self.trang_thai.set("Chưa gửi được phím " + phim)
@@ -592,15 +597,15 @@ class AutoFlask:
         """Một ô của bình vừa đổi: đúng hết thì dùng ngay và hẹn lưu, sai thì bình đó tạm dừng."""
         if self.dang_do:
             return
-        nguong, phim, delay = [v.get().strip().upper() for v in b.gia_tri]
+        nguong, phim, delay = [v.get().strip() for v in b.gia_tri]
+        phim = self.tf.phim_dung(phim)
         giu = b.giu_lai.get().strip()
         hop_le = (nguong.isascii() and nguong.isdecimal() and len(nguong) <= 2 and 1 <= int(nguong) <= 99,
-                  self.tf.phim_dung(phim),
                   delay.isascii() and delay.isdecimal() and len(delay) <= 5 and 100 <= int(delay) <= 60000,
                   giu.isascii() and giu.isdecimal() and len(giu) <= 3 and int(giu) <= 200)
         for o, dung in zip(b.o + ([b.o_giu] if b.o_giu else []), hop_le):
             o.configure(fg=CHU if dung else DO, bg=NEN2 if dung else "#50282b")
-        b.dung = all(hop_le)
+        b.dung = all(hop_le) and bool(phim)
         cu = self.cfg["binh"][b.ma]
         moi = {**cu, "bat": b.bat.get(), "xet_charge": b.xet_charge.get(), "xet_tac_dung": b.xet_tac_dung.get()}
         if b.dung:
@@ -611,6 +616,9 @@ class AutoFlask:
             self.cfg["binh"][b.ma] = moi
             self.luu_sau()
         self.ve_huong_dan()
+
+    def luu_phim(self, b, ten):
+        b.gia_tri[1].set(ten)                # ô đang theo dõi biến này nên tự áp dụng và lưu
 
     def doi_chung(self):
         for v, k in ((self.v_thu, "thu"), (self.v_hideout, "hideout"), (self.v_tu_bat, "tu_bat")):
@@ -624,9 +632,9 @@ class AutoFlask:
         loi = [i.ten for i in self.binh if not i.dung]
         c = self.cfg["binh"]
         trung = c["life"]["phim"] == c["mana"]["phim"]
-        self.huong_dan.configure(text=(", ".join(loi) + " tạm dừng • Nhập 1–99%, một chữ hoặc số, 100–60000 ms, charge giữ lại 0–200."
+        self.huong_dan.configure(text=(", ".join(loi) + " tạm dừng • Gõ 1–99%, 100–60000 ms, charge giữ lại 0–200."
                                        if loi else "Life và Mana đang dùng chung phím %s." % c["life"]["phim"] if trung
-                                       else "Sửa trực tiếp để áp dụng ngay, tool tự lưu. Bỏ tích để dừng từng bình."),
+                                       else "Số thì gõ, phím thì bấm vào ô rồi nhấn phím. Tool tự lưu. Bỏ tích để dừng từng bình."),
                                  fg=DO if loi or trung else MO)
 
     # ---------- trang cài đặt ----------
@@ -664,6 +672,7 @@ class AutoFlask:
         for i, ten in enumerate(("Bật", "Bình", "Hiện tại", "Charge", "Ngưỡng %", "Phím", "Delay (ms)")):
             self.chu(bang, ten, MO).grid(row=0, column=i, padx=5, pady=4)
         self.huong_dan = tk.Label(f, bg=NEN, font=("Segoe UI", 9), wraplength=480, justify="left")
+        self.nhac_phim = tk.Label(f, bg=NEN, font=("Segoe UI", 9), wraplength=480, justify="left")
         them = tk.Frame(f, bg=NEN)
         for hang, b in enumerate(self.binh, 1):
             lam = lambda *a, b=b: self.doi_binh(b)
@@ -671,7 +680,10 @@ class AutoFlask:
             self.chu(bang, b.ten, b.mau).grid(row=hang, column=1)
             self.chu(bang, "", b.mau, textvariable=b.muc, width=6).grid(row=hang, column=2)
             self.chu(bang, "", textvariable=b.charge, width=10).grid(row=hang, column=3)
-            for col, (v, rong) in enumerate(zip(b.gia_tri, (6, 4, 7)), 4):
+            b.o_phim = o_phim(bang, "af:" + b.ma, b.gia_tri[1].get(), lambda t, b=b: self.luu_phim(b, t), "mot", False, 10, 10, self.nhac_phim, NEN)
+            b.gia_tri[1].trace_add("write", lam)
+            b.o_phim.f.grid(row=hang, column=5, padx=5, pady=4)
+            for col, v, rong in ((4, b.gia_tri[0], 6), (6, b.gia_tri[2], 7)):
                 o = self.o_nhap(bang, v, rong)
                 o.grid(row=hang, column=col, padx=5, pady=4)
                 b.o.append(o)
@@ -683,7 +695,8 @@ class AutoFlask:
             self.chu(them, "Giữ lại").grid(row=hang, column=3, padx=(6, 2))
             b.o_giu = self.o_nhap(them, b.giu_lai, 4)
             b.o_giu.grid(row=hang, column=4)
-        self.chu(f, "", XANH, textvariable=self.trang_thai).pack(anchor="w", pady=(8, 0))
+        self.nhac_phim.pack(anchor="w", padx=5)
+        self.chu(f, "", XANH, textvariable=self.trang_thai).pack(anchor="w", pady=(2, 0))
         tk.Label(f, textvariable=self.ly_do, bg=NEN, fg=CHU, font=("Segoe UI", 9), wraplength=480, justify="left").pack(anchor="w")
         tk.Label(f, textvariable=self.vua_bam, bg=NEN, fg=VANG, font=("Segoe UI", 9), wraplength=480, justify="left").pack(anchor="w")
         self.huong_dan.pack(anchor="w", pady=(2, 6))
@@ -838,13 +851,15 @@ class AutoFlask:
         h.pack(fill="x", pady=4)
         self.nut(h, "‹ Danh sách", lambda: self.mo_luat(None)).pack(side="left", padx=(0, 10))
         self.chu(h, "Tên").pack(side="left")
-        self.o_luat(h, l["ten"], 12, lambda t: dat("ten", t, 0 < len(t) <= 30)).pack(side="left", padx=4)
+        self.o_luat(h, l["ten"], 10, lambda t: dat("ten", t, 0 < len(t) <= 30)).pack(side="left", padx=4)
         self.chu(h, "Phím").pack(side="left")
-        self.o_luat(h, l["phim"], 3, lambda t: dat("phim", t.upper(), self.tf.phim_dung(t))).pack(side="left", padx=4)
+        nhac = tk.Label(f, bg=NEN, font=("Segoe UI", 9), wraplength=470, justify="left")
+        o_phim(h, "luat:%d" % self.sua, l["phim"], lambda t: (l.update(phim=t), self.doi_luat(False), self.ve_canh_bao()) and "", "mot", False, 9, 10, nhac, NEN).f.pack(side="left", padx=4)
         self.chu(h, "Nghỉ").pack(side="left")
         self.o_luat(h, l["nghi"], 5, self.so_luat(l, "nghi", (.1, 60), False)).pack(side="left", padx=4)
         self.chu(h, "giây").pack(side="left")
         self.nhac = tk.Label(f, bg=NEN, fg=DO, font=("Segoe UI", 9), wraplength=470, justify="left")
+        nhac.pack(anchor="w")
         self.nhac.pack(anchor="w")
         self.ve_canh_bao()
         for j, d in enumerate(l["dk"]):
@@ -925,7 +940,7 @@ class AutoFlask:
 class CaiDat:
     def __init__(self, chu):
         self.chu, self.noi = chu, chu.noi
-        self.cua = self.ky = self.lan = self.bao = None
+        self.cua = self.ky = self.lan = self.bao = self.ct_cu = None
         self.nut = {}
         self.trang = "cd"
 
@@ -977,6 +992,10 @@ class CaiDat:
         self.bang.ve()
 
     def hien_cong_tac(self):
+        nay = self.trang, self.trang not in ("cd", "hd") and self.bang.bat(self.trang), self.chu.flask.cua
+        if nay == self.ct_cu:                    # không đổi thì đừng đụng, xếp lại là nháy
+            return
+        self.ct_cu = nay
         if self.trang in ("cd", "hd"):
             self.cong_tac.place_forget()
             self.cach_dung.place_forget()
@@ -1074,7 +1093,7 @@ class CaiDat:
         if can_mo:
             self.mo()
             return
-        if self.cua is None or not self.cua.winfo_manager() or self.noi.viec:
+        if self.cua is None or not self.cua.winfo_manager() or self.noi.viec or self.noi.dang:
             return
         dat = {**d.get("dat", {}), **extra}
         if self.noi.bao_bang:
@@ -1085,11 +1104,11 @@ class CaiDat:
             self.bang.loi = self.bao[1]
         if dat != self.ky:
             self.ky = dat
-            self.bang.d = dict(dat)
-            self.bang.hong = dat.get("hong", [])
+            if self.trang == "af":
+                self.bang.nap(dat)
+            else:
+                self.bang.nhan(dat)
             self.hien_cong_tac()
-            if self.trang != "af":
-                self.bang.ve()
 
 
 class Khay:

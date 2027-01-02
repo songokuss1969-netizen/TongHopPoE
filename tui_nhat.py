@@ -7,6 +7,7 @@ CHƯA xác minh với game đang chạy: MOC_NHAT và NHAN. Game cập nhật l�
 import ctypes, math, re, struct, threading, time
 
 from tui_flask import MOC, chu, so, thanh_phan
+from tui_phim import GIU as PHIM, o_phim
 from tui_wisp import O
 
 MOC_NHAT = {
@@ -22,9 +23,6 @@ NHOM = ("Amulets", "Armours", "Belts", "Breach", "Currency", "Djinn Barya (Trial
         "Quivers", "Rings", "SoulCores", "Tablets", "Ultimatum (Chaos Trials)", "Waystones", "Weapons")
 DOI_NHOM = {"toweraugment": "Tablets", "brequel": "Breach", "ultimatum": "Ultimatum (Chaos Trials)", "sanctum": "Djinn Barya (Trial of Sekhemas)"}
 NHOM_GOC = ("Currency", "Gems", "Tablets", "Waystones", "SoulCores", "Djinn Barya (Trial of Sekhemas)", "Ultimatum (Chaos Trials)", "Breach", "Jewels")
-PHIM = {**{"F%d" % i: 0x6F + i for i in range(1, 13)}, "Insert": 0x2D, "Delete": 0x2E, "Home": 0x24, "End": 0x23, "PgUp": 0x21, "PgDn": 0x22,
-        "Shift": 0x10, "Ctrl": 0x11, "Alt": 0x12, "Chuột 4": 5, "Chuột 5": 6, "Space": 0x20, "Tab": 9,
-        **{"Num %d" % i: 0x60 + i for i in range(10)}, **{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"}}
 TEN_MA = {v: k for k, v in PHIM.items()}
 SO = {"xa": ("Xa nhất", 50, 0, 300, 10, " ô"), "cho": ("Chờ trước khi bấm", 80, 0, 500, 10, " ms"),
       "nghi": ("Nghỉ giữa hai món", 120, 20, 500, 20, " ms"), "lai": ("Chờ rồi bấm lại cùng món", 600, 100, 2000, 100, " ms")}
@@ -648,50 +646,13 @@ class NhatDo:
 
 # ---------- trang cài đặt ----------
 
-def nhan_phim(b, cfg, dat, ma):
-    """Người dùng vừa nhấn phím có mã ma (mã Windows) cho ô đang chờ b.o."""
-    khoa, ten = b.o, TEN_MA.get(ma)
-    if khoa not in ("giu", "them"):
-        return
-    b.loi = ""
-    if ma == 0x1B:
-        b.o = ""
-    elif not ten:
-        b.loi = "Phím này không dùng được. Nhấn phím khác."
-    elif ten == cfg["them" if khoa == "giu" else "giu"]:
-        b.loi = "Phím %s đang dùng cho việc kia. Nhấn phím khác." % ten
-    else:
-        b.o = ""
-        dat(**{khoa: ten})
-
-
-def cho_phim(b, than, cfg, dat):
-    """Chờ người dùng nhấn phím. Nút bên của chuột thì Tk không báo nên phải tự hỏi Windows."""
-    xong = []
-
-    def nhan(ma):
-        if not xong:
-            xong.append(ma)
-            b.chay(lambda: nhan_phim(b, cfg, dat, ma))
-        return "break"
-    than.bind("<KeyPress>", lambda e: nhan(e.keycode))
-    than.focus_set()
-    if not hasattr(ctypes, "WinDLL"):
-        return
-    u = ctypes.WinDLL("user32")
-    u.GetAsyncKeyState.argtypes, u.GetAsyncKeyState.restype = [ctypes.c_int], ctypes.c_short
-    cu = {ma: True for ma in (5, 6)}                          # đang giữ sẵn lúc mở ô thì chưa tính
-
-    def xem():
-        if xong or not than.winfo_exists():
-            return
-        for ma in cu:
-            nay = bool(u.GetAsyncKeyState(ma) & 0x8000)
-            if nay and not cu[ma]:
-                return nhan(ma)
-            cu[ma] = nay
-        than.after(30, xem)
-    xem()
+def luu_phim(b, khoa, ten):
+    """Lưu phím vừa nhấn, trả lý do nếu phím đó đang dùng cho việc kia."""
+    cfg = cau_hinh(b.d.get("nhat_cfg"))
+    if ten == cfg["them" if khoa == "giu" else "giu"]:
+        return "%s đang dùng cho việc kia. Nhấn phím khác." % ten
+    b.dat(nhat_cfg={**cfg, khoa: ten})
+    return ""
 
 
 def cai_dat(b, than, L, N, hang, px, d):
@@ -706,12 +667,8 @@ def cai_dat(b, than, L, N, hang, px, d):
         for k, ten in (("giu", "Phím giữ để nhặt"), ("them", "Phím thêm món dưới chuột")):
             h = hang()
             L(h, ten, width=20, anchor="w").pack(side="left")
-            N(h, "Nhấn phím…" if b.o == k else cfg[k], lambda k=k: b.__dict__.update(o=k, loi=""), b.o == k, width=12).pack(side="left")
-            if b.o == k:
-                N(h, "Hủy", lambda: b.__dict__.update(o="", loi=""), phu=True).pack(side="left", padx=(px(6), 0))
-        L(than, "Nhấn phím muốn dùng trên bàn phím, hoặc nút bên của chuột. Esc là hủy." if b.o in ("giu", "them") else "Bấm vào ô rồi nhấn phím muốn dùng.", "#adbac4", 12).pack(anchor="w")
-        if b.o in ("giu", "them"):
-            cho_phim(b, than, cfg, dat)
+            o_phim(h, "nhat:" + k, cfg[k], lambda v, k=k: luu_phim(b, k, v), "giu", False, nen=than.cget("bg")).f.pack(side="left")
+        L(than, "Bấm vào ô rồi nhấn phím muốn dùng, hoặc nút bên của chuột.", "#adbac4", 12).pack(anchor="w")
         for k, (ten, _, a, z, _, don) in SO.items():
             h = hang()
             L(h, ten, width=20, anchor="w").pack(side="left")

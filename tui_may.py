@@ -7,6 +7,7 @@ import math, struct
 import ctypes, glob, json, os, queue, re, sys, threading, time
 
 from tui_doc import COST_FARM, COT, HANG, KHU, O, RH, RT, RW, Loc, Mau, Nhat, Ruong, Theo, cho_o, co_luoi, doc_tui, khoi, giong, loc_ten, loc_tim, nghi
+from tui_phim import ma_phim, o_phim
 from tui_so import GoSo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,20 +23,6 @@ def noi(**k):
             sys.stdout.flush()
         except (OSError, ValueError):
             os._exit(0)
-
-
-PHIM_LE = {"Insert": 0x2D, "Delete": 0x2E, "Home": 0x24, "End": 0x23, "PgUp": 0x21, "PgDn": 0x22, "PrintScreen": 0x2C, "Pause": 0x13, "ScrollLock": 0x91, **{"Num%d" % i: 0x60 + i for i in range(10)}}
-
-
-def ma_phim(t):
-    """'Ctrl+Alt+B' -> (mã phím giữ, mã phím bấm)."""
-    *giu, k = str(t or "").split("+")
-    mod = sum({"Alt": 1, "Ctrl": 2, "Shift": 4}.get(x, 0) for x in giu)
-    if len(k) == 1 and k.isalnum() and k.isascii() and mod:
-        return mod, ord(k.upper())
-    if k[:1] == "F" and k[1:].isdigit() and 1 <= int(k[1:]) <= 12:
-        return mod, 0x6F + int(k[1:])
-    return (mod, PHIM_LE[k]) if k in PHIM_LE else None
 
 
 class Man:
@@ -461,7 +448,7 @@ class QuetVung:
                 return lon,dx+bx,dy+by,zoom
         return None
 
-    KE = ("lo_trinh","goi_y","doc_duoc","diem_trung","so_cot","so_dot","tong_dot","so_lan","so_bom","da_dat","gia_khoa","da_thay","da_cum","xa_hud","dat_goc","chuoi","dat_cum","da_xet","can_lai")
+    KE = ("lo_trinh","goi_y","doc_duoc","diem_trung","so_cot","so_dot","tong_dot","so_lan","so_bom","da_dat","gia_khoa","da_thay","da_cum","xa_hud","dat_goc","chuoi","dat_cum","da_xet","can_lai","cot_moi")
 
     def nho_moc(self, cot, cach):
         """Nhớ các mốc đã thấy trong khu. Mốc ở ngay gần mà không còn nữa thì quên, trừ kíp nổ."""
@@ -491,7 +478,7 @@ class QuetVung:
             return
         self.kip = moi
         self.can_lai = self.khong_net = ""
-        self.ma_tuyen = None
+        self.ma_tuyen, self.cot_moi = None, frozenset()
         cu = self.ke.get(moi)
         if cu and cu[0]==ma:
             self.ma_tuyen = self.cau_rune
@@ -508,6 +495,7 @@ class QuetVung:
         self.tram_ct, self.chon, self.cao_cot, self.dia = {}, {}, {}, None
         self.co_dinh, self.tram_dc = {}, {}          # cột đã dùng Liquid Verisium: mọi dòng của bảng; địa chỉ trạm của từng cột
         self.kip_chua, self.dem, self.ly_do, self.khong_net = set(), [], "", ""
+        self.da_toi, self.cot_moi = frozenset(), frozenset()          # cột người chơi đã tới gần mà vẫn không thấy kíp nào khác
         self.chuoi, self.dat_cum, self.da_xet, self.vet_chon = [], set(), 0, None
 
     def ma_no(self, kip):
@@ -556,8 +544,9 @@ class QuetVung:
         if gio<getattr(self,"so_luc",0):
             return
         o = lambda p: [round(p[0]*.092),round(p[1]*.092)]
+        from tui_rune import KHUNG
         ds = {"lý do":self.ly_do, "nét":len(self.net_rune), "tuyến":len(self.lo_trinh)-1 if self.ma_tuyen else None,
-              "theo kíp":self.kip and o(self.kip), "cột đã cố định":[o(p)+["đọc được dòng" if len(self.tram_ct.get(p,(0,()))[1])==1 else "chưa đọc được dòng"] for p in sorted(self.co_dinh)], "chế độ":self.cfg_rune.get("mode"), "cần tính lại":self.can_lai, "lỗi":self.loi, "bộ đếm ở":getattr(self,"cho_bo_dem",None), "game ghi":self.dem,
+              "theo kíp":self.kip and o(self.kip), "cột đã cố định":[o(p)+["đọc được dòng" if len(self.tram_ct.get(p,(0,()))[1])==1 else "chưa đọc được dòng"] for p in sorted(self.co_dinh)], "chế độ":self.cfg_rune.get("mode"), "cần tính lại":self.can_lai, "lỗi":self.loi, "bộ đếm ở":getattr(self,"cho_bo_dem",None), "dò bộ đếm":KHUNG["do"], "game ghi":self.dem,
               "kíp":[[o(k),"đã bấm" if k[:2] in self.kip_no else "chưa bấm" if k[:2] in self.kip_chua else "?",
                       "coi là đã nổ" if self.ma_no(k) in DA_NO else "", {t:sum(p[3]==t for p in v) for t in ("Placed","Monolith","Remnant","Marker")}]
                      for k,v in self.cum.items()]}
@@ -576,7 +565,7 @@ class QuetVung:
             return None
         from tui_flask import MOC
         from tui_wisp import MA_TRAN
-        from tui_rune import mau_rune
+        from tui_rune import loi_dong, mau_rune, so_quy
         try:
             mt = struct.unpack("<16f",self.c.doc(self.c.ptr(self.game+MOC["the_gioi"])+MA_TRAN,64))
             nv = self.vi_tri(self.render)
@@ -591,13 +580,15 @@ class QuetVung:
             if c:
                 i,_,dep,_ = c
                 rune = dep["lan"] if "lan" in dep else dep["rune"]
-                ten = "%d. %s" % (i,rune or "không lan rune mới")
+                ten = "%d. %s" % (i,rune or (dep["rune"]+" đã lan rồi" if dep.get("rune") else loi_dong(len(dep["runes"]),so_quy([self.tram.ten[r] for r in dep["runes"]],self.cfg_rune)[0])))
                 if p not in self.co_dinh:
                     da = self.dang_chon.get(p)
                     ten += "  ✓ đã chọn" if da and da[0]==dep["runes"] else " → %dx %s" % (dep["sl"],dep["mon"])
                 dong.append((ten,mau_rune(rune,self.cfg_rune)))
                 if i<=self.so_dat and not self.trung_cot(p):
                     dong.insert(0,("TRƯỢT","#ff3030"))
+            elif p in self.cot_moi and self.so_dat<self.tong_qua:
+                dong.append(("Cột mới thấy, bấm nút để tính lại","#60ff60"))
             elif not thuong:
                 dong.append(("bỏ qua, "+("hết quả" if len(self.lo_trinh)>self.so_bom else "không với tới được"),"#909090"))
             if thuong:
@@ -607,6 +598,7 @@ class QuetVung:
 
     hien_chon = True
     cot_nhan, cot_bai = frozenset(), {}
+    cot_moi = frozenset()                            # cột hiện ra sau khi đã tính đường
 
     def thuong_cot(self, p):
         """Thưởng từ 1 divine của cột: "1x Divine Orb: 1 div"."""
@@ -675,11 +667,12 @@ class QuetVung:
         if not t:                                    # không thấy bộ đếm: chỉ hiện khi đứng gần trạm nổ
             if math.dist(self.cho,gan[:2])*.092>40:
                 return
-            t = round(kh[2]*.57),round(kh[3]*.8),round(kh[3]*.08)
+            # Chỗ ô thuốc nằm trong game, đo từ ảnh thật: neo theo mép phải, cỡ theo chiều cao màn hình.
+            t = round(kh[2]-.606*kh[3]),round(kh[3]*.852),round(kh[3]*.074)
         co = self.ma_tuyen is not None and self.ma_tuyen==self.cau_rune
         if self.du_thuoc>time.monotonic():
             return *t,"Đã đủ quả",False
-        return *t,"Tính lại" if co else "Tính đường",not co or bool(self.can_lai)
+        return *t,(self.can_lai+", tính lại" if self.can_lai.startswith("Có ") else "Tính lại") if co else "Tính đường",not co or bool(self.can_lai)
 
     def dia_hinh(self, day):
         from tui_rune import DiaHinh
@@ -725,14 +718,15 @@ class QuetVung:
                     k = next((k for k in that for t in [self.bai_cua(k)] if t and any(math.dist(o,q)<=3 for q in t[3])),None)
                     if k and self.bom_cua.get(p)!=k:
                         self.bom_cua[p], self.ma_cum = k, None
-        if self.ma_cum != (tat_ca,day):
-            self.ma_cum = tat_ca,day
+        self.da_toi |= {p[:2] for p in tat_ca if p[3] in ("Monolith","Remnant") and cach(p)<=60}
+        if self.ma_cum != (tat_ca,day,self.da_toi):
+            self.ma_cum = tat_ca,day,self.da_toi
             # Quả đặt đúng chỗ tuyến đang chỉ thì thuộc bãi đó, dù kíp của bãi khác có gần hơn.
             for p in tat_ca:
                 if p[3]=="Placed" and p not in self.bom_cua and self.kip in that and self.ma_tuyen == self.cau_rune and any(
                         math.dist(p[:2],t[:2])*.092<=no/2 for t in self.lo_trinh[1:]):
                     self.bom_cua[p] = self.kip
-            self.cum = chia_cum(tat_ca,day,cua=self.bom_cua)
+            self.cum = chia_cum(tat_ca,day,cua=self.bom_cua,da_toi=self.da_toi)
         # Bãi lẻ chỉ có một Remnant thì bỏ qua, không nối. Hiện thêm Remnant thì thành bãi thường.
         le = {}
         for k,ds in self.cum.items():
@@ -814,6 +808,10 @@ class QuetVung:
             if khac.intersection(self.diem_trung) or (cua!=self.da_cum and (
                     len(self.lo_trinh)-1<self.so_bom or not any(p[3]=="Placed" for p in cum[self.kip]))):
                 self.can_lai = self.can_lai or "Cột đã thay đổi"
+            # Cột ở xa chỉ hiện ra khi đi lại gần, có khi đã đặt vài quả. Còn thuốc thì báo ngay trên nút.
+            self.cot_moi = frozenset(p for p,_ in cua)-{p for p,_ in self.da_cum}
+            if self.cot_moi and self.da_xet<self.so_bom and (not self.can_lai or self.can_lai.startswith(("Cột đã","Có "))):
+                self.can_lai = "Có %d cột mới" % len(self.cot_moi)
         if self.ma_tuyen == self.cau_rune and self.xa_hud and cach(self.lo_trinh[0])<=day:
             self.can_lai = self.can_lai or "Đã đọc được số thuốc"      # lúc tính còn đứng xa, chưa biết số thật
         bai = self.bai_cua(self.kip) if self.kip in that else None
@@ -892,7 +890,7 @@ class QuetVung:
                     self.da_thay = ma_moc
                     self.da_cum = {(p[:2],self.biet(p[:2])) for p in moc if p[3] in ("Monolith","Remnant")}
                     self.xa_hud = xa_hud
-                    self.tinh_lai = False
+                    self.tinh_lai, self.cot_moi = False, frozenset()
                     self.diem_trung = [p[:2] for p in trung]
                     self.so_cot = sum(p[3]=="Monolith" for p in trung),sum(p[3]=="Monolith" for p in ds)
                     self.so_dot,self.tong_dot = (sum(self.tram_rune[p[:2]][0] for p in t if p[:2] in self.tram_rune)
@@ -2343,6 +2341,41 @@ class BanhRang:
 NEN_BANG = "#12161a"
 
 
+class GhiKhoa(dict):
+    """Cài đặt và dữ liệu cho trang cài đặt, tự ghi trang đang vẽ đã đọc những khóa nào (doc). Duyệt cả bảng thì tính là đọc hết."""
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.doc = set()
+
+    def get(self, k, v=None):
+        self.doc.add(k)
+        return super().get(k, v)
+
+    def __getitem__(self, k):
+        self.doc.add(k)
+        return super().__getitem__(k)
+
+    def __contains__(self, k):
+        self.doc.add(k)
+        return super().__contains__(k)
+
+    def __iter__(self):
+        self.doc.update(super().keys())
+        return super().__iter__()
+
+    def keys(self):
+        self.doc.update(super().keys())
+        return super().keys()
+
+    def items(self):
+        self.doc.update(super().keys())
+        return super().items()
+
+    def values(self):
+        self.doc.update(super().keys())
+        return super().values()
+
+
 class Bang:
     """Nội dung các trang cài đặt trong cửa sổ Overlay PoE."""
     def __init__(self, cha, gui):
@@ -2355,7 +2388,27 @@ class Bang:
         self.cs, self.o = None, ""
         self.truoc = None                                    # lần farm trước đang mở xem
         self.so = GoSo(cha, self.ve)
-        self.d, self.hong = {}, []
+        self.d, self.hong = GhiKhoa(), []
+        self.da_ve, self.lan_ve = None, 0                    # da_ve: những gì trang đang hiện dựa vào
+        cha.columnconfigure(0, weight=1)
+
+    def nhan(self, d):
+        """Dữ liệu mới từ tool. Chỉ vẽ lại khi thứ trang này đang dùng đã đổi, không thì để yên cho khỏi nháy."""
+        self.nap(d)
+        if self.da_ve is None or self.da_ve != self.dang_dung(self.da_ve[0]):
+            self.ve()
+
+    def nap(self, d):
+        """Giữ nguyên bảng self.d, chỉ thay ruột: nút đang hiện còn giữ bảng này và phải thấy số mới."""
+        self.d.clear()
+        self.d.update(d)
+        if d.get("pm"):
+            self.d["pm"] = GhiKhoa(d["pm"])                  # số liệu farm đổi liên tục, trang nào dùng mục nào thì chỉ xét mục đó
+        self.hong = d.get("hong") or []
+
+    def dang_dung(self, khoa):
+        af, pm = getattr(self, "flask", None), dict.get(self.d, "pm") or {}
+        return khoa, {k: {m: dict.get(pm, m) for m in khoa[k]} if k == "pm" else dict.get(self.d, k) for k in khoa}, list(self.hong), self.loi, af and af.bat
 
     def dat(self, **k):
         self.loi = ""
@@ -2367,10 +2420,88 @@ class Bang:
         self.gui(su="dat", d=k)
 
     def chay(self, f):
-        self.f.after_idle(lambda: (self.so.chot_het(), f()))
-        self.f.after_idle(self.ve)
+        def lam():
+            self.so.chot_het()
+            n = self.lan_ve
+            try:
+                f()
+            finally:
+                if self.lan_ve == n:                         # việc vừa làm chưa tự vẽ lại
+                    self.ve()
+        self.f.after_idle(lam)
 
     def ve(self):
+        self.lan_ve += 1
+        self.d.doc = set()
+        pm = dict.get(self.d, "pm")
+        if isinstance(pm, GhiKhoa):
+            pm.doc = set()
+        try:
+            self.ve_trang()
+        finally:
+            self.da_ve = self.dang_dung({k: frozenset(getattr(pm, "doc", ())) if k == "pm" else () for k in self.d.doc})
+
+    def va(self, cu, moi):
+        """Trang mới cùng khung với trang đang hiện thì chỉ chép chỗ khác sang trang đang hiện, rồi bỏ trang mới. Khác khung thì trả False."""
+        import tui_phim
+        if len(cu) != 1 or tui_phim.Nho.khoa is not None:    # ô phím đang chờ thì để nó tự chuyển sang trang mới
+            return False
+        cap = []
+
+        def soi(a, b):
+            if a.winfo_class() != b.winfo_class() or getattr(a, "ma", 0) != getattr(b, "ma", 0) or hasattr(a, "lenh") != hasattr(b, "lenh"):
+                return False
+            x, y = getattr(a, "o_phim", None), getattr(b, "o_phim", None)
+            if (x and x.khoa) != (y and y.khoa):
+                return False
+            if a is not cu[0]:
+                xep = [(w.winfo_manager(), {k: str(v) for k, v in getattr(w, w.winfo_manager() + "_info", dict)().items() if k != "in"}) for w in (a, b)]
+                if xep[0] != xep[1]:
+                    return False
+            cap.append((a, b))
+            m, n = a.winfo_children(), b.winfo_children()
+            return bool(x) or len(m) == len(n) and all(map(soi, m, n))
+        if not soi(cu[0], moi):
+            return False
+        for a, b in cap:
+            if hasattr(a, "ghi"):                            # ô số: chữ đang gõ và con trỏ giữ nguyên
+                self.so.gan(a, b.ma, b.v, b.ghi, b.a, b.b, b.nguyen, b.trong, b.xong)
+                continue
+            if getattr(a, "o_phim", None):
+                a.o_phim.dat(b.o_phim.ten, b.o_phim.ghi)
+                continue
+            doi = [(y[0], y[-1]) for x, y in zip(a.tk.call(a._w, "configure"), b.tk.call(b._w, "configure")) if str(x[-1]) != str(y[-1])]
+            if hasattr(a, "lenh"):
+                a.lenh, a.nen, a.bat = b.lenh, b.nen, b.bat
+            elif b.bind():                                   # việc khi bấm cũng theo trang mới
+                for s in b.bind():
+                    a.tk.call("bind", a._w, s, b.bind(s))
+                a._tclCommands, b._tclCommands = b._tclCommands, a._tclCommands
+            if doi:
+                a.tk.call(a._w, "configure", *[v for x in doi for v in x])
+        moi.destroy()
+        self.sang_nut()
+        return True
+
+    def sang_nut(self):
+        """Nút nằm sẵn dưới chuột thì sáng lên như lúc rê vào."""
+        w = self.f.winfo_containing(*self.f.winfo_pointerxy())
+        if not getattr(w, "bat", True):
+            w.configure(bg="#374450")
+
+    def thay(self, cu, moi):
+        """Trang mới dựng xong mới hiện, đè đúng chỗ trang cũ rồi mới bỏ trang cũ, nên không có lúc nào trống."""
+        moi.grid(row=0, column=0, sticky="new")
+        moi.lift()
+
+        def bo():
+            for w in cu:
+                w.destroy()
+            if moi.winfo_exists():
+                self.sang_nut()
+        self.f.after_idle(bo)
+
+    def ve_trang(self):
         tk, d, k = self.tk, self.d, self.f.winfo_fpixels("1i") / 96
         cg = self.cg if self.muc == "cong" else None
         if cg != self.cg_gui:
@@ -2383,8 +2514,7 @@ class Bang:
         self.khung_cu = trang
         if not giu:
             self.so.nho()
-            for w in self.f.winfo_children():
-                w.destroy()
+            cu = self.f.winfo_children()
             self.o_rune = []
         chi = 0
         def tao(lop,cha,**o):
@@ -2422,7 +2552,6 @@ class Bang:
             h.pack(fill="x", pady=px(3), **o)
             return h
         than = tao(tk.Frame,self.f, bg=NEN_BANG, padx=px(16), pady=px(10))
-        than.pack(fill="both")
         tao(tk.Frame,than, bg="#2f3b46", height=1).pack(fill="x", pady=px(5))
         if NHOM[self.nhom][1]:                               # mục con: chữ có gạch chân, cho khác hàng trên
             h = hang()
@@ -2435,7 +2564,11 @@ class Bang:
                 b.bind("<ButtonRelease-1>", lambda e, m=m: self.chay(lambda: self.__dict__.update(muc=m, chon=None, loi="", cs=None, o="", go="", trang=0, truoc=None)))
         if self.loi:
             L(than, self.loi, "#ff8f70", 12, wraplength=px(330)).pack(anchor="w", pady=px(3))
-        getattr(self, "ve_" + self.muc)(than, L, N, hang, px, d)
+        try:
+            getattr(self, "ve_" + self.muc)(than, L, N, hang, px, d)
+        finally:
+            if not giu and (self.muc == "rune" or not self.va(cu, than)):
+                self.thay(cu, than)
         if not giu:
             self.so.tra()
 
@@ -2851,60 +2984,28 @@ class Bang:
         cai_dat(self, *args)
 
     def ve_phim(self, than, L, N, hang, px, d):
+        """Mỗi việc một ô: bấm vào ô rồi nhấn phím là xong."""
         phim = d.get("phim") or {}
-        if not self.chon:
-            for v, t in PHIM_CUA["chup" if self.muc == "chup" else self.nhom]:
-                h = hang()
-                L(h, t, width=18, anchor="w").pack(side="left")
-                N(h, phim.get(v) or "Không đặt", lambda v=v: self.mo_phim(v), width=16).pack(side="left")
-                if v == "atlas":
-                    from tui_atlas import mo_ngoai
-                    N(h, "Mở luôn", lambda: mo_ngoai(self), True).pack(side="left", padx=(px(6), 0))
-                if v in self.hong and phim.get(v):
-                    L(h, "bị chiếm", "#ff8f70", 12, padx=px(6)).pack(side="left")
-            return L(than, "Bấm phím để đổi.", MO, 12).pack(anchor="w", pady=(px(3), 0))
-        L(than, "Phím cho: " + dict(TEN_PHIM)[self.chon], VANG, 14, True).pack(anchor="w", pady=px(3))
-        L(than, "Nhấn phím muốn dùng trên bàn phím…", CHU, 15, True).pack(anchor="w", pady=px(4))
-        L(than, "Chữ và số thì giữ kèm Ctrl, Alt hoặc Shift. F1 tới F12, Insert, Home, PrintScreen, phím số bên phải… dùng một mình được.", MO, 12, wraplength=px(405)).pack(anchor="w")
-        L(than, "Esc: hủy. Backspace: không dùng phím.", MO, 12).pack(anchor="w", pady=(0, px(6)))
-        than.bind("<KeyPress>", self.go_phim)
-        than.bind("<KeyRelease>", lambda e: self.go_phim(e) if e.keycode == 0x2C else None)      # Windows không báo lúc nhấn PrintScreen, chỉ báo lúc thả
-        than.focus_set()
-        h = hang()
-        N(h, "Hủy", lambda: setattr(self, "chon", None), phu=True).pack(side="left", padx=(0, px(5)))
-        N(h, "Bỏ phím", lambda: self.luu_phim(""), phu=True).pack(side="left")
+        for v, t in PHIM_CUA["chup" if self.muc == "chup" else self.nhom]:
+            h = hang()
+            L(h, t, width=18, anchor="w").pack(side="left")
+            o_phim(h, "tat:" + v, phim.get(v) or "", lambda to, v=v: self.luu_phim(v, to), nen=NEN_BANG).f.pack(side="left")
+            if v == "atlas":
+                from tui_atlas import mo_ngoai
+                N(h, "Mở luôn", lambda: mo_ngoai(self), True).pack(side="left", padx=(px(6), 0))
+            if v in self.hong and phim.get(v):
+                L(h, "bị chiếm", "#ff8f70", 12, padx=px(6)).pack(side="left")
+        L(than, "Bấm vào ô rồi nhấn phím trên bàn phím, kèm Ctrl, Alt, Shift cũng được.", MO, 12).pack(anchor="w", pady=(px(3), 0))
 
-    def go_phim(self, e):
-        """Người chơi nhấn thẳng tổ hợp phím muốn dùng, hợp lệ là nhận luôn."""
-        m, k = e.keycode, ""
-        if not self.chon or m in (16, 17, 18, 20, 91, 92):       # mới giữ Ctrl, Alt, Shift: chờ phím chính
-            return
-        if m in (27, 8):
-            self.chay(lambda: self.luu_phim("") if m == 8 else setattr(self, "chon", None))
-            return "break"
-        if 48 <= m <= 57 or 65 <= m <= 90:
-            k = chr(m)
-        elif 0x70 <= m <= 0x7B:
-            k = "F%d" % (m - 0x6F)
-        else:
-            k = next((t for t, ma in PHIM_LE.items() if ma == m), "")
-        to = "+".join([t for t, b in (("Ctrl", 4), ("Alt", 0x20000), ("Shift", 1)) if e.state & b] + [k])
+    def luu_phim(self, v, to):
+        """Trả lý do nếu phím đã có việc khác dùng."""
+        trung = next((k for k, x in (self.d.get("phim") or {}).items() if to and x == to and k != v), None)
+        if trung:
+            return "%s đang dùng cho \"%s\". Nhấn phím khác." % (to, dict(TEN_PHIM).get(trung, trung))
+        self.d["phim"] = {**(self.d.get("phim") or {}), v: to}
+        self.dat(phim={v: to})
+        return ""
 
-        def nhan():
-            self.loi = ""
-            if ma_phim(to):
-                self.luu_phim(to)
-            else:
-                self.loi = "Phím %s cần giữ kèm Ctrl, Alt hoặc Shift." % k if k else "Phím này không dùng được. Nhấn phím khác."
-        self.chay(nhan)
-        return "break"
-
-    def mo_phim(self, v):
-        self.chon, self.loi = v, ""
-
-    def luu_phim(self, to):
-        self.dat(phim={self.chon: to})
-        self.chon = None
 
 def nghe(may):
     """Lệnh từ tool: cài đặt và chữ cần hiện."""

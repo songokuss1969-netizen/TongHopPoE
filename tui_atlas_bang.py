@@ -2,7 +2,7 @@
 import threading,time
 import tkinter as tk
 from tkinter import colorchooser
-from tui_atlas_luat import ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
+from tui_atlas_luat import chuan_bi,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
 from tui_so import GoSo
 
 NEN,NEN2,NUT,CHU,MO,VANG,XANH="#131c23","#1b262f","#273541","#e8edf1","#93a3b0","#ffe5ac","#7fd8c4"
@@ -13,7 +13,7 @@ CONG_TAC=(("Nhãn",(("xong","Ẩn map đã xong"),("khoa","Ẩn map chưa mở /
         ("arbiter","Đường tới map Arbiter"),("muiten","Mũi tên chỉ đích ngoài màn hình"),("tau","Tàu trong sương và cạnh của khối biển"))),
     ("Khác",(("vung","Gộp vùng khi thu nhỏ"),("ritual","Đoán thưởng Ritual trên map"),("ritual_bang","Liệt kê đường Ritual"),("hideout","Nhãn thưởng hideout"),("hideout_bug","Cảnh báo map lỗi thưởng hideout"),
         ("ho_bao","Báo hideout có đồ giá trị"),("tuyen","Tên quân trên trạm tuyển"),("tran","Gợi ý xếp trận"),("tran_bang","Khung chữ cạnh bảng trận"),("doi","Gợi ý đội hình"),("debug","Tự mở bảng này"))))
-SO_TEN=(("co","Cỡ chữ %"),("icon_co","Cỡ icon"),("lech_x","Dời nhãn sang phải"),("lech_y","Dời nhãn xuống dưới"),("vien","Độ dày viền biome"),("canh_day","Độ dày cạnh Atlas"),("net","Độ dày đường %"),("thua","Khoảng cách mũi tên trên đường"),("vung_nac","Gộp vùng từ nấc thu nhỏ"),("vung_it","Vùng có ít nhất (map)"),
+SO_TEN=(("co","Cỡ chữ %"),("lech_x","Dời nhãn sang phải"),("lech_y","Dời nhãn xuống dưới"),("thua","Khoảng cách mũi tên trên đường"),("vung_nac","Gộp vùng từ nấc thu nhỏ"),("vung_it","Vùng có ít nhất (map)"),
     ("muiten_xa","Mũi tên chỉ xa tới (0 là hết)"),("tim_xa","Chỉ vẽ đường tìm trong tầm (0 là hết)"))
 TRANG=("Tìm map","Chỉ đường","Hideout","Ritual","Hiển thị")
 NANG=("Mục tiêu","Tuyển quân","Trận","Nhóm màu","Điểm","Faction","Chi tiết","Trạng thái")      # chỉ hiện khi bật cài đặt nâng cao
@@ -262,7 +262,7 @@ class Bang:
         for ten,v in (("Theo đường nối",False),("Từ giữa màn hình",True)):
             self.N(h,ten,lambda v=v:self.luu(thang=v,duong=True,tim_duong=True,muiten=True,tim_xa=0,muiten_xa=0),c["duong"] and c["thang"]==v).pack(side="left",padx=(0,5))
         self.L(h,"Tối đa").pack(side="left",padx=(6,0))
-        self.dem(h,"tam_map",c["tam_map"],0,500,lambda v:self.luu(tam_map=v),"bước","left")
+        self.dem(h,"tam_map",c["tam_map"],0,BUOC,lambda v:self.luu(tam_map=v),"bước","left")
         self.N(h,"Hiện tất cả",lambda:self.luu(tam_map=0,tim_xa=0,muiten_xa=0,duong=True,tim_duong=True,muiten=True),not c["tam_map"]).pack(side="left",padx=4)
         if c["tam_map"]:
             self.L(self.f,"Hiện mục tiêu cách map đã mở tối đa %d bước."%c["tam_map"],VANG).pack(anchor="w")
@@ -325,7 +325,7 @@ class Bang:
                 self.L(h,ten_muc(m["m"],d)).pack(side="left")
                 if not g["khoa"]:
                     self.N(h,"✕",lambda i=i,j=j:self.sua_nhom(i,muc=[x for n,x in enumerate(self.cfg["nhom"][i]["muc"]) if n!=j])).pack(side="right")
-                self.dem(h,("buoc",i,j),m["buoc"],0,500,lambda v,i=i,j=j:self.sua_muc(i,j,buoc=v),"bước")
+                self.dem(h,("buoc",i,j),m["buoc"],0,BUOC,lambda v,i=i,j=j:self.sua_muc(i,j,buoc=v),"bước")
             if not g["khoa"]:
                 self.them_muc(i,d)
         h=self.H(pady=(12,0))
@@ -748,13 +748,64 @@ class Bang:
         self.L(self.f,"Bật, tắt",VANG,True).pack(anchor="w",pady=(10,0))
         self.luoi(None,[(("✓  " if c[k] else "     ")+t,lambda k=k:self.luu(**{k:not self.cfg[k]}),c[k]) for k,t in CHINH],2)
         h=self.H(pady=(10,2))
-        self.L(h,"Cỡ chữ",VANG,True).pack(side="left",padx=(0,8))
-        self.dem(h,"co",c["co"],*SO["co"][1:],lambda v:self.luu(co=v),"%, từ 60 tới 200","left")
+        for k,ten in (("co","Cỡ chung"),("dam","Độ đậm chung")):
+            self.L(h,ten,VANG,True).pack(side="left",padx=(0,4))
+            self.dem(h,k,c[k],*SO[k][1:],lambda v,k=k:self.luu(**{k:v}),"%%, từ %d tới %d    "%SO[k][1:],"left")
+        mo="kieu" in self.mo_ra
+        self.N(self.H(),("▾ " if mo else "▸ ")+"Chỉnh riêng từng mục: cỡ chữ, độ đậm, đường kẻ",lambda:(self.mo_ra.symmetric_difference_update({"kieu"}),self.lai()),mo).pack(side="left")
+        if mo: self.t_kieu()
         h=self.H(pady=(14,2))
         self.N(h,"Tắt cài đặt nâng cao" if c["nang_cao"] else "Cài đặt nâng cao",lambda:self.luu(nang_cao=not c["nang_cao"]),c["nang_cao"]).pack(side="left",padx=(0,6))
         self.N(h,"Báo lỗi",lambda:self.mo("Trạng thái")).pack(side="left",padx=(0,6))
         self.N(h,"Về mặc định",lambda:self.luu(**{k:v for k,v in cau_hinh(None).items() if k not in ("nhom","nhom_map","diem_rieng","muon")})).pack(side="left")
         self.L(self.f,"Nâng cao có thêm màu, từng loại nhãn, số bước, điểm map, trọng số Ritual, tuyển quân và xếp trận. Không cần mở vẫn dùng được hết phần trên.",MO,wraplength=640).pack(anchor="w")
+
+    def xem_thu(self):
+        """Hình mẫu vẽ bằng đúng kiểu đang chọn, không cần mở game."""
+        from tui_atlas import Ve
+        cv=tk.Canvas(self.f,height=250,bg="#2a2620",bd=0,highlightthickness=0)
+        cv.pack(fill="x",pady=(4,2))
+        but=Ve(cv)
+        but.icon=self.at.icon
+        def ve(w):
+            a=atlas_mau(self.at.data,w,250,self.a["wh"][1] if self.a else 1080)
+            c=cau_hinh({**self.cfg,"tim":"","tim_nd":[],"tim_biome":[],"tam_map":0,"nhom":[{"khoa":"citadels","bat":True}],"ho_duong":False,"khoa":False,"mo":False,"duong":True,"tim_duong":True,
+                "unique":False,"lineage":False,"arbiter":False,"bien_trong":False,"vung":False,"ritual":False,"ritual_bang":False,"phe":False,"tuyen":False,"muiten_xa":0,"lech_x":0,"lech_y":0})
+            chuan_bi(a,c,self.at.data,chon=[((3,0),"#ffcc33")])
+            but.ve(a,c,self.at.data)
+        cv.bind("<Configure>",lambda e:ve(e.width))
+
+    def t_kieu(self):
+        """Bảng chỉnh cỡ, nét, đậm nhạt của từng thứ trên Atlas."""
+        kieu=self.cfg["kieu"]
+        self.xem_thu()
+        self.L(self.f,"Hình mẫu đổi ngay theo số bạn gõ. 100 là như ban đầu. Đậm nhạt dưới 100 là nhạt đi.",MO,wraplength=640).pack(anchor="w")
+        doi=lambda k,**q:self.luu(kieu={**self.cfg["kieu"],k:{**self.cfg["kieu"][k],**q}})
+        o=tk.Frame(self.f,bg=NEN)
+        o.pack(fill="x")
+        o.columnconfigure(1,weight=1)
+        o.columnconfigure(6,minsize=30)
+        d=0
+        for nhom,ds in KIEU:
+            self.L(o,nhom,VANG,True).grid(row=d,column=0,columnspan=2,sticky="w",pady=(8,2))
+            for j,s in enumerate(("Cỡ %","Nét %","Đậm nhạt %","Chữ đậm")): self.L(o,s,MO).grid(row=d,column=2+j,padx=4,pady=(8,2))
+            d+=1
+            for k,ten,khoa,cot in ds:
+                q=kieu[k]
+                bat=self.cfg[khoa] if khoa else q["hien"]
+                self.N(o,"Bật" if bat else "Tắt",(lambda khoa=khoa,bat=bat:self.luu(**{khoa:not bat})) if khoa else (lambda k=k,bat=bat:doi(k,hien=not bat)),bat,width=4).grid(row=d,column=0,pady=1)
+                self.L(o,ten,CHU if bat else MO).grid(row=d,column=1,sticky="w",padx=8)
+                for j,c in enumerate("cnm"):
+                    if c not in cot: continue
+                    n,a,b=KIEU_COT[c]
+                    e=tk.Entry(o,width=6,bg=NUT,fg=VANG,insertbackground=CHU,bd=0,justify="center",font=("Segoe UI",10,"bold"),highlightthickness=1,highlightbackground=MO,highlightcolor=XANH)
+                    self.so.gan(e,("kieu",k,n),q[n],lambda v,k=k,n=n:doi(k,**{n:v}),a,b)
+                    e.grid(row=d,column=2+j,padx=4,ipady=2)
+                if "d" in cot: self.N(o,"Đậm" if q["dam"] else "Thường",lambda k=k,q=q:doi(k,dam=not q["dam"]),q["dam"],width=7).grid(row=d,column=5,padx=4)
+                if q!=kieu_goc(k): self.N(o,"↺",lambda k=k:self.luu(kieu={**self.cfg["kieu"],k:kieu_goc(k)})).grid(row=d,column=6)
+                d+=1
+        self.L(self.f,"Cỡ từ 50 tới 300, nét từ 25 tới 600, đậm nhạt từ 10 tới 100. Nút ↺ đưa mục đó về ban đầu.",MO,wraplength=640).pack(anchor="w",pady=(6,0))
+        self.N(self.H(),"Đưa cỡ, độ đậm và nét về ban đầu",lambda:self.luu(co=SO["co"][0],dam=SO["dam"][0],kieu=cau_hinh(None)["kieu"])).pack(side="left")
 
     def t_chi_tiet(self):
         c=self.cfg
@@ -801,24 +852,36 @@ class Bang:
         self.song=song
 
 
+def atlas_mau(d,w,h,cao):
+    """Năm map mẫu cho hình xem thử. cao: chiều cao màn hình game, để cỡ chữ giống trong game."""
+    from tui_atlas_tinh import thong_tin
+    ra=[]
+    for i,(ma,x,y,xong,nd) in enumerate((("MapPort",.12,.2,1,[]),("MapAlpineRidge",.37,.55,0,["Breach","Ritual"]),("MapUberBoss_IronCitadel",.6,.12,0,[]),("PlayerAtlasHideout",.82,.52,0,[]),("MapUberBoss_StoneCitadel",.4,1.9,0,[]))):
+        ra.append({**thong_tin(d,ma,2,xong,True,[],[]),"nd":nd,"stat":[],"rieng":False,"xy":(i,0),"x":x*w,"y":y*h,"w":60,"h":30})
+    ra[3].update(thuong="15x Divine Orb",chu="")
+    return {"nodes":ra,"canh":[(0,i,0,i+1,0) for i in range(4)],"wh":(w,h),"cao":cao,"che":[],"zoom":1.5,"tau":[],"nguoi":None,"ritual":None,"bug_ho":{}}
+
+
 class Thanh:
     """Thanh tìm map tự hiện trên đầu màn hình khi mở Atlas. Kéo chữ "Tìm map" để dời."""
     def __init__(self,at):
         self.at=at
         u=at.m.m.u
+        q=at.cfg["kieu"]["thanh"]
+        self.co,self.mo=q["co"],min(99,q["nhat"])
         c=self.c=tk.Toplevel(at.lop.r,bg=XANH)
         c.withdraw()
         c.overrideredirect(True)
-        c.attributes("-topmost",True)
+        c.attributes("-topmost",True,"-alpha",self.mo/100)     # đặt trước kieu_cua và không bằng đúng 1
         o=tk.Frame(c,bg=NEN2)
         o.pack(fill="both",expand=True,padx=1,pady=1)
         h=tk.Frame(o,bg=NEN2)
         h.pack(fill="x",padx=6,pady=5)
-        N=lambda s,f:tk.Button(h,text=s,command=f,bg=NUT,fg=CHU,bd=0,padx=8,pady=2,font=("Segoe UI",10),cursor="hand2",takefocus=0)
-        keo=tk.Label(h,text="⠿ Tìm map",bg=NEN2,fg=VANG,font=("Segoe UI",11,"bold"),cursor="fleur")
+        N=lambda s,f:tk.Button(h,text=s,command=f,bg=NUT,fg=CHU,bd=0,padx=8,pady=2,font=self.F(10),cursor="hand2",takefocus=0)
+        keo=tk.Label(h,text="⠿ Tìm map",bg=NEN2,fg=VANG,font=self.F(11,"bold"),cursor="fleur")
         keo.pack(side="left",padx=(0,6))
         self.bien=tk.StringVar(c,at.cfg["tim"])
-        e=self.e=tk.Entry(h,textvariable=self.bien,width=28,bg=NUT,fg=CHU,insertbackground=CHU,bd=0,font=("Segoe UI",12))
+        e=self.e=tk.Entry(h,textvariable=self.bien,width=28,bg=NUT,fg=CHU,insertbackground=CHU,bd=0,font=self.F(12))
         e.pack(side="left",ipady=3)
         N("✕",self.xoa).pack(side="left",padx=(4,0))
         N("Mở rộng",at.bang).pack(side="left",padx=(4,0))
@@ -834,6 +897,14 @@ class Thanh:
         keo.bind("<Button-1>",lambda v:setattr(self,"keo",(v.x_root-c.winfo_x(),v.y_root-c.winfo_y())))
         keo.bind("<B1-Motion>",lambda v:c.geometry("+%d+%d"%(v.x_root-self.keo[0],v.y_root-self.keo[1])))
         keo.bind("<ButtonRelease-1>",self.tha)
+
+    def F(self,n,*k):
+        return ("Segoe UI",max(6,round(n*self.co/100)),*k)
+
+    def bo(self):
+        """Đóng hẳn để dựng lại theo cỡ mới."""
+        if self.hen: self.luu()
+        self.c.destroy()
 
     def tha(self,_):
         x,y,w,h=self.kh
@@ -862,6 +933,10 @@ class Thanh:
 
     def nhip(self,kh):
         self.kh,cfg=kh,self.at.cfg
+        m=min(99,cfg["kieu"]["thanh"]["nhat"])
+        if m!=self.mo:
+            self.mo=m
+            self.c.attributes("-alpha",m/100)
         x,y,w,h=kh
         if not self.hen and self.c.focus_get() is not self.e and self.bien.get()!=cfg["tim"]:     # đổi từ Bảng Atlas
             self.bien.set(cfg["tim"])
@@ -895,14 +970,14 @@ class Thanh:
         self.noi=noi
         for v in self.o.winfo_children(): v.destroy()
         if noi[2]:
-            tk.Label(self.o,text="%d Hideout · Giá trị giảm dần"%noi[3],bg=NEN2,fg="#ffcc33",font=("Segoe UI",10,"bold"),anchor="w").pack(fill="x")
+            tk.Label(self.o,text="%d Hideout · Giá trị giảm dần"%noi[3],bg=NEN2,fg="#ffcc33",font=self.F(10,"bold"),anchor="w").pack(fill="x")
         khung=self.o
         if len(noi[2])>5:
             khung=tk.Text(self.o,height=10,width=42,bg=NEN2,bd=0,highlightthickness=0,takefocus=0)
             khung.pack(fill="x")
         for s,xy,b in noi[2]:
             nut=tk.Button(khung,text=s,command=lambda xy=xy,b=b:self.at.chon.pop("hide",None) if b else self.at.chon.update(hide=(xy,"#ffcc33")),bg="#ffcc33" if not b else XANH,fg="#1a1405",bd=0,
-                anchor="w",padx=8,font=("Segoe UI",10,"bold"),cursor="hand2",takefocus=0)
+                anchor="w",padx=8,font=self.F(10,"bold"),cursor="hand2",takefocus=0)
             if khung is self.o:
                 nut.pack(fill="x",pady=(0,3))
             else:
@@ -910,8 +985,8 @@ class Thanh:
                 khung.insert("end","\n")
                 nut.bind("<MouseWheel>",lambda e:khung.yview_scroll(-1 if e.delta>0 else 1,"units"))
         if khung is not self.o: khung.configure(state="disabled")
-        if noi[0]: tk.Label(self.o,text=noi[0],bg=NEN2,fg=MO,font=("Segoe UI",9),anchor="w").pack(fill="x")
+        if noi[0]: tk.Label(self.o,text=noi[0],bg=NEN2,fg=MO,font=self.F(9),anchor="w").pack(fill="x")
         else: tk.Frame(self.o,bg=NEN2,height=1).pack()
         for s,xy,b in noi[1]:
             tk.Button(self.o,text=s,command=lambda xy=xy,b=b:self.at.chon.pop("tim",None) if b else self.at.chon.update(tim=(xy,XANH)),bg=XANH if b else NUT,fg=NEN if b else CHU,bd=0,
-                anchor="w",padx=8,font=("Segoe UI",10),cursor="hand2",takefocus=0).pack(fill="x",pady=(0,3))
+                anchor="w",padx=8,font=self.F(10),cursor="hand2",takefocus=0).pack(fill="x",pady=(0,3))

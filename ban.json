@@ -1,16 +1,29 @@
 {
- "ban": "18.20",
+ "ban": "18.21",
  "moi": [
-  "Sửa lỗi: có đường nối thì bản đồ Tab và minimap không vẽ gì của Expedition. Nay hiện lại đường nối, số quả và giá.",
-  "Expedition: cột có thưởng từ 1 divine hiện giá nền vàng trên bản đồ Tab và minimap, tính cả Divine Orb và số lượng. Trước đây các cột thưởng currency bị bỏ sót.",
-  "Bảng Runeshape: thưởng dưới 1 divine không còn được tính khi chọn dòng. Cùng rune lan và cùng số đợt quái thì chọn dòng nhiều rune tím hơn. Chữ CHỌN không che rune nữa.",
-  "Atlas, trang Hideout: chỉ đường tới tất cả hideout có thưởng, bật sẵn. Danh sách xếp theo giá giảm dần, có công tắc cho hideout ngoài màn hình và danh sách dưới thanh tìm map.",
-  "Atlas: mũi tên ra ngoài màn hình ghi số bước trên tia và chạy theo ngay khi bạn kéo bản đồ.",
-  "Auto Flip (thử nghiệm) có trang riêng trên trang web và nút mở trong Overlay PoE. Trang ghi rõ còn thiếu gì nếu chưa chạy được.",
-  "Số đều gõ thẳng, phím đều nhấn để đặt: bỏ các nút mức có sẵn ở Cất đồ Stash, Macro click, Bảng giá, Farm, Bàn craft và Tài sản.",
-  "Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Auto Flip chưa chạy lần nào trong game thật."
+  "Mọi phím tắt đặt bằng cách nhấn phím: bấm vào ô, nhấn phím là xong, kể cả Life, Mana và luật của Auto Flask, và trên trang web. Phím không dùng được thì có lý do ngay cạnh ô.",
+  "Auto Flask nhận thêm F1 tới F12, Insert, Home, Space, phím số bên phải và các phím dấu.",
+  "Bảng Runeshape chọn theo thứ tự mới: rune lan đẹp trước, không có thì nhiều wave nhất, rồi nhiều rune đẹp nhất, rồi thưởng từ 1 divine. Life và Rebirth không còn là rune đẹp.",
+  "Expedition: cột ở xa nhưng cùng bãi nay được tính vào đường nối. Thấy thêm cột khi đang đặt thuốc thì nút ghi có mấy cột mới, bấm để tính lại.",
+  "Nút Tính lại nằm đúng trên ô thuốc. Chữ dưới đất không đè lên bảng Runeshape đang mở.",
+  "Atlas, trang Hiển thị: chỉnh riêng cỡ chữ, độ đậm, độ dày nét và bật tắt từng mục, có hình xem thử. Tầm đường đi đặt được tới 2000 bước, mặc định cũng là 2000.",
+  "Sửa lỗi cửa sổ cài đặt nhấp nháy.",
+  "Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật."
  ],
  "nhat_ky": [
+  [
+   "18.21",
+   [
+    "Mọi phím tắt đặt bằng cách nhấn phím: bấm vào ô, nhấn phím là xong, kể cả Life, Mana và luật của Auto Flask, và trên trang web. Phím không dùng được thì có lý do ngay cạnh ô.",
+    "Auto Flask nhận thêm F1 tới F12, Insert, Home, Space, phím số bên phải và các phím dấu.",
+    "Bảng Runeshape chọn theo thứ tự mới: rune lan đẹp trước, không có thì nhiều wave nhất, rồi nhiều rune đẹp nhất, rồi thưởng từ 1 divine. Life và Rebirth không còn là rune đẹp.",
+    "Expedition: cột ở xa nhưng cùng bãi nay được tính vào đường nối. Thấy thêm cột khi đang đặt thuốc thì nút ghi có mấy cột mới, bấm để tính lại.",
+    "Nút Tính lại nằm đúng trên ô thuốc. Chữ dưới đất không đè lên bảng Runeshape đang mở.",
+    "Atlas, trang Hiển thị: chỉnh riêng cỡ chữ, độ đậm, độ dày nét và bật tắt từng mục, có hình xem thử. Tầm đường đi đặt được tới 2000 bước, mặc định cũng là 2000.",
+    "Sửa lỗi cửa sổ cài đặt nhấp nháy.",
+    "Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật."
+   ]
+  ],
   [
    "18.20",
    [
@@ -179,34 +192,26 @@
     "Plugin mới Profit map (Ctrl+Alt+P): bảng ghim trong game có tiền phiên này, mỗi giờ, mỗi map, các map gần đây và đồ vừa nhặt. Chung sổ với Sổ profit, mục Theo map trên web.",
     "Mỗi plugin có cài đặt riêng. Cài đặt chung để bật tắt plugin, giao diện và phím của overlay."
    ]
-  ],
-  [
-   "18.1",
-   [
-    "Mỗi khung trong game giờ là một cửa sổ riêng: nắm khung nào thì kéo khung đó, chỗ đặt được nhớ riêng. Góc khung có ổ khóa (khóa rồi thì đứng yên, chuột bấm xuyên qua) và dấu X để tắt.",
-    "Khung nhắc và các trang hiện cùng lúc, không còn thay nhau.",
-    "Tạm gỡ plugin DPS kỹ năng."
-   ]
   ]
  ],
  "tep": {
-  "tui_atlas.py": "338fe93d1a3e337868be153af3eb75a5db0ec9b78feb45e192c51bc047d6cd8f",
+  "tui_atlas.py": "6d04c4b5644869beecfb52c72b33a3a0364ec488ac78b8ca6265b9190903ed0f",
   "tui_atlas_doc.py": "1fcfb1b8a268c9541ed57ec7f181aab8f9aeda5ccef13a5449e5508b8df6f9f2",
   "tui_atlas_tinh.py": "ea274346eedda55024bd21a45b636fec3f23506ab796fd5f4c49110778f5aad0",
-  "tui_atlas_luat.py": "b03ee971603e128a5918dce13c7ef78139ad449e4a66bc6134df21c45e35b02d",
-  "tui_atlas_bang.py": "2e5ad3688975955eea1d9cf4098103231357f88484e0542eba7f2a00a44bb185",
+  "tui_atlas_luat.py": "3fb7b29911cef838122a3a73f10486220cfc3ba9065b33abfe457b96e41b59da",
+  "tui_atlas_bang.py": "5111a276fd6b46525d3a8b9ae180dab2586ce79c6e21e1892a0868a7b0e3ee31",
   "tui_atlas_tran.py": "a25be001456d7ec9192036ac257c650ae90396acf5649f29d23ef0fd0444639d",
   "tui_atlas_hinh.json": "2bd92876a8e850ed3749990d5cb67823bc7cbb94c338697372e9ec2a9cc6175c",
   "tui_atlas_ten.json": "07a3d8a6c9e7f40f74a9539288e4d16c8dd5e2a2a3d62ef9da1740913cfc6a6a",
-  "tui_nhat.py": "f0e92db2d8cc21b20457c15a661271bfbb8bdfd5b1bbb2d5e31f501527606a83",
-  "tui_so.py": "cfc6fe37b803c3ef7650dabc030f41c37bb7a1391e4262b37643db426b2550b4",
+  "tui_nhat.py": "c6e8204525ffcbd73cc0628fd9cd8d603adca91427fc6db25f21dd2485e369bf",
+  "tui_so.py": "ea45f722bc44fc4437630d06996a6fc8f13a8b6d3cbbe5baeaaa081fdad11b47",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "104c4f77eac34f94851e1e34ce4a04ce6474edda76fa613a93724ff494cdfc17",
-  "overlay.py": "5148d0d76bca2e82d1ee4fdf084a9ad38bcde14c8ebb6c79e6581de1adefcbce",
+  "flip_poe2.py": "1f49f83d5cdcd56dc49ab5020746bc1408ef890200954b741b1c2d3eb17a9c2e",
+  "overlay.py": "e29fadaad495b5fdf5f03f9dd6edd0355fc1ff89fc8410bedf3d2fb3833a0a21",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
-  "capnhat.py": "0f7cf7417be53f11c84bbd934b29f7f135f6a3bdfd5da39123e120413b4dfe03",
+  "capnhat.py": "2059fa1333568d42b954829f642fd1026bee96ce415294861b210e7a1b476492",
   "giaodien.html": "73128efbef1bd79985060aeb09be27c811ba7cb8dea701de14cd0f7a24b042c3",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "7a5759de04780fbb936f2d7266049d6f15b63d990e5c25a78a9f0f31e38e9bf8",
@@ -220,16 +225,16 @@
   "taisan.js": "a09623886280fe03b097f6929496db9542808eadfa211506b601dc13be863efa",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "2529de639664c5487b41a4e09f7bf62dfc925799211a5657ac75e035c1bfd02f",
+  "tui_may.py": "4dd415a45fbddcd4d3042fbc7ceaa74ff9505cb78f35e26c3ebf8d16c78176e9",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
   "tui_rune.json": "9fb0cfc4038563e5909fcf59b9978778080b5ae78d9d07949aa3ab904640a80f",
-  "tui_flask.py": "0de2b2528b95ca4c85c0f7eb39853273f5c7f5477132c586ab3d4aec4e63c354",
-  "tui_rune.py": "587e8015fa381bb9f666c677eedce8bf68fa1e44d4d38d6f8f0a2bd4d0f669d6",
+  "tui_flask.py": "f6c0a93bccbf25d89be9013f5d23c9ee0da2c6d1bc9c4c798209a2d9f44158bb",
+  "tui_rune.py": "b0f9364b55be48a2933701a10891bf49620fefcfc221e97042b5a334e8176b29",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
-  "caidatlop.js": "e00d8ad35ce355afab3e85652e598ab57b5c19cd712ded94b8b3e9317add1eac",
+  "caidatlop.js": "28f5a5ed855c5a195cbe28187e1dc9b9ab5a084c7222effee7d1becaa6ee9a69",
   "tracuu.js": "8a0234fbcbc52c29dbd3749d83c17cf9feeeccd03dfe0355fbd1ee340488697c",
   "tracuu.json": "49a1980792f71604c58cf76f672e5a86c197990719cee725812a016e2a0b8263",
   "timnhanh.js": "f2f8d358a327e50e21afd6ce2901cf289b71c6265e6046420e001f0e0b68077a",
@@ -256,7 +261,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "28898539f1962c38c65204901214896f432987ffa0fed8109493bd3ccd304957",
+  "DOC TRUOC.txt": "ee68a8c62888a9518751d72adac7d3803accbf02b871518c3a7384e4e3309b53",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",
@@ -270,8 +275,9 @@
   "tui_guong.py": "c3df27cd880d69dc8b560131d27ebc5e5d70b9f3f70ba24e6e77ae40d24f7ab0",
   "tui_cat.py": "45e96829b7911b24ea8bc04e29025737fab0aa1d6fcfa2b627359a658b16dad4",
   "tui_macro.py": "9061428f10007e0fd0b09448f1e4d296bfccc6a8eeaeed8c8edf9ce02efee9a0",
-  "tui_huong.py": "c444e36fafc766bfb7a3c865390586aaea8c684f222be34ac78fcbedf316ca43",
+  "tui_huong.py": "1b9fee0141b0aa3fe21a467fa444d271a54b4f30fc076b22e3c795379590651a",
   "tu_flip.py": "3c28940d99c55a9905871ea7a90b1bfe117f50608482e2ab61ba0e7218bd4f98",
-  "tui_chup.py": "9ca903c9e8fde4c55ae47bfa993f86f547bfb4ad82163167cd27105bb1b0c3fb"
+  "tui_chup.py": "9ca903c9e8fde4c55ae47bfa993f86f547bfb4ad82163167cd27105bb1b0c3fb",
+  "tui_phim.py": "3c81650d93953fcf31d8a30c3bf766a70581f41c3e62880e37c5e829a796cc80"
  }
 }

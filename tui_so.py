@@ -39,7 +39,7 @@ class GoSo:
         if moi or sach and v != e.v:
             e.v = v
             self.dien(e, chu_so(v))
-        self.ds[ma] = e
+        self.ds[ma], e.ma = e, ma
         if moi:
             e.mau = e.cget("fg")
             e.configure(validate="key", validatecommand=(self.kt, "%P", "1" if a < 0 else "0", "1" if nguyen else "0"))
@@ -84,7 +84,7 @@ class GoSo:
 
     def chot(self, e, cuoi=False):
         """Áp dụng chữ trong ô. cuoi: đã gõ xong, số ngoài khoảng được kéo về mức gần nhất, ô trống lấy lại số cũ."""
-        if not e.winfo_exists():
+        if self.ds.get(e.ma) is not e or not e.winfo_exists():     # ô của trang cũ sắp bị thay: ô mới đã giữ chữ đang gõ
             return False
         self.huy()
         v = self.doc(e)

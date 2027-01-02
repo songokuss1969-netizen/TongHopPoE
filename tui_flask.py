@@ -5,6 +5,7 @@ Mốc lấy từ GameOffsets của bản GameHelper đi kèm trên máy, CHƯA x
 Game cập nhật làm lệch mốc thì sửa ở MOC. Cách tìm lại: so với GameOffsets của bản GameHelper mới.
 """
 import math, struct, threading, time
+from tui_phim import ten_mot
 
 MOC = {
     # từ InGameState
@@ -62,7 +63,7 @@ def so(v, goc, a, b, nguyen=True):
 
 
 def phim_dung(v):
-    return isinstance(v, str) and len(v) == 1 and v.isascii() and v.isalnum()
+    return ten_mot(v)
 
 
 def doc_dk(q):
@@ -90,7 +91,7 @@ def cau_hinh(q=None):
     ds = q.get("binh") if isinstance(q.get("binh"), dict) else {}
     for ma, (nguong, phim) in BINH_GOC.items():
         b = ds.get(ma) if isinstance(ds.get(ma), dict) else {}
-        r["binh"][ma] = {"bat": co(b, "bat", False), "nguong": so(b.get("nguong"), nguong, 1, 99), "phim": b["phim"].upper() if phim_dung(b.get("phim")) else phim,
+        r["binh"][ma] = {"bat": co(b, "bat", False), "nguong": so(b.get("nguong"), nguong, 1, 99), "phim": phim_dung(b.get("phim")) or phim,
                          "cho": so(b.get("cho"), 500, 100, 60000), "xet_charge": co(b, "xet_charge", True), "xet_tac_dung": co(b, "xet_tac_dung", True),
                          "giu_lai": so(b.get("giu_lai"), 0, 0, 200)}
     r["luat"] = []
@@ -99,8 +100,8 @@ def cau_hinh(q=None):
             continue
         vao = l["dk"] if isinstance(l.get("dk"), list) else []
         dk = [d for d in map(doc_dk, vao[:SO_DK]) if d]
-        du = len(dk) == len(vao) and phim_dung(l.get("phim"))      # mất một điều kiện là luật dễ bấm hơn ý người dùng, nên tắt luật
-        r["luat"].append({"ten": (l["ten"].strip()[:30] if isinstance(l.get("ten"), str) else "") or "Luật", "phim": l["phim"].upper() if phim_dung(l.get("phim")) else "",
+        du = len(dk) == len(vao) and bool(phim_dung(l.get("phim")))      # mất một điều kiện là luật dễ bấm hơn ý người dùng, nên tắt luật
+        r["luat"].append({"ten": (l["ten"].strip()[:30] if isinstance(l.get("ten"), str) else "") or "Luật", "phim": phim_dung(l.get("phim")),
                           "nghi": so(l.get("nghi"), 1.0, .1, 60, False), "bat": co(l, "bat", False) and du and bool(dk), "dk": dk})
     return r
 

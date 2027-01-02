@@ -42,11 +42,53 @@ MAC = {"xong":True,"khoa":False,"mo":False,"canh":False,"diem":False,"nd":True,"
     "vung":True,"tau":True,"bien_trong":True,"ritual":True,"ritual_bang":True,"ho_duong":True,"ho_xa":True,"ho_ds":True,"hideout":True,"hideout_bug":True,
     "tran":True,"tran_bang":False,"doi":True,"tuyen":True,"tuyen_mo":False,"so_node":False,
     "thanh":True,"icon":True,"phe":False,"ho_bao":True,"nang_cao":False,"phe_gon":True,"nhat_ky":False,"thang":False}
-SO = {"tam_map":(0,0,500),"ho_div":(10,1,5000),"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(0,0,50),"tim_xa":(0,0,50),"net":(100,50,400),"co":(100,60,200),"thua":(8,2,30),
-    "icon_co":(20,14,48),"lech_x":(0,-60,60),"lech_y":(0,-60,60),"vien":(1,1,6),"canh_day":(1,1,5),"phe_phut":(30,5,60),
+BUOC = 2000
+SO = {"tam_map":(0,0,BUOC),"ho_div":(10,1,5000),"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(0,0,50),"tim_xa":(0,0,50),"co":(100,60,200),"dam":(100,20,100),"thua":(8,2,30),
+    "lech_x":(0,-60,60),"lech_y":(0,-60,60),"phe_phut":(30,5,60),
     "thanh_x":(500,0,1000),"thanh_y":(70,0,980),"phe_x":(995,100,1000),"phe_y":(900,100,1000)}
-BUOC = 25
 BAN = 12
+# Kiểu hiện của từng thứ: khóa, tên, khóa bật tắt có sẵn trong MAC (rỗng thì bật tắt ở đây), các cột chỉnh được.
+# Cột: c cỡ %, n độ dày nét %, m đậm nhạt %, d chữ đậm.
+KIEU = (
+    ("Chữ và nhãn",(("ten","Tên map","","cmd"),("phu","Dòng nhỏ: trạng thái, biome, nội dung","","cmd"),("icon","Icon nội dung","icon","c"),("nen","Nền tối sau chữ","",""),("vien","Viền quanh nhãn","","nm"),
+        ("ho","Thưởng Hideout","hideout","cmd"),("ritual","Thưởng Ritual","ritual","cnmd"),("vung","Tên vùng khi thu nhỏ","vung","cmd"))),
+    ("Đường kẻ và mũi tên",(("day","Sợi nối nhãn với map","","nm"),("duong","Đường chỉ tới đích","","nm"),("mtd","Mũi tên nhỏ trên đường","","cm"),("vong","Vòng tròn quanh đích","","cnm"),("canh","Đường nối giữa các map","canh","nm"),
+        ("mui","Mũi tên chỉ ra ngoài màn hình","muiten","cmd"),("tia","Sợi kẻ tới mũi tên đó","","nm"),("buoc","Số bước trên sợi kẻ","","cmd"))),
+    ("Bảng",(("thanh","Thanh tìm map và danh sách","thanh","cm"),("the","Thẻ khi rê chuột","the","cmd"),("phe","Bảng faction","phe","cm"),("tran","Gợi ý xếp trận","tran","cnm"))),
+)
+KIEU_COT = {"c":("co",50,300),"n":("net",25,600),"m":("nhat",10,100)}
+
+
+def kieu_goc(k):
+    return {"hien":True,"co":100,"net":100,"nhat":100,"dam":k=="ten"}
+
+
+def doc_kieu(q):
+    """Kiểu hiện đã lưu. Bản cũ chưa có thì lấy lại cỡ icon và các độ dày người chơi từng đặt."""
+    x=q.get("kieu")
+    if not isinstance(x,dict):
+        cu=lambda k,mac:q[k]*100//mac if type(q.get(k)) is int else 100
+        x={"icon":{"co":cu("icon_co",20)},"vien":{"net":cu("vien",1)},"canh":{"net":cu("canh_day",1)},"duong":{"net":cu("net",100)}}
+    ra={}
+    for _,ds in KIEU:
+        for k,*_ in ds:
+            y=x.get(k) if isinstance(x.get(k),dict) else {}
+            g=ra[k]=kieu_goc(k)
+            g.update({n:y[n] for n in ("hien","dam") if type(y.get(n)) is bool})
+            g.update({n:nguyen(y.get(n),100,a,b) for n,a,b in KIEU_COT.values()})
+    return ra
+
+
+def nhat(m,p):
+    """Màu nhạt đi: trộn về màu tối của nền Atlas."""
+    if p>=100 or not m: return m
+    return "#"+"".join("%02x"%round(int(m[i:i+2],16)*p/100+18*(1-p/100)) for i in (1,3,5))
+
+
+def sang(m):
+    return (int(m[1:3],16)*3+int(m[3:5],16)*6+int(m[5:7],16))/10
+
+
 # Ba mức hiện trên Atlas: tên, lời giải thích, các khóa được đặt.
 MUC_HIEN = (
     ("Gọn","Chỉ hiện map đang tìm, map muốn tới và hideout có đồ giá trị.",{"xong":True,"khoa":True,"mo":True,"diem":False,"nd":True,"icon":True,"bien":True,"vung":False}),
@@ -79,7 +121,7 @@ def nguyen(v,mac,a,b):
 
 def doc_muc(x,m="",c=CAM,b=True):
     x=x if isinstance(x,dict) else {}
-    return {"m":m or chu(x.get("m"),120),"mau":mau(x.get("mau"),c),"bat":x["bat"] if type(x.get("bat")) is bool else b,"buoc":nguyen(x.get("buoc"),BUOC,0,500)}
+    return {"m":m or chu(x.get("m"),120),"mau":mau(x.get("mau"),c),"bat":x["bat"] if type(x.get("bat")) is bool else b,"buoc":nguyen(x.get("buoc"),BUOC,0,BUOC)}
 
 
 def cau_hinh(q):
@@ -89,6 +131,7 @@ def cau_hinh(q):
         q={**q,**MUC_HIEN[1][2],"phe":False,"canh":False,"so_node":False}
     r={k:q[k] if type(q.get(k)) is bool else v for k,v in MAC.items()}
     r.update({k:nguyen(q.get(k),*v) for k,v in SO.items()})
+    r["kieu"]=doc_kieu(q)
     r["tim"]=chu(q.get("tim"),120)
     r["tim_nd"],r["muon"],r["an_biome"]=(ds_chu(q.get(k)) for k in ("tim_nd","muon","an_biome"))
     r["ho_mon"]=ds_chu(q["ho_mon"],60) if isinstance(q.get("ho_mon"),list) else list(QUY)

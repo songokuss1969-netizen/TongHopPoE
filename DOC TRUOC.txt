@@ -298,6 +298,16 @@ BẢN 18.20
 - Số đều gõ thẳng, phím đều nhấn để đặt: bỏ các nút mức có sẵn ở Cất đồ Stash, Macro click, Bảng giá, Farm, Bàn craft và Tài sản.
 - Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Auto Flip chưa chạy lần nào trong game thật.
 
+BẢN 18.21
+- Mọi phím tắt đặt bằng cách nhấn phím: bấm vào ô, nhấn phím là xong, kể cả Life, Mana và luật của Auto Flask, và trên trang web. Phím không dùng được thì có lý do ngay cạnh ô.
+- Auto Flask nhận thêm F1 tới F12, Insert, Home, Space, phím số bên phải và các phím dấu.
+- Bảng Runeshape chọn theo thứ tự mới: rune lan đẹp trước, không có thì nhiều wave nhất, rồi nhiều rune đẹp nhất, rồi thưởng từ 1 divine. Life và Rebirth không còn là rune đẹp.
+- Expedition: cột ở xa nhưng cùng bãi nay được tính vào đường nối. Thấy thêm cột khi đang đặt thuốc thì nút ghi có mấy cột mới, bấm để tính lại.
+- Nút Tính lại nằm đúng trên ô thuốc. Chữ dưới đất không đè lên bảng Runeshape đang mở.
+- Atlas, trang Hiển thị: chỉnh riêng cỡ chữ, độ đậm, độ dày nét và bật tắt từng mục, có hình xem thử. Tầm đường đi đặt được tới 2000 bước, mặc định cũng là 2000.
+- Sửa lỗi cửa sổ cài đặt nhấp nháy.
+- Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật.
+
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
