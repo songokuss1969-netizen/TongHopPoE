@@ -2,14 +2,14 @@
 import threading,time
 import tkinter as tk
 from tkinter import colorchooser
-from tui_atlas_luat import BUOC,CHINH,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
+from tui_atlas_luat import FALLEN,BUOC,CHINH,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
 from tui_so import GoSo
 
 NEN,NEN2,NUT,CHU,MO,VANG,XANH="#131c23","#1b262f","#273541","#e8edf1","#93a3b0","#ffe5ac","#7fd8c4"
 MAU_TUYEN=("#4dc3ff","#ff9f43","#7bed9f","#ff6b81","#c79bff","#ffe066","#5eead4","#f78fb3")
 CONG_TAC=(("Nhãn",(("xong","Ẩn map đã xong"),("khoa","Ẩn map chưa mở / khóa cổng"),("mo","Ẩn map chạy được"),("bien_trong","Ẩn map Ocean không có mod đang tìm"),("diem","Điểm đánh giá"),
         ("nd","Nội dung map"),("bien","Viền theo biome"),("the","Thẻ chi tiết khi rê chuột"),("icon","Icon nội dung trên nhãn"),("thanh","Thanh tìm map khi mở Atlas"),("so_node","Số thứ tự node"))),
-    ("Đường đi",(("canh","Mọi cạnh của Atlas"),("duong","Đường tới mục tiêu"),("thang","Vẽ thẳng, không theo cạnh"),("tim_duong","Đường tới map đang tìm"),("unique","Đường tới mọi Unique map"),("lineage","Đường tới map Lineage gem"),
+    ("Đường đi",(("canh","Mọi cạnh của Atlas"),("duong","Đường tới mục tiêu"),("thang","Kẻ từ tâm màn hình"),("tim_duong","Đường tới map đang tìm"),("unique","Đường tới mọi Unique map"),("lineage","Đường tới map Lineage gem"),
         ("arbiter","Đường tới map Arbiter"),("muiten","Mũi tên chỉ đích ngoài màn hình"),("tau","Tàu trong sương và cạnh của khối biển"))),
     ("Khác",(("vung","Gộp vùng khi thu nhỏ"),("ritual","Đoán thưởng Ritual trên map"),("ritual_bang","Liệt kê đường Ritual"),("hideout","Nhãn thưởng hideout"),("hideout_bug","Cảnh báo map lỗi thưởng hideout"),
         ("ho_bao","Báo hideout có đồ giá trị"),("tuyen","Tên quân trên trạm tuyển"),("tran","Gợi ý xếp trận"),("tran_bang","Khung chữ cạnh bảng trận"),("doi","Gợi ý đội hình"),("debug","Tự mở bảng này"))))
@@ -27,7 +27,7 @@ class Bang:
         self.trang=getattr(at,"trang","Tìm map")
         p=self.r=tk.Toplevel(at.lop.r,bg=NEN)
         p.title("Flip • Tìm map & chỉ đường")
-        p.attributes("-topmost",True)
+        p.attributes("-topmost",True,"-toolwindow",True)      # không chiếm chỗ dưới taskbar
         p.geometry(getattr(at,"cho_bang","")or "700x600")
         p.minsize(460,320)
         p.protocol("WM_DELETE_WINDOW",at.bang)
@@ -249,10 +249,26 @@ class Bang:
         if self.song: self.song()
 
     # ---- chỉ đường: bản gọn của trang Mục tiêu
+    def nut_fallen(self):
+        bat=self.cfg["tim"]==FALLEN
+        def doi():
+            self.at.chon.pop("tim",None)
+            self.luu(tim="" if bat else FALLEN,tim_nd=[],tim_biome=[])
+        return (("✓  " if bat else "     ")+"Fallen Skies",doi,bat)
+
     def t_duong(self):
+        c=self.cfg
+        h=self.H()
+        for ten,v in (("Theo đường nối",False),("Từ giữa màn hình",True)):
+            self.N(h,ten,lambda v=v:self.luu(thang=v,duong=True,tim_duong=True,muiten=True,tim_xa=0,muiten_xa=0),c["duong"] and c["thang"]==v).pack(side="left",padx=(0,5))
+        self.L(h,"Tối đa").pack(side="left",padx=(6,0))
+        self.dem(h,"tam_map",c["tam_map"],0,500,lambda v:self.luu(tam_map=v),"bước","left")
+        self.N(h,"Hiện tất cả",lambda:self.luu(tam_map=0,tim_xa=0,muiten_xa=0,duong=True,tim_duong=True,muiten=True),not c["tam_map"]).pack(side="left",padx=4)
+        if c["tam_map"]:
+            self.L(self.f,"Hiện mục tiêu cách map đã mở tối đa %d bước."%c["tam_map"],VANG).pack(anchor="w")
         d,ds=self.at.data,self.cfg["nhom"]
         self.L(self.f,"Bạn muốn tới đâu? Bật loại nào thì tool vẽ đường tới mọi map loại đó.",VANG,True).pack(anchor="w")
-        self.luoi(None,[(("✓  " if g["bat"] else "     ")+NHOM_TEN.get(g["khoa"],g["ten"]),lambda i=i,g=g:self.sua_nhom(i,bat=not g["bat"]),g["bat"]) for i,g in enumerate(ds) if g["khoa"] or g["ten"]!=CUA_TOI],2)
+        self.luoi(None,[(("✓  " if g["bat"] else "     ")+NHOM_TEN.get(g["khoa"],g["ten"]),lambda i=i,g=g:self.sua_nhom(i,bat=not g["bat"]),g["bat"]) for i,g in enumerate(ds) if g["khoa"] or g["ten"]!=CUA_TOI]+[self.nut_fallen()],2)
         self.L(self.f,"Thêm map hoặc nội dung khác",VANG,True).pack(anchor="w",pady=(10,0))
         h=self.H()
         gy=tk.Frame(self.f,bg=NEN)

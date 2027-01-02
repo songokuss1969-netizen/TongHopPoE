@@ -1,16 +1,29 @@
 {
- "ban": "18.18",
+ "ban": "18.19",
  "moi": [
-  "Thêm mục Hướng dẫn trong cửa sổ Overlay PoE: cách dùng từng plugin, phím tắt và cách xử lý khi không chạy. Trang của mỗi plugin có nút Cách dùng, bấm là tới đúng bài.",
-  "Profit map có nút Xóa hết dữ liệu farm ở cuối mục Farm, hỏi lại rồi mới xóa. Xóa mọi map, loot và tổng kết, cả trên trang web. Cost và cài đặt vẫn giữ.",
-  "Plugin mới Cất đồ Stash, tắt sẵn: mở Stash và túi thì có hai nút cạnh túi. Tự chia tab cất theo Affinity, Vào tab này cất hết vào tab đang mở. Đánh dấu được ô muốn giữ lại. Nhấn Esc hoặc kéo chuột để ",
-  "Plugin mới Macro click, tắt sẵn: giữ Ctrl rồi giữ chuột trái thì click liên tục, chỉnh delay từ 20 tới 1000 ms.",
-  "Nút bánh răng chuyển lên mép trên màn hình, không còn che nút ở khung party. Nắm kéo được sang chỗ khác, tool nhớ chỗ đó.",
-  "Bảng Runeshape Combinations: sửa lỗi dấu lúc hiện lúc không. Tool tự dò khi bảng lệch vài điểm ảnh và giữ dấu trong lúc đọc lại.",
-  "Bấm X ở cửa sổ Overlay PoE là ẩn xuống cạnh đồng hồ, overlay vẫn chạy. Muốn tắt thì bấm Thoát hẳn.",
-  "Cất đồ Stash và Macro click tự bấm chuột trong game, có thể làm tài khoản bị khóa."
+  "Auto Flip (thử nghiệm): trang web, mục Kèo, game PoE 2. Bấm ＋ Auto Flip ở kèo đổi vòng, tool tự đặt lệnh trên Currency Exchange. Chỉ chạy khi bạn bấm. Có thể mất vốn hoặc bị khóa tài khoản.",
+  "Expedition: tới bãi là tự tính đường nối khi chưa đặt quả nào. Đặt lệch hay hoàn tác thì bấm nút ở trên ô thuốc để tính lại. Chỉ dẫn chỉ ẩn khi bãi đã nổ, hai bãi gần nhau tính riêng.",
+  "Chế độ Đi party: tính chung đường nối và dòng rune, ưu tiên rune đẹp và nhiều đợt quái. Đường nối ít bỏ sót cột hơn.",
+  "Bảng Runeshape: khung xanh và chữ CHỌN ở dòng nên bấm, giá ngay trong dòng, kèm rune sẽ lan sang cột sau. Không chỉ cách chọn ở cột đã dùng Liquid Verisium.",
+  "Atlas: kẻ đường từ giữa màn hình tới map, mỗi map ngoài màn hình có một mũi tên, giới hạn số bước, thêm nút Fallen Skies. Map đã xong không bị chỉ nữa.",
+  "Chụp màn hình game bằng Ctrl + Alt + G, dán được ngay bằng Ctrl + V. Đổi phím ở Cài đặt chung, mục Chụp ảnh.",
+  "Pickup Helper: đặt phím bằng cách bấm ô rồi nhấn phím. Chuột phải ở biểu tượng cạnh đồng hồ có Khởi động lại. Cửa sổ trong game không còn hiện dưới taskbar.",
+  "Các phần mới này chưa được thử đầy đủ với game thật, Auto Flip chưa thử lần nào."
  ],
  "nhat_ky": [
+  [
+   "18.19",
+   [
+    "Auto Flip (thử nghiệm): trang web, mục Kèo, game PoE 2. Bấm ＋ Auto Flip ở kèo đổi vòng, tool tự đặt lệnh trên Currency Exchange. Chỉ chạy khi bạn bấm. Có thể mất vốn hoặc bị khóa tài khoản.",
+    "Expedition: tới bãi là tự tính đường nối khi chưa đặt quả nào. Đặt lệch hay hoàn tác thì bấm nút ở trên ô thuốc để tính lại. Chỉ dẫn chỉ ẩn khi bãi đã nổ, hai bãi gần nhau tính riêng.",
+    "Chế độ Đi party: tính chung đường nối và dòng rune, ưu tiên rune đẹp và nhiều đợt quái. Đường nối ít bỏ sót cột hơn.",
+    "Bảng Runeshape: khung xanh và chữ CHỌN ở dòng nên bấm, giá ngay trong dòng, kèm rune sẽ lan sang cột sau. Không chỉ cách chọn ở cột đã dùng Liquid Verisium.",
+    "Atlas: kẻ đường từ giữa màn hình tới map, mỗi map ngoài màn hình có một mũi tên, giới hạn số bước, thêm nút Fallen Skies. Map đã xong không bị chỉ nữa.",
+    "Chụp màn hình game bằng Ctrl + Alt + G, dán được ngay bằng Ctrl + V. Đổi phím ở Cài đặt chung, mục Chụp ảnh.",
+    "Pickup Helper: đặt phím bằng cách bấm ô rồi nhấn phím. Chuột phải ở biểu tượng cạnh đồng hồ có Khởi động lại. Cửa sổ trong game không còn hiện dưới taskbar.",
+    "Các phần mới này chưa được thử đầy đủ với game thật, Auto Flip chưa thử lần nào."
+   ]
+  ],
   [
    "18.18",
    [
@@ -168,35 +181,27 @@
     "Overlay chia ba mục: Leveling (boss, đường đi, việc trong khu, thưởng, farm exp), DPS kỹ năng, và Cài đặt. Bảng trong game và web giống nhau. Web có nút Overlay ở cột trái.",
     "Plugin mới DPS kỹ năng (Ctrl+Alt+D): chép mã build từ poe.ninja hoặc link pobb.in, bấm Nạp build vừa chép, overlay hiện DPS từng kỹ năng. Số do bộ tính Path of Building ra, không phải đo trong trận."
    ]
-  ],
-  [
-   "17.9",
-   [
-    "Overlay báo khi bạn lệch cấp với khu nên bị trừ exp, ghi còn nhận bao nhiêu phần trăm và chỗ farm tốt nhất. Tắt được trong bảng chỉnh.",
-    "Trang mới \"Farm exp ở đâu\" (Ctrl+Alt+E), mở được cả ở hideout lúc chọn Waystone.",
-    "Công thức exp lấy theo mã nguồn Path of Building bản PoE 2, exp quái lấy từ dữ liệu game (RePoE)."
-   ]
   ]
  ],
  "tep": {
-  "tui_atlas.py": "649bc10082463017240199dc4a7ad263b23e5366f73a3b8c2d57994048cd6ede",
+  "tui_atlas.py": "f752daa62fc3b624e467940f7e049a4990d21b62b30994b1202a1356e5c63b18",
   "tui_atlas_doc.py": "1fcfb1b8a268c9541ed57ec7f181aab8f9aeda5ccef13a5449e5508b8df6f9f2",
   "tui_atlas_tinh.py": "ea274346eedda55024bd21a45b636fec3f23506ab796fd5f4c49110778f5aad0",
-  "tui_atlas_luat.py": "aa7d806ea68d92cb6955e0646a0c2011011e7833ee50902f00bb3ced57715ebe",
-  "tui_atlas_bang.py": "ccfb6811265bb2d469a1cb6dae80938ce364a137212ea2231f018239a843e15c",
+  "tui_atlas_luat.py": "a10e62e4899aeb9a6c381cef68aa4854888b93aa8f0b5abac47ae215b993bea6",
+  "tui_atlas_bang.py": "7b55abeb174148ebd375a0e232003f5ecfbc93830baa7680e7d8dc3d282e190f",
   "tui_atlas_tran.py": "a25be001456d7ec9192036ac257c650ae90396acf5649f29d23ef0fd0444639d",
   "tui_atlas_hinh.json": "2bd92876a8e850ed3749990d5cb67823bc7cbb94c338697372e9ec2a9cc6175c",
   "tui_atlas_ten.json": "07a3d8a6c9e7f40f74a9539288e4d16c8dd5e2a2a3d62ef9da1740913cfc6a6a",
-  "tui_nhat.py": "f25ebd5a1c00e55ab7f3ed646e163dddc4e900082890dcacc8f292e074508b6a",
+  "tui_nhat.py": "f0e92db2d8cc21b20457c15a661271bfbb8bdfd5b1bbb2d5e31f501527606a83",
   "tui_so.py": "cfc6fe37b803c3ef7650dabc030f41c37bb7a1391e4262b37643db426b2550b4",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "527cf30df21ba1d5c7c232036ce26f464bb995657e27ab32caf1cb2f95256138",
-  "overlay.py": "7e58bdfd7dd580917e4dee1a502f9f96908c1d8c3f4f380be08e3ae42e60d8aa",
+  "flip_poe2.py": "2a6e1a32302b061d9b7456426d36ef4790a181a3ef5e808ee9ad4c80d2dedb7b",
+  "overlay.py": "6f408b93be7729853f0fca69bd91f79d74f809921eadb3c0cd09be75265e5975",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
-  "capnhat.py": "ca95b5aea59dbc8d8248d0d19dfe5cdc0aadf03eb7358c74e60d9bd4598f83f3",
-  "giaodien.html": "d78908c165228af38260208561a4bc6623face81dc54c24b8160f70ced111b55",
+  "capnhat.py": "0f7cf7417be53f11c84bbd934b29f7f135f6a3bdfd5da39123e120413b4dfe03",
+  "giaodien.html": "249a76cf776efe3e276a43717f47bcf4d9b1e95a61be6a9c37cf40c0fda2ca75",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "6719deb3584837598102f264c853ff5e225d60eebb5120a7efff9f57a6ddd134",
   "craft.json": "ffcc6d7e73b860dab84cc282e7bec5940ac1554428de075b7b64247d332eaea5",
@@ -209,13 +214,13 @@
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "82fda66acc34a7aa15345cd703b2658d09f2b8a2a49ab74341b1119ed6bd6d99",
+  "tui_may.py": "96c04abb582873a5748ab0902d5d0f09e0887b68c56388b2acbaac29c255223b",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
-  "tui_rune.json": "2342ffc4e29d8101b8a83b82ef2ad5d005863f6cb856ffd204e09ea045d20f6b",
+  "tui_rune.json": "9fb0cfc4038563e5909fcf59b9978778080b5ae78d9d07949aa3ab904640a80f",
   "tui_flask.py": "0de2b2528b95ca4c85c0f7eb39853273f5c7f5477132c586ab3d4aec4e63c354",
-  "tui_rune.py": "291521eb57d1dae2e988a00f8e0df6aa47209b82e008be586e0f3a5229872c23",
+  "tui_rune.py": "2bb0e2ff27abfc98926a49a27f2d45793de5249ec2bfc2674a91502b69ee9c6f",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
   "caidatlop.js": "e00d8ad35ce355afab3e85652e598ab57b5c19cd712ded94b8b3e9317add1eac",
@@ -245,7 +250,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "629004d872ac85041d0807838f831849e238f10a48e6a02c53a8fea43d5bf9fa",
+  "DOC TRUOC.txt": "8155f187f0d3082515f48be83673d52e2beef6a89d8d6ba55ebaf04bd786c3f9",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",
@@ -259,6 +264,8 @@
   "tui_guong.py": "c3df27cd880d69dc8b560131d27ebc5e5d70b9f3f70ba24e6e77ae40d24f7ab0",
   "tui_cat.py": "ed823ce4aa3f6ffee80c55ef59c8f24a77f4fb862e1fdd07b6e863d4e65ee409",
   "tui_macro.py": "381b0f1046e415e1e9e671874a6963b43e81b44984f01aa031870b41112cb6e2",
-  "tui_huong.py": "52412117603625e43f8f0fa61839d8e3057b315169debddeb13adaaf655fc8b6"
+  "tui_huong.py": "c444e36fafc766bfb7a3c865390586aaea8c684f222be34ac78fcbedf316ca43",
+  "tu_flip.py": "3c28940d99c55a9905871ea7a90b1bfe117f50608482e2ab61ba0e7218bd4f98",
+  "tui_chup.py": "9ca903c9e8fde4c55ae47bfa993f86f547bfb4ad82163167cd27105bb1b0c3fb"
  }
 }

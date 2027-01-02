@@ -35,7 +35,7 @@ class Noi:
     """Giữ liên lạc với phần tính toán. Chạy ở luồng riêng, cửa sổ chỉ đọc self.tt."""
     def __init__(self):
         self.bao_bang = None
-        self.p, self.cong, self.ma, self.muon, self.dong = None, 0, None, True, False
+        self.p, self.cong, self.ma, self.muon, self.dong = None, 0, None, "--tat" not in sys.argv, False
         self.tt, self.loi, self.viec, self.co = None, "", [], threading.Event()
         self.da_hoi = False
         self.info, self.cap, self.cap_loi = {}, "", ""      # cap: "" | "hoi" | "cai", việc cập nhật đang chờ làm
@@ -134,6 +134,24 @@ class Noi:
         if self.cong:
             try:
                 goi(self.cong, "/api/theomap", {"lam": "bat", "bat": False}, 6)
+            except (OSError, ValueError):
+                pass
+
+    def nap_lai(self):
+        """Phần tính toán do trang web mở thì không tắt theo overlay: nhờ nó tự mở lại rồi đợi nó lên."""
+        try:
+            cu = goi(self.cong, "/api/info", cho=3) if self.cong else {}
+            if not cu or cu.get("nen"):
+                return
+            goi(self.cong, "/api/update", {"mo_lai": True}, 5)
+        except (OSError, ValueError):
+            return
+        het = time.time() + 10
+        while time.time() < het:
+            time.sleep(.3)
+            try:
+                if co_nghe(self.cong) and goi(self.cong, "/api/info", cho=2).get("pid") != cu.get("pid"):
+                    return
             except (OSError, ValueError):
                 pass
 
@@ -1073,7 +1091,7 @@ class CaiDat:
 
 
 class Khay:
-    """Biểu tượng cạnh đồng hồ. Có cửa sổ ẩn và luồng riêng; việc người dùng bấm nằm trong self.viec: mo, doi, thoat."""
+    """Biểu tượng cạnh đồng hồ. Có cửa sổ ẩn và luồng riêng; việc người dùng bấm nằm trong self.viec: mo, doi, lai, thoat."""
     LOP = "FlipKhay_%d" % CONG
     BAM, MO = 0x8001, 0x8002                 # BAM: Windows báo chuột trên biểu tượng; MO: icon ngoài desktop được bấm lần nữa
 
@@ -1128,6 +1146,7 @@ class Khay:
             u.AppendMenuW(m, 0, 1, "Mở cửa sổ")
             u.AppendMenuW(m, 0 if d else 1, 2, "Tắt overlay" if not d or d["chay"] else "Bật lại overlay")
             u.AppendMenuW(m, 0x800, 0, None)
+            u.AppendMenuW(m, 0, 4, "Khởi động lại")
             u.AppendMenuW(m, 0, 3, "Thoát hẳn")
             u.SetMenuDefaultItem(m, 1, 0)
             u.GetCursorPos(ctypes.byref(p))
@@ -1136,7 +1155,7 @@ class Khay:
             u.PostMessageW(self.h, 0, 0, 0)
             u.DestroyMenu(m)
             if n:
-                self.viec.append({1: "mo", 2: "doi", 3: "thoat"}[n])
+                self.viec.append({1: "mo", 2: "doi", 3: "thoat", 4: "lai"}[n])
 
         def ham(h, tin, a, b):
             if tin == self.BAM:
@@ -1238,6 +1257,9 @@ class CuaSo:
         r.protocol("WM_DELETE_WINDOW", self.an)
         self.khay = Khay(os.path.join(HERE, "overlay.ico"), TEN, lambda: self.noi.tt)
         self.nghe_khay()
+        if "--an" in sys.argv and self.khay.co:          # lúc bấm Khởi động lại cửa sổ đang ẩn thì vẫn ẩn
+            r.withdraw()
+            self.khay.nhac("Đã khởi động lại", "Overlay đang chạy bằng bản mới nhất trên máy.")
         self.ve()
         r.update_idletasks()
         r.geometry("+%d+%d" % ((r.winfo_screenwidth() - r.winfo_reqwidth()) // 2, (r.winfo_screenheight() - r.winfo_reqheight()) // 3))
@@ -1251,12 +1273,21 @@ class CuaSo:
         self.noi.co.set()
 
     def mo_lai(self):
-        """File overlay trên đĩa đã là bản mới: mở cửa sổ mới rồi đóng cửa sổ này."""
+        """Tắt hết rồi mở lại bằng mã trên đĩa. Cửa sổ mới được gọi trước, nó tự đợi cửa sổ này đóng hẳn. Không mở lại được thì giữ nguyên bản đang chạy."""
+        ten = "overlay.py"
         try:
-            subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(HERE, "overlay.py"), "--mo-lai"], cwd=HERE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except OSError:
-            return
-        self.dong()
+            for ten in sorted(os.listdir(HERE)):
+                if ten.endswith(".py") and not ten.startswith("thu_"):
+                    with open(os.path.join(HERE, ten), encoding="utf-8") as f:
+                        compile(f.read(), ten, "exec")
+            them = (["--an"] if self.r.state() == "withdrawn" else []) + ([] if self.noi.muon else ["--tat"])
+            subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(HERE, "overlay.py"), "--mo-lai"] + them, cwd=HERE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, SyntaxError, ValueError):
+            if self.khay.co:
+                self.khay.bao("Chưa khởi động lại được", "File %s đang lỗi hoặc chưa chép xong. Bản đang chạy vẫn giữ nguyên." % ten)
+            return False
+        self.dong(True)
+        return True
 
     def ve_cap(self):
         n = self.noi
@@ -1316,18 +1347,23 @@ class CuaSo:
             if v == "thoat":
                 self.dong()
                 return
-            if v == "mo":
+            if v == "lai":
+                if self.mo_lai():
+                    return
+            elif v == "mo":
                 self.hien()
             elif v == "doi" and not self.noi.viec:
                 self.doi()
         self.r.after(100, self.nghe_khay)
 
-    def dong(self):
+    def dong(self, lai=False):
         self.r.withdraw()
         self.khay.tat()
         self.flask.ngat()
         self.flask.chot()
         self.noi.tat()
+        if lai:
+            self.noi.nap_lai()
         self.r.destroy()
 
     def ve(self):
@@ -1358,7 +1394,7 @@ def mot_ban():
     k.CreateMutexW.restype = u.FindWindowW.restype = ctypes.c_void_p
     u.ShowWindow.argtypes, u.SetForegroundWindow.argtypes = [ctypes.c_void_p, ctypes.c_int], [ctypes.c_void_p]
     k.CloseHandle.argtypes = [ctypes.c_void_p]
-    for _ in range(40 if "--mo-lai" in sys.argv else 1):      # mở lại sau khi cập nhật: đợi cửa sổ cũ đóng hẳn
+    for _ in range(160 if "--mo-lai" in sys.argv else 1):      # mở lại sau khi cập nhật: đợi cửa sổ cũ đóng hẳn
         mot_ban.giu = k.CreateMutexW(None, False, "TongHopPoE_Overlay_%d" % CONG)
         if ctypes.get_last_error() != 183:
             return True

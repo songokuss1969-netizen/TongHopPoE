@@ -27,6 +27,7 @@ class Rune:
                 self.mau[c].append([(x - tb) / s for x in v])
         for r, ten, so, loai in d["ct"]:
             self.ct.setdefault(tuple(r), []).append((ten, so))
+        self.ma = {m: (tuple(r), ten, so) for m, (r, ten, so, _) in zip(d.get("ma", ()), d["ct"])}      # mã công thức trong game
 
     @staticmethod
     def net(px):
@@ -202,14 +203,234 @@ def gia_dong(ct, gia, div=0):
     return (so(min(ds)) + "–" if min(ds) != max(ds) else "") + so(max(ds)) + (" div" if doi else " ex") + (" ?" if len(ds)<len(ct) else "")
 
 
+class BangNho:
+    """Đọc bảng Runeshape Combinations thẳng từ giao diện trong bộ nhớ game, theo RunecraftHelper của GameHelper:
+    công thức từng dòng và chỗ của dòng trên màn hình. Không nhìn hình nên con trỏ, hiệu ứng hay vị trí lệch không ảnh hưởng."""
+    DUONG = 4599537, 5254899, 5254903, 5517041, 5254897      # cờ của từng khung, từ Game UI vào tới danh sách
+    HIEN, DOI = 2048, 1024
+
+    def __init__(self, c, ma):
+        self.c, self.ma, self.chuoi, self.ten = c, ma, None, {}
+        self.rong, self.rong_luc = False, 0          # danh sách tìm bằng cách dò rộng; lúc được dò rộng lần nữa
+
+    def con(self, p):
+        import struct
+        a,b = struct.unpack("<QQ",self.c.doc(p+16,16))
+        return struct.unpack("<%dQ" % ((b-a)//8),self.c.doc(a,b-a)) if 0<b-a<=32000 and (b-a)%8==0 else ()
+
+    def co(self, p):
+        return int.from_bytes(self.c.doc(p+360,4),"little")
+
+    def tim(self, p, i=0):
+        """Chuỗi khung từ đây vào danh sách. Khung ngoài cùng phải đang hiện, khung trong thì ưu tiên cái đang hiện."""
+        if i==len(self.DUONG):
+            return [] if any(self.cong_thuc(q) for q in self.con(p)) else None
+        ung = []
+        for q in self.con(p):
+            try:
+                f = self.co(q) if q else 0
+            except OSError:
+                continue
+            if f&~self.HIEN==self.DUONG[i]&~self.HIEN and (i or f&self.HIEN):
+                ung.append((not f&self.HIEN,q))
+        for _,q in sorted(ung,key=lambda t:t[0]):        # khung đang hiện trước
+            try:
+                r = self.tim(q,i+1)
+            except OSError:
+                continue
+            if r is not None:
+                return [q]+r
+
+    def tim_rong(self, ui):
+        """Cờ của khung có lúc khác (danh sách dài có thanh cuộn) nên đường quen hụt: dò mọi khung đang hiện,
+        gặp dòng có mã công thức thì khung chứa nó là danh sách."""
+        import time
+        hang, n = [(ui,[])], 0
+        while hang and n<8000:
+            p,duong = hang.pop(0)
+            try:
+                ds = self.con(p)
+            except OSError:
+                continue
+            for i,q in enumerate(ds[:400]):
+                n += 1
+                if n%300==0:
+                    time.sleep(.002)                 # nhường cho radar
+                try:
+                    if not q or not self.co(q)&self.HIEN:
+                        continue
+                    if len(duong)>=3 and i<40 and self.cong_thuc(q):
+                        return duong
+                except OSError:
+                    continue
+                if len(duong)<9 and len(ds)<=400:
+                    hang.append((q,duong+[q]))
+
+    def con_do(self, ui):
+        """Chuỗi khung tìm được lần trước có còn đúng không."""
+        cha = ui
+        for i,q in enumerate(self.chuoi):
+            f = self.co(q)
+            if not self.rong and f&~self.HIEN!=self.DUONG[i]&~self.HIEN or not f&self.HIEN or self.c.ptr(q+184)!=cha:
+                return False
+            cha = q
+        return True
+
+    def cong_thuc(self, dong):
+        """(các rune, thưởng, số) của một dòng, lấy theo mã công thức."""
+        try:
+            p = self.c.ptr(dong+1328)
+            if not p:
+                return
+            p = self.c.ptr(p)
+            if p not in self.ten:
+                try:
+                    s = self.c.doc(p,128)
+                except OSError:
+                    s = self.c.doc(p,64)
+                s = s.decode("utf-16le","ignore").split("\0")[0]
+                if s not in self.ma:
+                    return
+                self.ten[p] = self.ma[s]
+            return self.ten[p]
+        except OSError:
+            return
+
+    def cho(self, p, wh, cap=0):
+        """(x, y, rộng, cao) trên cửa sổ game."""
+        import struct
+        if p in self.nho:
+            return self.nho[p]
+        b = self.c.doc(p,632)
+        x,y,_,_ = struct.unpack_from("<4f",b,256)
+        u,v = wh[0]/2560,wh[1]/1600
+        u,v = {1:(u,u),2:(v,v),3:(u,v)}.get(b[370],(1,1))
+        he = struct.unpack_from("<f",b,280)[0]
+        u,v = u*he,v*he
+        w,h = struct.unpack_from("<ff",b,624)
+        x,y = x*u,y*v
+        cha = struct.unpack_from("<Q",b,184)[0]
+        if cha and cap<64:
+            a,d,_,_ = self.cho(cha,wh,cap+1)
+            x,y = x+a,y+d
+            if struct.unpack_from("<I",b,360)[0]&self.DOI or cha==self.chuoi[-3]:      # danh sách cuộn
+                (a,d),(m,n) = self.cuon[cha]
+                x,y = x+a*m,y+d*n
+        self.nho[p] = ra = x,y,w*u,h*v
+        self.cuon[p] = struct.unpack_from("<ff",b,264),(u,v)
+        if not all(map(math.isfinite,ra)):
+            raise OSError("Tọa độ lỗi")
+        return ra
+
+    def doc(self, wh, gan=False):
+        """gan: 1 là có cột ở gần, 2 là game ghi có cột đang mở bảng, khi đó mới dò rộng. [(y giữa dòng hoặc None nếu đang cuộn khuất, mép phải, cao, (các rune, thưởng, số), mép trái)]. Bảng đóng thì None."""
+        c = self.c
+        ui = c.ptr(c.ptr(c.ptr(c.goc)+144)+776)
+        try:
+            if self.chuoi and not self.con_do(ui):
+                self.chuoi = None
+        except OSError:
+            self.chuoi = None
+        if not self.chuoi:
+            import time
+            self.chuoi, self.rong = self.tim(ui) if ui else None, False
+            if not self.chuoi and ui and gan and time.monotonic()>=self.rong_luc:
+                self.chuoi = self.tim_rong(ui)
+                self.rong = bool(self.chuoi)
+                self.rong_luc = time.monotonic()+(.7 if gan>1 else 3)      # dò rộng khá tốn, không thấy bảng mở thì dò thưa
+        if not self.chuoi:
+            return
+        self.nho, self.cuon = {}, {}
+        _,tren,_,cao = self.cho(self.chuoi[-3],wh)
+        ra = []
+        for q in self.con(self.chuoi[-1]):
+            ct = self.cong_thuc(q) if q and self.co(q)&self.HIEN else None
+            if ct:
+                x,y,w,h = self.cho(q,wh)
+                giua = y+h/2
+                ra.append((round(giua) if tren<=giua<=tren+cao else None,round(x+w),round(h),ct,round(x)))
+        return ra
+
+
+def vet_loi(e):
+    """Tên lỗi và chỗ xảy ra, không có dữ liệu riêng."""
+    t = e.__traceback__
+    while t and t.tb_next:
+        t = t.tb_next
+    return "%s %s (%s:%s)" % (type(e).__name__,str(e)[:80],t.tb_frame.f_code.co_name if t else "?",t.tb_lineno if t else "?")
+
+
 class BangRune:
-    """Chỉ nhận dạng lại khi danh sách thay đổi. Tk chỉ vẽ kết quả."""
+    """Đọc bảng từ bộ nhớ game. Chỉ khi chưa lần nào đọc được kiểu đó mới nhìn hình. Tk chỉ vẽ kết quả."""
     def __init__(self, lop, gui):
         import threading
         self.lop, self.gui = lop, gui
         self.kq = self.cu = self.cua = None
+        self.nguon = ""                              # vì sao chọn dòng đó, ghi vào cache để dò lỗi
         threading.Thread(target=self.doc, daemon=True).start()
         lop.r.after(150, self.ve)
+
+    def mo_nho(self, h):
+        """Bộ đọc của riêng luồng này cho cửa sổ game h."""
+        import ctypes
+        from overlay import ChiSo
+        u = self.lop.may.m
+        pid = u.w.DWORD()
+        u.u.GetWindowThreadProcessId(h,ctypes.byref(pid))
+        cu = getattr(self,"nho",None)
+        if cu and cu.c.pid==pid.value:
+            return cu
+        if cu:
+            cu.c.dong()
+            self.nho = None
+        self.nho = BangNho(ChiSo(pid.value),self.bo.ma)
+        return self.nho
+
+    def goi_kq(self, kh, x0, x1, tren, cao_dong, ds, d, gia, tat_ca=None):
+        """ds: [(y giữa dòng tính từ tren, các rune, ô vàng, [(thưởng, số)])] của các dòng đang thấy, x0 và x1 là hai mép dòng.
+        Trả về (khung game, x0, x1, tren, cao dòng, [(y, giá, màu giá, viền giá, rune, màu rune, viền rune, nên chọn)], [(lời ghi, màu)])."""
+        if not ds:
+            return None
+        goi, div = getattr(self.lop.may,"goi_rune",None), d.get("div_rune",0)
+        ten, cfg = self.bo.ten+["Bait"], cau_hinh(d.get("rune_cfg"))
+        chon, loi, nhan, khoa = None, [], {}, None
+        if d.get("rune_chon",True):
+            chon, loi, nhan, khoa = chon_bang(ds,goi,ten,gia,div,cfg,tat_ca,self.dang_mo)
+        self.nguon = "chọn %s, %s" % (chon,loi[0][0] if loi else "đã cố định" if khoa is not None else "không khớp cột nào hoặc chưa có tuyến")
+        tien = [sum(gia.get(m,0)*n for m,n in ct) for _,_,_,ct in ds]
+        co = sorted(v for v in tien if v>0)
+        giua = co and (co[len(co)//2]+co[(len(co)-1)//2])/2
+        ra = []
+        for (yy,_,_,ct),v in zip(ds,tien):
+            r,da,manh = nhan.get(yy,("",False,False))
+            ra.append((yy, gia_dong(ct,gia,div) if d.get("rune_gia",True) else "",
+                       "#9a9a9a" if not v else "#55ff55" if v>=1.3*giua else "#ff4040" if v<=.7*giua else "#ffff55",
+                       "#ffd700" if yy==khoa else "#55ff55" if v and v==co[-1] else "",
+                       r+" (đã có)"*da, "#9a9a9a" if da or not cfg.get(r,0) else "#ffcc4d",
+                       "#ffcc4d" if manh else "", yy==chon))
+        return kh, x0, x1, tren, cao_dong, ra, tuple(loi)
+
+    def dang_mo(self, tram):
+        """Trạm của cột có đang mở bảng không: khi mở, game gắn vào đó một con trỏ nằm trong tệp chạy của game."""
+        n = getattr(self,"nho",None)
+        try:
+            return bool(tram and n and 0x7ff000000000<=n.c.ptr(tram+184)<1<<47)
+        except OSError:
+            return False
+
+    def ghi_so(self, kieu, loi=""):
+        """cache\\bang_rune.txt: đang đọc bảng bằng cách nào và được mấy dòng, để dò lỗi."""
+        import time
+        nay = kieu, loi+("  "+self.nguon if self.kq else ""), len(self.kq[5]) if self.kq else 0
+        if nay==getattr(self,"so_cu",None) or time.monotonic()<getattr(self,"so_luc",0):
+            return
+        self.so_cu, self.so_luc = nay, time.monotonic()+.5
+        ds = self.so = (getattr(self,"so",[])+["%s  %s  %d dòng  %s" % (time.strftime("%H:%M:%S"),kieu,nay[2],nay[1])])[-200:]
+        try:
+            with open(os.path.join(HERE,"cache","bang_rune.txt"),"w",encoding="utf-8") as f:
+                f.write("\n".join(ds))
+        except OSError:
+            pass
 
     @staticmethod
     def giu_dong(cu, moi):
@@ -223,10 +444,11 @@ class BangRune:
         import time
         m = self.lop.may
         bo = cu = None
+        nho_duoc, mo_luc, hong = False, 0, 0
         ds, gia_luc, co_cot, doc_luc, hut = [], 0, -9, 0, 0
         truoc = None
         while True:
-            time.sleep(.2)
+            time.sleep(.06 if nho_duoc and self.kq else .2)
             d = m.dat
             if not ((d.get("plugin") or {}).get("rune") and d.get("hien",True)):
                 self.kq = cu = None
@@ -241,9 +463,47 @@ class BangRune:
                 if gio >= gia_luc:
                     self.gui(su="rune_gia")
                     gia_luc = gio + (600 if d.get("gia_rune") else 60)
+                if not (d.get("rune_gia",True) or d.get("rune_chon",True)):
+                    self.kq = cu = None
+                    continue
+                self.bo = bo = bo or Rune()
+                gia = d.get("gia_rune",{}) if time.time()-d.get("gia_rune_luc",0)<1800 else {}
+                x,y,w,cao = kh
+                loi = ""
                 # Radar có lúc hụt cột một nhịp, nên vừa thấy cột trong 3 giây là vẫn coi như có.
                 if any(k.startswith(("rune:Monolith","rune:Remnant")) for _,_,_,k in m.diem):
                     co_cot = gio
+                goi = getattr(m,"goi_rune",None)
+                gan = 0 if gio-co_cot>3 else 2 if goi and len(goi)>4 and any(map(self.dang_mo,goi[4].values())) else 1
+                if gio>=mo_luc:
+                    try:
+                        bang = self.mo_nho(h).doc((w,cao),gan)
+                        hong = 0
+                    except Exception as e:
+                        bang, loi, hong = None, "%s %s" % (type(e).__name__,str(e)[:60]), hong+1
+                        if not getattr(self,"nho",None):
+                            mo_luc = gio+5
+                    if bang:
+                        nho_duoc = True
+                        thay = [t for t in bang if t[0] is not None]
+                        if thay:
+                            tren = y+min(t[0]-t[2] for t in thay)
+                            self.kq = self.goi_kq(kh, x+min(t[4] for t in thay), x+max(t[1] for t in thay), tren, min(t[2] for t in thay),
+                                                  [(y+t[0]-tren,list(t[3][0]),None,[t[3][1:]]) for t in thay], d, gia, {t[3][0] for t in bang})
+                        else:
+                            self.kq = None
+                        self.ghi_so("bộ nhớ","dòng đầu %s, khung game %dx%d%s" % (bang[0][:3],w,cao,
+                            ", dò rộng, cờ "+" ".join(map(str,map(self.nho.co,self.nho.chuoi))) if self.nho.rong else ""))
+                        continue
+                    if nho_duoc:                     # đọc hụt một nhịp thì giữ dấu cũ, bảng đóng thì ẩn
+                        if not 0<hong<4:
+                            self.kq = None
+                        self.ghi_so("bộ nhớ",loi)
+                        continue
+                elif nho_duoc:
+                    self.kq = None
+                    continue
+                # Từ đây trở xuống là nhìn hình, chỉ dùng khi bộ nhớ chưa đọc được lần nào.
                 if not (d.get("rune_gia",True) or d.get("rune_chon",True)) or ((d.get("rune_map",True) or d.get("rune_bom",True)) and gio-co_cot > 3):
                     self.kq = cu = None
                     continue
@@ -273,14 +533,14 @@ class BangRune:
                     elif hut > 1:
                         ds = []
                     cu, doc_luc = (kh, mau), time.monotonic()
-                gia = d.get("gia_rune",{}) if time.time()-d.get("gia_rune_luc",0)<1800 else {}
-                cao, dep, chu, loi = None, None, "", []
-                if ds and d.get("rune_chon",True):
-                    cao, dep, chu, loi = chon_bang(ds,getattr(m,"goi_rune",None),bo.ten+["Bait"],gia,d.get("div_rune",0),cau_hinh(d.get("rune_cfg")))
-                self.kq = (kh, trai+round(690*k), tren, k,
-                           [(yy, gia_dong(ct,gia,d.get("div_rune",0)) if d.get("rune_gia",True) else "", yy==cao, chu if yy==dep else "") for yy,_,_,ct in ds], tuple(loi)) if ds else None
-            except (OSError, ValueError, KeyError, IndexError):
+                self.kq = self.goi_kq(kh, trai, trai+round(680*k), tren, round(62*k), [(round(yy*KH*k/H),r,v,ct) for yy,r,v,ct in ds], d, gia)
+                if not ds and hut>=3 and gio-co_cot<=3:      # nói ra, đừng im lặng
+                    self.kq = kh, trai, trai+round(680*k), tren, round(62*k), [], (("Chưa đọc được bảng này","#ffb060"),)
+                self.ghi_so("nhìn hình",loi)
+            except Exception as e:                   # lỗi lạ thì ghi lại rồi đọc tiếp, không để cả phần này tắt ngầm
                 self.kq = cu = None
+                if not isinstance(e,OSError):
+                    self.ghi_so("lỗi",vet_loi(e))
 
     def ve(self):
         m, tk = self.lop.may, self.lop.tk
@@ -294,7 +554,7 @@ class BangRune:
                 return
             if self.cu == q:
                 return
-            _, x,y,k,ds,loi = q
+            _, x0,x1,y,h,ds,loi = q
             if not self.cua:
                 c = self.cua = tk.Toplevel(self.lop.r, bg="#010203")
                 c.withdraw()
@@ -305,30 +565,44 @@ class BangRune:
                 c.update_idletasks()
                 u, p = m.m.u, self.lop.chinh.kieu_cua(c)
                 u.SetWindowLongW(p,-20,u.GetWindowLongW(p,-20)|0x20)
-            self.cua.geometry(f"{max(300,round(460*k))}x{round(KH*k)}{x:+d}{y:+d}")
-            cv = self.cv
-            cv.delete("all")
-            co = max(12,round(18*k))
-            for yy, t, cao, dep in ds:
-                # Vàng: thưởng cao. Xanh: rune đẹp. Một dòng đạt cả hai thì có cả hai màu.
-                x = 6
-                for chu, nen, mau in ((("★ "+(t or "Thưởng")) if cao else t, "#ffd24a" if cao else "#121b22", "#1d1603" if cao else "#adbac4"),
-                                      (dep and "◆ "+dep, "#58c8ff", "#04151f")):
-                    if not chu:
-                        continue
-                    i = cv.create_text(x, round(yy*KH*k/H), text=chu, anchor="w", fill=mau, font=("Segoe UI",-co,"bold"))
-                    a,b,c,e = cv.bbox(i)
-                    cv.tag_lower(cv.create_rectangle(a-4,b-1,c+4,e+1,fill=nen,outline="#735633" if nen=="#121b22" else nen))
-                    x = c+12
-            if loi:
-                i = cv.create_text(6, round(ds[-1][0]*KH*k/H)+round(30*k)+6, text="\n".join(loi), anchor="nw",
-                    fill="#bff7d6", font=("Segoe UI",-co,"bold"))
-                a,b,c,e = cv.bbox(i)
-                cv.tag_lower(cv.create_rectangle(a-4,b-2,c+4,e+2,fill="#121b22",outline="#3f8f66"))
+            co = max(12,min(30,round(h*.42)))
+            le = min(co*5,max(0,x0-q[0][0]))         # chỗ cho chữ CHỌN bên trái dòng
+            day = (ds[-1][0] if ds else h)+h
+            self.cua.geometry(f"{le+x1-x0+co*16}x{day+co*6}{x0-le:+d}{y:+d}")
+            self.to(self.cv,le,le+x1-x0,h,co,day,ds,loi)
             self.cua.deiconify()
             self.cu = q
         finally:
-            self.lop.r.after(110,self.ve)
+            self.lop.r.after(60 if self.kq else 110,self.ve)
+
+    @staticmethod
+    def to(cv, x0, x1, h, co, day, ds, loi):
+        """Như bảng của RunecraftHelper: giá nằm sát mép phải trong dòng, giá cao nhất viền xanh, rune lan ra ở ngay bên phải,
+        dòng nên chọn có khung xanh lá và chữ CHỌN, lý do nằm dưới các dòng."""
+        cv.delete("all")
+        to_gia = max(12,min(40,round(h*.42)))
+        def nhan(x, y, chu, mau, neo, co, vien="", nen="#101010", le=4):
+            i = cv.create_text(x, y, text=chu, anchor=neo, fill=mau, font=("Segoe UI",-co,"bold"))
+            a,b,c,e = cv.bbox(i)
+            cv.tag_lower(cv.create_rectangle(a-le,b-1,c+le,e+1,fill=nen,outline=vien or nen,width=2 if vien else 1),i)
+            return i,a,c
+        for yy,gia,mau_gia,vien_gia,rune,mau_rune,vien_rune,chon in ds:
+            o = h//2
+            if chon:
+                cv.create_rectangle(x0-3,yy-o-3,x1+3,yy+o+3,outline="#60ff60",width=4)
+            if gia:
+                nhan(x1-6,yy,gia,mau_gia,"e",to_gia,vien_gia)
+            if rune:
+                nhan(x1+12,yy,rune,mau_rune,"w",to_gia,vien_rune or (vien_gia if not gia else ""))
+            if chon:
+                i,a,_ = nhan(x0-12,yy,"CHỌN","#60ff60","e",co,"","#104010")
+                if a<6:                              # sát mép màn hình thì viết vào trong dòng
+                    cv.delete(i)
+                    nhan(x0+8,yy,"CHỌN","#60ff60","w",co,"","#104010")
+        y = (ds[-1][0]+h//2 if ds else h)+10+co*2//3
+        for t,mau in loi:
+            nhan(x0+6,y,t,mau,"w",co,"","#0a0a0a",5)
+            y += round(co*1.35)+7
 
 
 def loai_moc(ten):
@@ -358,10 +632,11 @@ class Monolith:
             d = json.load(f)
         self.ten = d["ten"] + ["Bait"]
         self.ct = list(zip(d["ct"], d["cap_rune"]))
+        self.ma = {m:(tuple(r),mon,sl) for m,(r,mon,sl,_) in zip(d.get("ma",()),d["ct"])}
         self.phu = {(r,p-1,n):cap for r,p,n,cap in d["o_rune"]}
 
     @staticmethod
-    def doc(c, sm, e, vang=None):
+    def doc(c, sm, e, vang=None, cho=None):
         import struct
         if not sm:
             return
@@ -378,6 +653,8 @@ class Monolith:
                 hang,nhom,so,vt = struct.unpack("<QQii",c.doc(tram+40,24))
                 if not 1<=so<=16:
                     return
+                if cho is not None:
+                    cho.append(tram)
                 if vang is not None:
                     try:
                         l,h = struct.unpack("<QQ",c.doc(tram+64,16))
@@ -392,6 +669,26 @@ class Monolith:
                     return so,delta//124,vt
             except OSError:
                 continue
+
+    def da_quay(self, c, sm, tram):
+        """Cột đã dùng Liquid Verisium thì rune cố định, không chọn được nữa. Trả về (đã quay chưa, dòng đang có)."""
+        if not da_bam_no(c,sm,b"is_rerolled"):
+            return False,None
+        return True,self.dang_chon(c,tram)
+
+    def dang_chon(self, c, tram):
+        """Dòng người chơi đã bấm chọn ở cột này, chưa chọn thì None."""
+        try:
+            p = c.ptr(tram+96)
+            p = p and c.ptr(p)
+            if p:
+                try:
+                    s = c.doc(p,128)
+                except OSError:
+                    s = c.doc(p,64)
+                return self.ma.get(s.decode("utf-16le","ignore").split("\0")[0])
+        except OSError:
+            pass
 
     def lua_chon(self,tt,cap,vang):
         so,r,vt = tt
@@ -459,79 +756,329 @@ class Monolith:
         return mon+" • "+("%.2f" % (v/div)).rstrip("0").rstrip(".")+" div"
 
 
-def chon_hai(ds,vang,ten,gia,div,cfg,lan=()):
-    """Hai dòng đáng bấm trong bảng Runeshape Combinations: (thưởng cao nhất, rune đẹp nhất), thiếu thì None.
-    Rune đẹp là rune ở ô vàng, sẽ lan sang các cột nổ sau. Rune đã lan hay dưới Ngưỡng rune thì coi như không có,
-    khi đó lấy dòng dài nhất vì mỗi rune là một đợt quái."""
+def rune_vang(runes,vang,ten,cfg):
+    """Rune mạnh nhất nằm ở ô vàng của một dòng: cái sẽ lan sang mọi cột nổ sau. Không có thì None."""
+    return max((ten[runes[i]] for i in vang if i<len(runes)),key=lambda r:cfg.get(r,0),default=None)
+
+
+def chon_hai(ds,vang,ten,gia,div,cfg,rune=None):
+    """Hai dòng đáng bấm trong bảng Runeshape Combinations: (thưởng cao nhất, dòng nên chọn), thiếu thì None.
+    Dòng nên chọn theo ExpRecipeFor của RunecraftHelper: trong các dòng lan ra rune này lấy dòng dài nhất vì mỗi rune
+    là một đợt quái, bằng nhau thì lấy dòng có các rune mạnh hơn.
+    rune không phải rune đẹp: theo ý người dùng, lấy dòng có nhiều rune đẹp nhất, rồi nhiều đợt quái nhất, rồi thưởng cao nhất.
+    Khi đó "vi" ghi dòng ấy thắng nhờ đâu."""
     cao = dep = None
+    nguong = nguong_dep(cfg)
+    ngon = rune is not None and cfg.get(rune,0)>=nguong
+    hang = []
     for runes,mon,sl in ds:
         d = gia.get(mon,0)*sl
-        v,r = max(((cfg.get(ten[runes[i]],0),ten[runes[i]]) for i in vang if i<len(runes) and ten[runes[i]] not in lan),default=(0,None))
-        if v<max(1,cfg.get("nguong",25)):
-            v,r = 0,None
-        c = {"runes":runes,"mon":mon,"sl":sl,"rune":r,"div":d/div if div and div>0 else 0}
+        v = rune_vang(runes,vang,ten,cfg)
+        c = {"runes":runes,"mon":mon,"sl":sl,"rune":v if v and cfg.get(v,0)>0 else None,"div":d/div if div and div>0 else 0}
         if d>0 and (not cao or (d,len(runes),runes)>cao[0]):
             cao = (d,len(runes),runes),c
-        khoa = v,len(runes),sum(cfg.get(ten[x],0) for x in set(runes)),d,runes
-        if not dep or khoa>dep[0]:
-            dep = khoa,c
+        khoa = ((len(runes)*1000+sum(cfg.get(ten[x],0) for x in set(runes)),d,runes) if ngon else
+                (sum(cfg.get(ten[x],0)>=nguong for x in runes),len(runes),d,runes))
+        if not ngon or v==rune:
+            hang.append(khoa)
+            if not dep or khoa>dep[0]:
+                dep = khoa,c
+    if dep and not ngon:
+        n, dai, d, _ = dep[0]
+        bang = [k for k in hang if k[0]==n]
+        dau = "%d rune đẹp" % n if n else "Không có rune đẹp"
+        if len(hang)==1:
+            vi = "%s, %d đợt quái" % (dau,dai)
+        elif len(bang)==1:
+            vi = "%s, nhiều nhất ở đây" % dau
+        elif sum(k[1]==dai for k in bang)==1:
+            vi = "%s, nhiều đợt quái nhất (%d)" % (dau,dai)
+        else:
+            vi = "%s, %d đợt quái, %s" % (dau,dai,"thưởng cao hơn" if d>0 else "các dòng ngang nhau")
+        dep[1]["vi"] = vi
     return cao and cao[1],dep and dep[1]
 
 
-def chon_chuoi(chuoi,cot,no,ten,gia,div,cfg):
-    """Đi theo đúng thứ tự nổ của tuyến, chọn dòng cho từng cột. cot: {tọa độ: (vị trí rune vàng, các dòng)}.
-    Trả về {tọa độ: (quả thứ mấy, dòng thưởng cao, dòng rune đẹp)}."""
-    con, ra, lan = set(cot), {}, set()
+def nguong_dep(cfg):
+    """Rune từ mấy điểm là rune đẹp."""
+    return max(1,cfg.get("nguong",25))
+
+
+def rune_manh(ds,vang,ten,cfg):
+    """Chưa có tuyến: rune mạnh nhất cột này lan ra được, bằng điểm thì theo dòng dài hơn."""
+    ra = max(((cfg.get(r,0),len(d[0]),r) for d in ds for r in [rune_vang(d[0],vang,ten,cfg)] if r),default=(0,0,None))
+    return ra[2] if ra[0]>0 else None
+
+
+class Chuoi:
+    """Mỗi cột nên lan rune nào, tính như ExpSmallCharge của RunecraftHelper: rune nên lấy sớm vì nó nhân vào mọi đợt quái sau,
+    cột cuối thì cần dòng dài."""
+    TRONG = 5, (), False                             # cột chưa đọc được
+
+    def __init__(self, cot, khoa, ten, cfg, o=None, thay=None):
+        """cot: {tọa độ: (vị trí rune vàng, các dòng)}, khoa: các cột đã cố định, o: {tọa độ: số ô},
+        thay: {tọa độ: rune của dòng sẽ bấm khi cột không lan được rune đẹp nào}."""
+        self.thay, self.dep = thay or {}, nguong_dep(cfg)/100
+        self.cot, self.manh = {}, 1+cfg.get("cong",50)/100
+        giu = set()
+        for p,(v,ds) in cot.items():
+            dai = {}
+            for r,_,_ in ds:
+                x = rune_vang(r,v,ten,cfg)
+                if x:
+                    dai[x] = max(len(r),dai.get(x,0))
+            du = max([1]+[len(r) for r,_,_ in ds]+([] if p in khoa else [(o or {}).get(p,0)]))
+            self.cot[p] = du,[(r,dai[r],cfg.get(r,0)/100) for r in sorted(dai,key=ten.index) if cfg.get(r,0)>0],p in khoa
+            if p in khoa:
+                giu |= dai.keys()
+        self.giu = giu                               # rune của cột đã cố định: cột khác lan cái khác
+
+    def dot(self, p):
+        return self.cot.get(p,self.TRONG)[0]
+
+    def no(self, tt, cot, lay):
+        """Một quả nổ trúng các cột này. Các cột nổ cùng một quả không lan sang nhau."""
+        lan,them,lai,manh = tt
+        truoc, sau = them, lai
+        for p in cot:
+            du,rune,khoa = self.cot.get(p,self.TRONG)
+            con = max(0,sau-du)
+            tot, chon, tang, diem = du*(1+truoc), None, 0, {}
+            for r,n,d in rune:
+                if r in lan or not khoa and r in self.giu:
+                    continue
+                n = min(du,n)
+                diem[r] = d
+                d *= self.manh if manh else 1
+                dang = n*(1+truoc+d)+con*.7*(d+(.1*min(5,con//5) if r=="Power" else 0))
+                if dang>tot:
+                    tot, chon, tang = dang,r,d
+            if p in self.thay and diem.get(chon,0)<self.dep:    # không lan rune đẹp: rune lan ra là của dòng thay thế
+                chon = self.thay[p] if self.thay[p] in {r for r,_,_ in rune}-lan else None
+                tang = next((d for r,_,d in rune if r==chon),0)*(self.manh if manh else 1)
+            if chon:
+                lan = lan|{chon}
+                them += tang
+                manh = manh or chon=="Power"
+            lai -= du
+            lay[p] = chon
+        return lan,them,lai,manh
+
+    def di(self, chuoi, no):
+        """Cho nổ lần lượt từng tọa độ. Trả về {tọa độ cột: (quả thứ mấy, rune nên lan)}."""
+        con, lay = set(self.cot), {}
+        tt = frozenset(),0.,sum(map(self.dot,con)),False
+        for i,t in enumerate(chuoi,1):
+            c = sorted(p for p in con if math.dist(t[:2],p)*.092<=no+.001)
+            con.difference_update(c)
+            o = {}
+            tt = self.no(tt,c,o)
+            lay.update({p:(i,x) for p,x in o.items()})
+        return lay
+
+
+class Party:
+    """Mục tiêu của chế độ Đi party, dùng chung cho đường nối và dòng CHỌN: tổng mọi đợt quái của cả bãi,
+    mỗi đợt nhân với các rune đang có trong đợt đó. Trong một cột, mỗi đợt thêm một rune của dòng theo thứ tự trái sang phải.
+    Rune ở ô vàng lan sang mọi cột nổ sau, cùng một rune không cộng dồn, Power làm các rune khác mạnh thêm.
+    Giá thưởng chỉ để phân hai dòng bằng điểm nhau."""
+    def __init__(self, tram, ct, ten, gia, div, cfg):
+        """tram: {tọa độ: (số ô, {rune vàng: thưởng})}, ct: {tọa độ: (vị trí rune vàng, các dòng)}, cột có ct thì theo ct."""
+        self.diem = {r:v/100 for r,v in cfg.items() if r in DIEM_RUNE and v>0}
+        self.them = 1+cfg.get("cong",50)/100
+        self.dong, self.nho, self.nho_buoc = {}, {}, {}
+        for p,(o,lua) in (tram or {}).items():
+            self.dong[p] = [(((r,)+(None,)*(o-1)),r if r in self.diem else None,0) for r in lua] or [((None,)*o,None,0)]
+        for p,(vang,ds) in (ct or {}).items():
+            if ds:
+                self.dong[p] = [(tuple(ten[x] for x in r),v if (v:=rune_vang(r,vang,ten,cfg)) in self.diem else None,
+                                 min(1000,gia.get(mon,0)*sl/div) if div and div>0 else 0) for r,mon,sl in ds]
+        self.dai = {p:max(len(r) for r,_,_ in ds) for p,ds in self.dong.items()}
+
+    def dot(self, p):
+        return self.dai.get(p,5)
+
+    def suc(self, lan):
+        s = sum(self.diem[r] for r in lan)
+        m = self.diem.get("Power",0) if "Power" in lan else 0
+        return m+(s-m)*(self.them if m else 1)
+
+    def lua(self, p, lan):
+        """Các dòng đáng xét khi những rune này đã lan tới: [(điểm, các rune đã lan sau đó, số thứ tự dòng)]."""
+        ra = self.nho.get((p,lan))
+        if ra is None:
+            tot = {}
+            for i,(runes,vang,tien) in enumerate(self.dong.get(p) or [((None,)*5,None,0)]):
+                co, v, s = lan, tien*1e-6, self.suc(lan)
+                for r in runes:
+                    if r in self.diem and r not in co:
+                        co = co|{r}
+                        s = self.suc(co)
+                    v += 1+s
+                sau = lan|{vang} if vang else lan
+                if sau not in tot or v>tot[sau][0]:
+                    tot[sau] = v,sau,i
+            ra = sorted(tot.values(),key=lambda e:-e[0])
+            self.nho[p,lan] = ra
+        return ra
+
+    def no(self, tia, cot, con, giu=6):
+        """Một quả nổ trúng các cột này, chúng không lan sang nhau. tia: ((điểm, rune đã lan, các dòng đã chọn), ...).
+        con: còn khoảng bao nhiêu đợt quái nổ sau. Giữ lại vài cách chọn hứa hẹn nhất."""
+        khoa = tia,cot,con,giu
+        ra = self.nho_buoc.get(khoa)
+        if ra is None:
+            gop = {}
+            for v,lan,duong in tia:
+                ds = [(v,lan,duong)]
+                for p in cot:
+                    ds = [(a+x,b|sau,d+((p,i),)) for a,b,d in ds for x,sau,i in self.lua(p,lan)]
+                    if len(ds)>giu*4:
+                        ds = sorted(ds,key=lambda e:-e[0]-self.suc(e[1])*con)[:giu*4]
+                for e in ds:
+                    if e[1] not in gop or e[0]>gop[e[1]][0]:
+                        gop[e[1]] = e
+            ra = self.nho_buoc[khoa] = tuple(sorted(gop.values(),key=lambda e:(-e[0]-self.suc(e[1])*con,-e[0]))[:giu])
+        return ra
+
+
+def chon_party(chuoi,cot,no,ten,gia,div,cfg,o=None):
+    """Dòng nên bấm ở mỗi cột để cả chuỗi được nhiều đợt quái mang rune đẹp nhất. Trả về như chon_chuoi."""
+    P = Party({p:(n,{}) for p,n in (o or {}).items()},cot,ten,gia,div,cfg)
+    con, nhom = set(cot), []
     for i,t in enumerate(chuoi,1):
-        for p in sorted(p for p in con if math.dist(t[:2],p)*.092<=no+.001):
-            con.discard(p)
-            cao,dep = chon_hai(cot[p][1],cot[p][0],ten,gia,div,cfg,lan)
-            if dep:
-                ra[p] = i,cao,dep
-                if dep["rune"]:
-                    lan.add(dep["rune"])
+        c = tuple(sorted(p for p in con if math.dist(t[:2],p)*.092<=no+.001 and cot[p][1]))
+        con.difference_update(c)
+        if c:
+            nhom.append((i,c))
+    tia = (0,frozenset(),()),
+    sau = [0]
+    for _,c in reversed(nhom):
+        sau.append(sau[-1]+sum(map(P.dot,c)))
+    sau = sau[-2::-1]
+    for (_,c),s in zip(nhom,sau):
+        tia = P.no(tia,c,s,120)
+    chon = dict(max(tia,key=lambda e:e[0])[2])
+    so = {i:sum(len(cot[p][1][chon[p]][0]) for p in c) for i,c in nhom}
+    ra, lan = {}, frozenset()
+    nguong = nguong_dep(cfg)
+    for i,c in nhom:
+        moi = set()
+        for p in c:
+            vang,ds = cot[p][:2]
+            runes,mon,sl = ds[chon[p]]
+            v = rune_vang(runes,vang,ten,cfg)
+            v = v if cfg.get(v,0)>0 else None
+            dep = {"runes":runes,"mon":mon,"sl":sl,"rune":v,"lan":v if v not in lan and v not in moi else None,
+                   "div":gia.get(mon,0)*sl/div if div and div>0 else 0}
+            n = sum(x for j,x in so.items() if j>i)
+            loi = "%d đợt quái" % len(runes)
+            d = sum(cfg.get(ten[x],0)>=nguong for x in set(runes))
+            if d:
+                loi += ", %d rune đẹp" % d
+            if dep["lan"] and n:
+                loi += ", lan %s cho %d đợt sau" % (v,n)
+            elif lan:
+                loi += ", hưởng %d rune đã lan" % len(lan)
+            dep["vi"] = loi
+            ra[p] = i,chon_hai(ds,vang,ten,gia,div,cfg)[0],dep,lan
+            if dep["lan"]:
+                moi.add(v)
+        lan |= moi
     return ra
 
 
-def chu_rune(c):
-    return c["rune"] or "%d đợt quái" % len(c["runes"])
+def chon_mot(ds,vang,ten,gia,div,cfg):
+    """Dòng nên bấm khi chưa có tuyến."""
+    if not ds or cfg.get("mode")!=3:
+        return chon_hai(ds,vang,ten,gia,div,cfg,rune_manh(ds,vang,ten,cfg))[1]
+    i = Party(None,{0:(vang,ds)},ten,gia,div,cfg).no(((0,frozenset(),()),),(0,),20)[0][2][0][1]     # coi như còn chừng 20 đợt nổ sau
+    runes,mon,sl = ds[i]
+    v = rune_vang(runes,vang,ten,cfg)
+    d = sum(cfg.get(ten[x],0)>=nguong_dep(cfg) for x in set(runes))
+    return {"runes":runes,"mon":mon,"sl":sl,"rune":v if cfg.get(v,0)>0 else None,"div":0,
+            "vi":"%d đợt quái" % len(runes)+(", %d rune đẹp" % d if d else "")}
 
 
-def chu_cot(cao, dep):
-    """Chữ nhỏ ở chân cột: rune đẹp và thưởng từ 1 divine."""
-    ds = [dep["rune"]] if dep and dep["rune"] else []
-    if cao and cao["div"]>=1:
-        ds.append(("%.1f" % cao["div"]).removesuffix(".0")+" div")
-    return " • ".join(ds)
+def chon_chuoi(chuoi,cot,no,ten,gia,div,cfg,khoa=(),o=None):
+    """Mỗi cột nên lan rune nào, theo đúng thứ tự nổ. chuoi: tọa độ từng quả.
+    Trả về {tọa độ: (quả thứ mấy, dòng thưởng cao, dòng nên chọn, các rune cột khác đã lan trước)}."""
+    if cfg.get("mode")==3:
+        return chon_party(chuoi,cot,no,ten,gia,div,cfg,o)
+    thay = {p:c["rune"] for p,(v,ds) in cot.items() for c in chon_hai(ds,v,ten,gia,div,cfg)[1:] if c}
+    lay = Chuoi(cot,khoa,ten,cfg,o,thay).di(chuoi,no)
+    ra = {}
+    for p,(i,rune) in lay.items():
+        cao,dep = chon_hai(cot[p][1],cot[p][0],ten,gia,div,cfg,rune)
+        if dep:
+            dep["lan"] = rune                        # None: dòng này không lan thêm rune mới
+            ra[p] = i,cao,dep,frozenset(r for q,(j,r) in lay.items() if q!=p and r and (j<i or j==i and r!=rune))
+    return ra
 
 
-def chon_bang(dong,goi,ten,gia,div,cfg):
+def mau_rune(r, cfg):
+    d = cfg.get(r,0)
+    return "#ffc833" if d>=75 else "#d880ff" if d>=50 else "#e0e0e0"
+
+
+def cot_mo(goi, thay, du, mo=None):
+    """Bảng đang mở là của cột nào. thay: bộ rune các dòng, du: thay đã gồm cả dòng cuộn khuất.
+    mo(địa chỉ trạm): game có ghi trạm này đang mở bảng không; không có thì lấy cột khớp các dòng, gần người chơi nhất."""
+    x,y,cot,*them = goi
+    trung = {p:len(thay&{r for r,_,_ in ds}) for p,(_,ds,*_) in cot.items()}
+    nhieu = max(trung.values(),default=0)
+    if mo and them:
+        dang = [p for p,n in trung.items() if n and mo(them[1].get(p))]
+        if len(dang)==1:
+            return dang[0]
+    hop = [p for p,n in trung.items() if n==nhieu and n>=(.8*len(thay) if du else len(thay)) and n]
+    return min(hop,key=lambda p:math.dist(p,(x,y)),default=None)
+
+
+def chon_bang(dong,goi,ten,gia,div,cfg,tat_ca=None,mo=None):
     """dong: [(y, các rune, vị trí vàng, [(thưởng, số)])] đọc từ bảng đang mở.
-    goi: (x, y, {tọa độ: (vị trí vàng, các dòng, lựa chọn theo tuyến)}).
-    Trả về (y dòng thưởng cao, y dòng rune đẹp, chữ của dòng rune đẹp, [lời ghi])."""
-    thay = {tuple(d[1]) for d in dong}
-    x,y,cot = goi or (0,0,{})
-    hop = [p for p,(_,ds,_) in cot.items() if ds and thay<={r for r,_,_ in ds}]
-    loi = []
-    if hop:
-        vang,ds,c = cot[min(hop,key=lambda p:math.dist(p,(x,y)))]
+    goi: (x, y, {tọa độ: (vị trí vàng, các dòng, lựa chọn theo tuyến)}, các cột đã cố định, ...).
+    Trả về (y dòng nên chọn, [(lời ghi, màu)], {y: (rune lan ra, đã có rồi, mạnh nhất)}, y dòng đã cố định)."""
+    goi = goi or (0,0,{})
+    p = cot_mo(goi,tat_ca or {tuple(d[1]) for d in dong},bool(tat_ca),mo)
+    loi, da, dep, khoa = [], frozenset(), None, None
+    y_cua = lambda r: next((d[0] for d in dong if tuple(d[1])==tuple(r)),None)
+    if p is not None:
+        vang,ds,c,*ct = goi[2][p]
+        co_dinh = len(goi)>3 and p in goi[3]
+        toi = not c and any(v[2] for v in goi[2].values())
         if c:
-            loi.append("Quả %d" % c[0])
-        elif any(v[2] for v in cot.values()):
-            loi.append("Tuyến không tới cột này")
-        cao,dep = c[1:] if c else chon_hai(ds,vang,ten,gia,div,cfg)
-    else:                                # không đọc được cột: chọn theo các dòng đang thấy
+            dep = c[2]
+            da = c[3] if len(c)>3 else da
+        else:
+            dep = chon_mot(ds,vang,ten,gia,div,cfg)
+        if toi:
+            loi.append(("Tuyến không tới cột này, chọn dòng nào cũng được","#909090"))
+        elif co_dinh:
+            khoa = y_cua(ct[0]) if ct and ct[0] else None
+        elif dep:
+            n, lan = len(dep["runes"]), dep.get("lan",dep["rune"])
+            loi.append((("Quả %d: " % c[0] if c else "")+(dep["vi"] if "vi" in dep else
+                        "%d đợt quái, lan %s sang các cột nổ sau" % (n,lan) if c else "%d đợt quái, rune đẹp %s" % (n,lan)),
+                        mau_rune(lan,cfg)))
+        if co_dinh:
+            dep = None                               # đã dùng Liquid Verisium: không còn gì để chọn
+    else:                                            # không đọc được cột: chọn theo các dòng đang thấy
         vang = [v for v in {d[2] for d in dong} if v is not None]
-        cao,dep = chon_hai([(tuple(r),mon,sl) for _,r,_,ct in dong for mon,sl in ct],vang,ten,gia,div,cfg)
-    def tim(c,t):
-        if not c:
-            return None
-        y = next((d[0] for d in dong if tuple(d[1])==c["runes"]),None)
-        if y is None:
-            loi.append("Cuộn bảng • %s: %dx %s" % (t,c["sl"],c["mon"]))
-        return y
-    a,b = tim(cao,"Thưởng cao"),tim(dep,"Rune đẹp")
-    return a,b,chu_rune(dep) if dep else "",loi
+        ds = [(tuple(r),mon,sl) for _,r,_,ct in dong for mon,sl in ct]
+        dep = chon_mot(ds,vang,ten,gia,div,cfg)
+        if dep and "vi" in dep:
+            loi.append((dep["vi"],mau_rune(dep["rune"],cfg)))
+    y = y_cua(dep["runes"]) if dep else None
+    if dep and y is None:
+        loi.append(("Cuộn bảng: %dx %s" % (dep["sl"],dep["mon"]),"#60ff60"))
+    co = {}
+    for d in dong:
+        r = rune_vang(d[1],vang,ten,cfg)
+        if r:
+            co[d[0]] = r,r in da
+    tot = max((cfg.get(r,0) for r,x in co.values() if not x),default=0)
+    return y,loi,{k:(r,x,not x and 0<tot==cfg.get(r,0)) for k,(r,x) in co.items()},khoa
 
 
 class DiaHinh:
@@ -541,7 +1088,26 @@ class DiaHinh:
     def __init__(self, luoi, day, B=3):
         self.B, self.luoi, self.tho = B, luoi, None
         self.di, self.day, self.nut, self.vung_gan, self.vung_xa, self.nho, self.ke = luoi.di_duoc, day, {}, {}, {}, {}, {}
-        self.lan_do = 0
+        self.lan_do, self.dem_gan = 0, {}
+
+    def toi(self, a, b, tran):
+        """Quãng đường từ nút a tới nút b, None nếu dài hơn tran."""
+        import heapq
+        hang, gia, xong, ke = [(math.dist(a,b),0,a)], {a:0}, set(), self.ke
+        while hang:
+            _,g,p = heapq.heappop(hang)
+            if p==b:
+                return g
+            if p in xong:
+                continue
+            xong.add(p)
+            for q,d in ke.get(p) or self.canh(p):
+                d += g
+                if q not in xong and d<gia.get(q,1e9):
+                    f = d+math.dist(q,b)
+                    if f<=tran+.01:
+                        gia[q] = d
+                        heapq.heappush(hang,(f,d,q))
 
     def o(self, p):
         """Nút lưới thưa gần điểm này nhất mà đứng được. None nếu quanh đó toàn tường."""
@@ -613,10 +1179,18 @@ class DiaHinh:
             if not ok:
                 s,t = self.o(a),self.o(b)
                 if s and t:
-                    if s not in self.vung_gan:
-                        self.vung_gan[s] = self.lan(s,self.day)
-                    g = self.vung_gan[s].get(t)
-                    ok = bool(g) and g[0]+math.dist(t,q)<=self.day
+                    if s not in self.vung_gan and t in self.vung_gan:      # đi về như nhau, dùng lại lần dò từ đầu kia
+                        g = self.vung_gan[t].get(s)
+                        ok = bool(g) and g[0]+math.dist(t,q)<=self.day
+                    else:
+                        self.dem_gan[s] = n = self.dem_gan.get(s,0)+1
+                        if s not in self.vung_gan and n<4:      # ít khi hỏi tới: chỉ dò về phía đích
+                            g = self.toi(s,t,self.day)
+                        else:
+                            if s not in self.vung_gan:
+                                self.vung_gan[s] = self.lan(s,self.day)
+                            g = (self.vung_gan[s].get(t) or (None,))[0]
+                        ok = g is not None and g+math.dist(t,q)<=self.day
             self.nho[p,q] = ok
         return self.nho[p,q]
 
@@ -645,56 +1219,120 @@ class DiaHinh:
         return ra[::-1] if nguoc else ra
 
 
-def ten_gon(r,cfg):
-    """Tên tắt của rune đẹp (đạt Ngưỡng rune), rỗng nếu không đáng hiện."""
-    if not r or cfg.get(r,0)<max(1,cfg.get("nguong",25)):
-        return ""
-    return (r if len(r)<6 else r[:3]).lower()
+def ve_nhan(cv, ds, w, h, lon, tranh=()):
+    """Nhãn ở từng cột: bản đồ lớn ghi số quả, rune và giá từ 1 divine; minimap chỉ có chấm vàng và giá, ngoài tầm thì bám mép.
+    ds: [(x, y, chữ, màu, giá)]."""
+    o = [(a-9,b-9,a+9,b+9) for a,b in tranh]           # né số thứ tự của từng quả
+    for x,y,ten,mau,gia in ds:
+        if not lon:
+            if not gia:
+                continue
+            ten, mau, x, y = "", "#ffe500", max(4,min(w-4,x)), max(4,min(h-4,y))
+        ma = []
+        for t,m in ((ten,mau),(gia,"#ffe500")):
+            if t:
+                ma.append(cv.create_text(0,0,text=t,anchor="nw",fill=m,font=("Segoe UI",-12,"bold"),tags="tuyen_rune"))
+        if not ma:
+            continue
+        cv.create_oval(x-4,y-4,x+4,y+4,fill=mau,outline="",tags="tuyen_rune")
+        co = [cv.bbox(i) for i in ma]
+        rong, cao = sum(c-a for a,_,c,_ in co)+4*len(co), max(d-b for _,b,_,d in co)
+        a, b = x-rong/2, y+5
+        if not lon:
+            a, b = max(2,min(w-rong-2,a)), max(2,min(h-cao-2,b))
+        for _ in range(12):
+            de = next((t for t in o if a<t[2] and a+rong>t[0] and b<t[3] and b+cao>t[1]),None)
+            if not de:
+                break
+            b = de[3]+1
+        o.append((a,b,a+rong,b+cao))
+        cv.create_rectangle(a,b,a+rong,b+cao,fill="#101010",outline="#ffe500" if gia and lon else "",width=2,tags="tuyen_rune")
+        for i,(u,_,v,_) in zip(ma,co):
+            cv.coords(i,a+2,b)
+            cv.tag_raise(i)
+            a += v-u+4
 
 
-def ve_nhan(cv, ds, w, h, tranh=()):
-    """Nhãn ngắn cạnh cột. Cùng một cột thì gộp, và né số thứ tự của mìn."""
-    gop = []
-    for x,y,ten in ds:
-        cu = next((g for g in gop if abs(g[0]-x)<2 and abs(g[1]-y)<2),None)
-        if not cu:
-            gop.append([x,y,[ten]])
-        elif ten.endswith("D"):
-            cu[2].append(ten)
-        else:
-            cu[2].insert(0,ten)
-    o = [(a,b,9,9) for a,b in tranh]
-    for x,y,ten in sorted(gop,key=lambda p:p[1]):
-        ten = " ".join(ten)
-        i = cv.create_text(0,0,text=ten,font=("Segoe UI",-12,"bold"),
-                           fill="#68f5ca" if ten.endswith("D") else "#ffe392",tags="tuyen_rune")
-        a,b,c,d = cv.bbox(i)
-        u,v = (c-a)/2+2,(d-b)/2
-        xx = max(u+1,min(w-u-1,x))
-        yy = min((z for z in range(round(v)+1,int(h-v),2)
-                  if all(abs(z-t)>=v+r+1 or abs(xx-s)>=u+l for s,t,l,r in o)),
-                 key=lambda z:abs(z-y+v+5),default=max(v,min(h-v,y)))
-        o.append((xx,yy,u,v))
-        if abs(yy-y)>v+8:
-            cv.create_line(x,y,xx,yy,fill="#ffce6d",tags="tuyen_rune")
-        cv.create_oval(x-2,y-2,x+2,y+2,fill="#ffda67",outline="#26190e",tags="tuyen_rune")
-        cv.create_rectangle(xx-u,yy-v,xx+u,yy+v,fill="#171c22",outline="",tags="tuyen_rune")
-        cv.coords(i,xx,yy)
-        cv.tag_raise(i)
-
-
-def dem_bom(c, game):
-    """Bộ đếm Expedition. Phân biệt hết thuốc với không đọc được HUD."""
-    import struct, re
+def doc_bai(c, cho, chu=0):
+    """Các bãi ghi trong bộ điều khiển Expedition mà con trỏ ở cho trỏ tới: [(ô x, ô y của kíp, tổng số quả, [ô đã đặt])]."""
+    import struct
+    bai = []
     try:
-        p = c.ptr(game+776)
-        for i in (103,10,17,1,1,0,0,0):
-            a,b = struct.unpack("<QQ", c.doc(p+16,16))
-            if not i*8 < b-a <= 32768:
+        q = c.ptr(cho)
+        if not q or struct.unpack("<i",c.doc(q+48,4))[0]!=51 or chu and c.ptr(q+72)!=chu:
+            return []
+        a,b = struct.unpack("<QQ",c.doc(q+608,16))
+        if not 0<b-a<=1792 or (b-a)%112:
+            return []
+        for s in range(a,b,112):
+            x,y = struct.unpack("<ii",c.doc(s+88,8))
+            tong = c.doc(s+104,1)[0]
+            u,v = struct.unpack("<QQ",c.doc(s+64,16))
+            if not (0<x<=100000 and 0<y<=100000 and 1<=tong<=64 and 0<=v-u<=8*tong and (v-u)%8==0):
+                continue
+            o = struct.unpack("<%di" % ((v-u)//4),c.doc(u,v-u)) if v>u else ()
+            bai.append((x,y,tong,list(zip(o[::2],o[1::2]))))
+    except (OSError,struct.error):
+        return []
+    return bai
+
+
+def bai_may_chu(c, game):
+    """Không có bộ đếm trên màn hình thì lấy bộ điều khiển từ dữ liệu máy chủ của khu, cùng mốc với RunecraftHelper."""
+    if not KHUNG["can"]:
+        return []
+    try:
+        sv = c.ptr(c.ptr(game+656)+1480)
+    except OSError:
+        return []
+    return next((b for o in (10032,9624,9752) if sv for b in [doc_bai(c,sv+o,sv)] if b),[])
+
+
+KHUNG = {"duong":(103,10,17),"luc":0,"can":False}       # khung chứa các bộ đếm thuốc trong Game UI. can: đang ở bãi, đáng đi tìm
+
+
+def tim_khung(c, ui, con):
+    """Bộ đếm không nằm ở chỗ quen thì tìm theo hình dáng, như TryGetExpeditionWidget của RunecraftHelper:
+    ba khung con, trong đó khung giữa chứa dòng số và nút hoàn tác. Chỉ đi qua khung đang hiện. Trả về đường tới khung cha."""
+    def hien(p):
+        return bool(p and c.ptr(p+360)&2048)
+    def giong(w):
+        a = con(w)
+        if len(a)!=3 or not all(a[:2]) or not con(a[0]):
+            return False
+        b = con(a[1])
+        d = con(b[0]) if b and b[0] else ()
+        return 2<=len(d)<=8 and bool(d[0]) and 2<=len(con(d[0]))<=4
+    for i,a in enumerate(con(ui)):
+        try:
+            if not hien(a):
+                continue
+            for j,b in enumerate(con(a)[:64]):
+                if not hien(b):
+                    continue
+                for k,d in enumerate(con(b)[:64]):
+                    if hien(d) and any(hien(w) and giong(w) for w in con(d)[:8]):
+                        return i,j,k
+        except OSError:
+            continue
+
+
+def bo_dem(c, game, luu=None):
+    """Bộ đếm thuốc trên màn hình: ([(ô x, ô y của kíp nổ, tổng số quả, [ô đã đặt])], [số đang hiện]).
+    Map có hai bãi thì game hiện hai bộ đếm, nên phải biết số nào của bãi nào. Phần đầu lấy từ bộ điều khiển
+    Expedition gắn với khung bộ đếm, như RunecraftHelper của GameHelper. Không đọc được thì rỗng."""
+    import struct, re, time
+    def con(p):
+        a,b = struct.unpack("<QQ",c.doc(p+16,16))
+        return struct.unpack("<%dQ" % ((b-a)//8),c.doc(a,b-a)) if 0<b-a<=32768 and (b-a)%8==0 else ()
+    def di(p, duong):
+        for i in duong:
+            ds = con(p)
+            if i>=len(ds) or not ds[i] or not c.ptr(ds[i]+360)&2048:
                 return
-            p = c.ptr(a+i*8)
-            if not p or not c.ptr(p+360)&2048:
-                return
+            p = ds[i]
+        return p
+    def chu(p):
         for off in (1168,856):
             buf,n,cap = struct.unpack("<16sQQ",c.doc(p+off,32))
             if 0<n<=cap and n<=18:
@@ -702,8 +1340,123 @@ def dem_bom(c, game):
                 m = re.fullmatch(r"\s*([0-9]{1,2})(?:\s*/\s*[0-9]{1,2})?\s*",raw.decode("utf-16le"))
                 if m and int(m[1])<=30:
                     return int(m[1])
-    except (OSError,struct.error,UnicodeError):
-        return None
+    bai, so = [], []
+    try:
+        ui = c.ptr(game+776)
+        khung = di(ui,KHUNG["duong"])
+        ds = con(khung)[:8] if khung else ()
+        if KHUNG["can"] and not any(w and c.ptr(w+360)&2048 and di(w,(1,0,0)) for w in ds) and time.monotonic()>=KHUNG["luc"]:
+            KHUNG["luc"] = time.monotonic()+2
+            duong = tim_khung(c,ui,con)
+            if duong:
+                KHUNG["duong"] = duong
+                ds = con(di(ui,duong))[:8]
+    except (OSError,struct.error):
+        return bai, so
+    for w in ds:
+        try:
+            if not w or not c.ptr(w+360)&2048:
+                continue
+            hang = di(w,(1,0,0))
+            if not hang:
+                continue
+            p = di(hang,(0,))
+            try:
+                v = chu(p) if p else None
+            except (OSError,struct.error,UnicodeError):
+                v = None
+        except (OSError,struct.error):
+            continue
+        if v is not None:
+            so.append(v)
+        if luu is not None:
+            luu.append((w,hang))
+        if bai:
+            continue
+        bai = doc_bai(c,w+864)
+    return bai or bai_may_chu(c,game), so
+
+
+def cho_nut(c, game, wh):
+    """Chỗ đặt nút như nút Run của RunecraftHelper: thẳng mép trái và rộng bằng bộ đếm thuốc, nằm sát trên dòng số.
+    Trả về (x trái, mép trên dòng số, rộng) trên cửa sổ game, không thấy bộ đếm thì None."""
+    import struct
+    luu = []
+    bo_dem(c,game,luu)
+    g = BangNho(c,{})
+    g.chuoi, g.nho, g.cuon = (0,0,0), {}, {}
+    o = []
+    for w,hang in luu:
+        try:
+            a,_,r,_ = g.cho(w,wh)
+            y = g.cho(hang,wh)[1]
+        except (OSError,struct.error):
+            continue
+        if r>=8 and 0<=a and a+r<=wh[0] and 0<y<wh[1]:
+            o.append((a,y,a+r))
+    if o:
+        x = min(t[0] for t in o)
+        return round(x),round(min(t[1] for t in o)),round(max(t[2] for t in o)-x)
+
+
+class NutNoi:
+    """Nút nằm ngay trên bộ đếm thuốc, như nút Run của RunecraftHelper. Dữ liệu do quet_vung để ở may.nut_noi."""
+    def __init__(self, lop):
+        self.lop, self.may, self.cua, self.cu = lop, lop.may, None, None
+        lop.r.after(300,self.nhip)
+
+    def bam(self):
+        if not getattr(self.may,"bam_noi",0):
+            self.may.bam_noi = 1
+            self.may.m.ve_game()
+            self.ve()
+
+    def ve(self):
+        m, v = self.may, getattr(self.may,"nut_noi",None)
+        h = m.m.truoc() if v else None
+        kh = m.m.khung(h) if h else None
+        if not kh:
+            if self.cu:
+                self.cua.withdraw()
+                self.cu = None
+            return
+        x,y,rong,chu,gap = v
+        if getattr(m,"bam_noi",0):
+            chu,gap = "Đang tính…",False
+        nay = kh,x,y,rong,chu,gap
+        if nay==self.cu:
+            return
+        if not self.cua:
+            self.cua = self.lop.b.cua_so(.95)
+            self.nut = self.lop.tk.Button(self.cua,command=self.bam,bd=0,padx=0,pady=0,takefocus=False,cursor="hand2")
+            self.nut.place(relx=0,rely=0,relwidth=1,relheight=1)
+        s = kh[3]/1440
+        rong = max(rong,round(84*s))
+        co = max(10,min(round(20*s),round(rong/(len(chu)*.58+.6))))
+        cao = max(round(34*s),co+8)
+        # Xanh lá: tuyến đã cũ, nên bấm. Xám: đường đang vẽ còn đúng, bấm vẫn được.
+        nen,net = ("#338c33","#ffffff") if gap else ("#26323c","#c9d6df")
+        self.nut.configure(text=chu,bg=nen,fg=net,activebackground=nen,activeforeground=net,font=("Segoe UI",-co,"bold"))
+        u = kh[0]+max(0,min(kh[2]-rong,x))
+        self.cua.geometry(f"{rong}x{cao}{u:+d}{kh[1]+max(0,y-cao-max(3,round(5*s))):+d}")
+        if not self.cu:
+            self.cua.deiconify()
+            self.cua.attributes("-topmost",True)
+        self.cu = nay
+
+    def nhip(self):
+        try:
+            self.ve()
+        except OSError:
+            pass
+        finally:
+            self.lop.r.after(120,self.nhip)
+
+
+def dem_bom(c, game):
+    """Số thuốc còn lại. Hiện hai bộ đếm thì không biết số nào của bãi nào nên trả None."""
+    so = bo_dem(c,game)[1]
+    return so[0] if len(so)==1 else None
 
 
 def chia_cum(moc,day,goc=None,cua=None):
@@ -758,7 +1511,7 @@ def chia_cum(moc,day,goc=None,cua=None):
     return ra
 
 
-def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=None, dia=None):
+def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=None, dia=None, ct=None, ten=(), gia_mon=None, div=0):
     """Bỏ phần các quả đã đặt lo rồi, xếp các quả còn lại và trả về mục tiêu thực sự trúng."""
     def xa(a,b):
         return math.hypot(a[0]-b[0],a[1]-b[1])*.092
@@ -781,39 +1534,63 @@ def dat_bom(moc, so, day, no, uu, luoi, gia, tru_da_dat=False, tram=None, cfg=No
             xa(p,dau)<=so*day+no and all(xa(p,q)>no for q in cu)]
     goc = (*dau[:3],"Detonator")
     cfg = cfg or cau_hinh(None)
+    party = None
+    if cfg["mode"]==3:
+        # Các quả đã đặt nổ trước: tính luôn rune mà cột của chúng lan ra.
+        party = Party(tram,ct,ten,gia_mon or {},div,cfg)
+        xong, nhom = set(), []
+        for q in cu:
+            c = tuple(sorted(p[:2] for p in moc if p[3] in ("Monolith","Remnant") and p[:2] not in xong and xa(p,q)<=no+.001))
+            xong.update(c)
+            nhom.append(c)
+        party.dau = (0,frozenset(),()),
+        con = sum(party.dot(p[:2]) for p in dich if p[3] in ("Monolith","Remnant"))
+        for c in nhom:
+            party.dau = party.no(party.dau,c,con)
+        party.dau = tuple((v,lan,()) for v,lan,_ in party.dau)
     net = xep_bom(goc,dich,so,day,no,gia,tram or {},cfg,trong,rune_da_lan(moc,day,no,tram or {},cfg),uu,dia)
+    # Cột còn bỏ sót mà nằm trong tầm thì tìm kỹ thêm một lượt. Bãi lớn chỉ xét vài cột gần tuyến nhất.
+    sot = {p for p in dich if p[3] in ("Monolith","Remnant") and all(xa(p,b)>no+.001 for b in net[1:])} if cfg["mode"]!=1 else ()
+    if so>7:
+        sot = set(sorted(sot,key=lambda p:min(xa(p,b) for b in net))[:5])
+    if sot and not party:
+        net = xep_bom(goc,dich,so,day,no,gia,tram or {},cfg,trong,rune_da_lan(moc,day,no,tram or {},cfg),uu,dia,None,[net],sot)
+    if party:                                        # tuyến chấm từng cột chỉ là điểm xuất phát, rồi sửa theo mục tiêu cả bãi
+        net = xep_bom(goc,dich,so,day,no,gia,tram or {},cfg,trong,(),uu,dia,party,[net],sot)
     trung = {p for p in dich if any(xa(p,b)<=no+.001 for b in net[1:])}
     return net,trung,dich,len(cu)
 
 
-def da_bam_no(c, sm):
-    """Kíp nổ đã được bấm chưa: trạng thái "activated" của đối tượng, như bản RunecraftHelper của GameHelper."""
+def da_bam_no(c, sm, can=b"activated"):
+    """Kíp nổ đã được bấm chưa: trạng thái "activated" của đối tượng, như bản RunecraftHelper của GameHelper.
+    None: không đọc được."""
     import struct
     try:
         a,b = struct.unpack("<QQ",c.doc(sm+352,16))
         n = (b-a)//8
         if not 0<n<=256:
-            return False
+            return
         gia, ten = struct.unpack(f"<{n}q",c.doc(a,n*8)), c.ptr(c.ptr(sm+344)+16)
         for i,v in enumerate(gia):
             buf,dai,cap = struct.unpack("<16sQQ",c.doc(ten+i*192,32))
-            if dai==9 and (buf[:9] if cap<16 else c.doc(struct.unpack_from("<Q",buf)[0],9))==b"activated":
+            if dai==len(can) and (buf[:dai] if cap<16 else c.doc(struct.unpack_from("<Q",buf)[0],dai))==can:
                 return v != 0
     except (OSError,struct.error,TypeError):
         pass
-    return False
 
 
 class CanhNo:
     """Theo một expedition để biết lúc nào nối xong và lúc nào đã nổ. Quả đặt theo mã đối tượng trong game."""
-    CHO = 1          # quả biến mất phải kéo dài từng này giây mới coi là nổ
+    CHO = 3          # quả biến mất phải kéo dài từng này giây mới coi là nổ
+    CHO_KIP = 10     # kíp nổ vẫn ghi là chưa bấm thì phải lâu hơn hẳn: hoàn tác cũng làm quả biến mất
 
     def __init__(self):
         self.da, self.thay_hud, self.xong, self.luc = set(), False, False, None
 
-    def xet(self, qua, con, hud, con_lai, mat_kip, gio):
+    def xet(self, qua, con, hud, con_lai, mat_kip, gio, chua=False):
         """qua: mã các quả của bãi này. con: mã mọi quả còn thấy. hud: số quả còn lại, None là không đọc được.
         con_lai: số quả còn lại tính theo tuyến. mat_kip: đứng sát mà kíp nổ không còn.
+        chua: kíp nổ đang thấy và ghi là chưa bấm.
         Trả về "no" (đã nổ), "cho" (vừa mất quả, chờ xem), "xong" (đã nối hết) hoặc ""."""
         self.da |= qua
         nay = self.da & con
@@ -827,7 +1604,7 @@ class CanhNo:
         # Nổ thì bộ đếm tắt và quả biến mất. Chưa từng đọc được bộ đếm thì đòi mất từ hai quả.
         if mat >= (1 if self.thay_hud else 2) or mat_kip and self.thay_hud and self.da:
             self.luc = gio if self.luc is None else self.luc
-            return "no" if gio-self.luc >= self.CHO else "cho"
+            return "no" if gio-self.luc >= (self.CHO_KIP if chua else self.CHO) else "cho"
         self.luc = None
         self.xong = self.xong and self.thay_hud or con_lai is not None and con_lai <= 0
         return "xong" if self.xong else ""
@@ -866,18 +1643,21 @@ def hinh_dat(vong, w, h):
     for a,b in zip(net,net[1:]):
         for ds in doan([tuple(u+(v-u)*i/24 for u,v in zip(a[:3],b[:3])) for i in range(25)]):
             ra.append(("day",ds,"#62ead4",1,""))
-    for i,t in enumerate(net[1:]):
-        mau = "#62ead4" if i else "#ffdf6b"
+    # Quả đã đặt vẫn vẽ, màu tối và có dấu ✓. Quả phải đặt kế tiếp màu vàng.
+    ke = next((i for i,t in enumerate(net) if i and not t[3].endswith("✓")),0)
+    def mau(i):
+        return "#ffdf6b" if i==ke else "#4b8a80" if net[i][3].endswith("✓") else "#62ead4"
+    for i,t in enumerate(net[1:],1):
         for ds in tron(t,no/.092):
-            ra.append(("vong",ds,mau,1 if i else 2,""))
-    for i,t in enumerate(net[1:]):
+            ra.append(("vong",ds,mau(i),2 if i==ke else 1,""))
+    for i,t in enumerate(net[1:],1):
         q = chieu(mt,*t[:3],w,h)
         if q and 0<q[0]<w and 0<q[1]<h:
-            ra.append(("so",[q],"#62ead4" if i else "#ffdf6b",1,t[3][4:]))
+            ra.append(("so",[q],mau(i),2 if i==ke else 1,"✓" if t[3].endswith("✓") else t[3][4:]))
     for u,v,z,chu in chon:
         q = chieu(mt,u,v,z,w,h)
         if q and 0<q[0]<w and 0<q[1]<h:
-            ra.append(("chon",[q],"#ffe392",1,chu))
+            ra.append(("chon",[q],"",1,chu))
     return ra
 
 
@@ -940,9 +1720,12 @@ class VongDat:
                 continue
             (a,b), r = p[0], 10
             if loai=="chon":
-                i = cv.create_text(a,b+20,text=chu,fill=mau,anchor="n",justify="center",font=("Segoe UI",-13,"bold"))
-                x,y,u,v = cv.bbox(i)
-                cv.tag_lower(cv.create_rectangle(x-5,y-2,u+5,v+2,fill="#121b22",outline=""),i)
+                b += 20
+                for t,mau in chu:                    # mỗi dòng chữ một màu, như nhãn chân cột của RunecraftHelper
+                    i = cv.create_text(a,b,text=t,fill=mau,anchor="n",font=("Segoe UI",-14,"bold"))
+                    x,y,u,v = cv.bbox(i)
+                    cv.tag_lower(cv.create_rectangle(x-4,y-1,u+4,v+1,fill="#0c0c0c",outline=""),i)
+                    b = v+4
                 continue
             cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline=mau,width=net)
             cv.create_text(a,b,text=chu,fill="white",font=("Segoe UI",-13,"bold"))
@@ -954,8 +1737,11 @@ def nhat(mau, dam):
     return "#"+"".join("%02x" % round(int(mau[i:i+2],16)*k+38*(1-k)) for i in (1,3,5))
 
 
-def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,dau=0,dam=45):
-    """Vòng liền: vùng nổ của từng quả. Vòng đứt: tầm dây, quả kế phải nằm trong vòng đó."""
+def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,xong=0,dam=45):
+    """Vòng liền: vùng nổ của từng quả. Vòng đứt: tầm dây, quả kế phải nằm trong vòng đó.
+    xong: số quả đã đặt, vẫn vẽ nhưng tối màu và có dấu ✓."""
+    def mau(i):
+        return "#ffdf6b" if i==xong+1 else "#4b8a80" if 0<i<=xong else "#62ead4"
     tag = "tuyen_rune"
     so,_,txt = chu.partition("|")
     so = [float(v) for v in so.split(";")] if so else []
@@ -964,29 +1750,35 @@ def ve_ke_hoach(cv,net,chu,lon,he_so,w,h,tiep=False,dau=0,dam=45):
         rx,ry = [r*math.sqrt(2)*v for v in he_so]
         cv.create_oval(p[0]-rx,p[1]-ry,p[0]+rx,p[1]+ry,outline=mau,width=day_net,tags=tag,**k)
     if day and tam:
-        for p in net[:1] if tam==1 else net[:-1]:
+        for p in net[xong:xong+1] if tam==1 and xong<len(net)-1 else net[:-1] if tam==2 else ():
             vong(p,day,nhat("#e0a94e",dam*.6),1,dash=(2,6))
     if no:
         for i,p in enumerate(net[1:],1):
-            vong(p,no,nhat("#ffdf6b" if i==1 else "#62ead4",dam),1)
+            vong(p,no,nhat(mau(i),dam),1)
     if len(net)>1:
         cv.create_line(net,fill=nhat("#62ead4",dam),width=1,tags=tag)
         r = 7 if lon else 5
         for i,(a,b) in enumerate(net):
-            cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline=nhat("#ffdf6b" if i==1 else "#62ead4",dam),tags=tag)
-            cv.create_text(a,b,text=str(i+dau) if i else ("+" if tiep else "D"),fill="white",font=("Segoe UI",r,"bold"),tags=tag)
+            cv.create_oval(a-r,b-r,a+r,b+r,fill="#10292b",outline=nhat(mau(i),dam),tags=tag)
+            cv.create_text(a,b,text=("✓" if i<=xong else str(i)) if i else ("+" if tiep else "D"),fill="white",font=("Segoe UI",r,"bold"),tags=tag)
     if txt and lon:
-        i = cv.create_text(w/2,h*.12,text=txt,fill="#ffdf93",font=("Segoe UI",-14,"bold"),tags=tag)
-        a,b,c,d = cv.bbox(i)
-        cv.create_rectangle(a-12,b-6,c+12,d+6,fill="#111a20",outline="#9e7940",tags=tag)
-        cv.tag_raise(i)
+        ghi_tren(cv,txt,w,h)
+
+
+def ghi_tren(cv, txt, w, h):
+    """Dòng chữ ở phía trên bản đồ lớn: tóm tắt tuyến, hoặc vì sao chưa chỉ được."""
+    tag = "tuyen_rune"
+    i = cv.create_text(w/2,h*.12,text=txt,fill="#ffdf93",font=("Segoe UI",-14,"bold"),tags=tag)
+    a,b,c,d = cv.bbox(i)
+    cv.create_rectangle(a-12,b-6,c+12,d+6,fill="#111a20",outline="#9e7940",tags=tag)
+    cv.tag_raise(i)
 
 
 # Điểm chuỗi độc lập với giá bán của phần thưởng.
 DIEM_RUNE = dict.fromkeys("Adaptive Arcane Bloodletting Celestial Cold Cyclonic Earth Electrocuting Fire Gasp Lightning Momentum Moon Prismatic Protective Rage Sky Stone Tempest Tidal Toxic Vision Ward".split(),10)
 DIEM_RUNE.update(Opulent=100,Bond=75,Death=75,Power=75,Oath=50,Rebirth=50,Time=50,Life=25,Soul=25,Bait=0,Wisdom=0)
 DIEM_RUNE = dict(sorted(DIEM_RUNE.items(),key=lambda a:(-a[1],a[0])))
-CAU = dict(mode=2,nguong=25,cot=20,o=5,gia=10,cuoi=7,cong=50,tam=1)
+CAU = dict(mode=2,nguong=25,cot=20,o=5,gia=10,cuoi=7,cong=50,tam=1,phim=160)      # phim: phím tính đường, mã Windows, Shift trái như RunecraftHelper
 
 
 def cau_hinh(q):
@@ -994,20 +1786,70 @@ def cau_hinh(q):
     if isinstance(q,dict):
         for k,v in q.items():
             if k in g and type(v) is int:
-                g[k] = min({"mode":3,"cuoi":16,"tam":2}.get(k,100),max(0,v))
+                g[k] = min({"mode":3,"cuoi":16,"tam":2,"phim":254}.get(k,100),max(0,v))
     return g
+
+
+# Chế độ nối: (mã mode, tên, làm gì). Tên này cũng hiện trong dòng tóm tắt trên bản đồ.
+CHE_DO = ((2,"Cân bằng","Lấy rune đẹp trước để lan sang đợt sau, rồi tới cột nhiều quái và thưởng đắt. Hợp với đa số người chơi."),
+          (1,"Ưu tiên rune","Chỉ tới cột có rune đẹp, bỏ qua giá thưởng. Bãi không có rune đẹp thì nối theo Cân bằng."),
+          (0,"Ưu tiên thưởng","Tới cột thưởng đắt và nhiều quái, không xét rune."),
+          (3,"Đi party","Cho rune đẹp nổ sớm rồi lan sang thật nhiều wave quái. Dòng CHỌN cũng tính theo cả bãi. Giá thưởng chỉ xét khi ngang nhau, bỏ qua rương."))
+TEN_CHE_DO = {m:t for m,t,_ in CHE_DO}
+# (khóa, tên, các chế độ có dùng)
+DIEM_NOI = (("nguong","Rune từ mấy điểm là đẹp",(0,1,2,3)),
+            ("cong","Rune Power tăng thêm (%)",(1,2,3)),
+            ("cot","Điểm cho mỗi cột",(0,2)),
+            ("o","Điểm cho mỗi đợt quái",(0,2)),
+            ("gia","Điểm cho mỗi Divine",(0,2)),
+            ("cuoi","Cột cuối nên có mấy đợt",(0,2)))
+
+
+def ten_phim(ma):
+    from tui_nhat import TEN_MA
+    return {0:"Không dùng",160:"Shift trái",161:"Shift phải"}.get(ma) or TEN_MA.get(ma,"?")
+
+
+def o_phim(b,than,L,N,hang,ma):
+    """Ô phím tính đường: bấm vào ô rồi nhấn phím trên bàn phím. Esc là hủy, Backspace là không dùng phím."""
+    cho, h = getattr(b,"o","")=="rune_phim", hang()
+    L(h,"Phím tính đường",width=19,anchor="w").pack(side="left")
+    N(h,"Nhấn phím…" if cho else ten_phim(ma),lambda:b.__dict__.update(o="" if cho else "rune_phim",loi=""),cho,width=14).pack(side="left")
+    L(h,"Esc: hủy, Backspace: không dùng" if cho else "Bấm vào ô rồi nhấn phím muốn dùng","#9eb1bf",12,padx=8).pack(side="left")
+    if not cho:
+        return
+    def nhan(e):
+        from tui_nhat import TEN_MA
+        moi = {16:161 if "_R" in e.keysym else 160,8:0}.get(e.keycode,e.keycode if e.keycode in TEN_MA else None)
+        def ghi():
+            b.loi = ""
+            if e.keycode!=27 and moi is None:
+                b.loi = "Phím này không dùng được. Nhấn phím khác."
+                return
+            b.o = ""
+            if e.keycode!=27:
+                b.dat(rune_cfg={**cau_hinh(b.d.get("rune_cfg")),"phim":moi})
+        b.chay(ghi)
+        return "break"
+    than.bind("<KeyPress>",nhan)
+    than.focus_set()
 
 
 def bang_diem(b,than,L,N,hang,px,d):
     trang = getattr(b,"trang_rune",0)
     cfg = cau_hinh(d.get("rune_cfg"))
+    mode = cfg["mode"]
     h = hang()
-    for i,t in enumerate(("Hiển thị","Rune","Monolith")):
+    for i,t in enumerate(("Hiển thị","Điểm rune","Cách nối")):
         N(h,t,lambda j=i:setattr(b,"trang_rune",j),i==trang).pack(side="left",padx=(0,5))
-    if not trang:
-        return False
     def dat(k,v):
         b.dat(rune_cfg={**cau_hinh(b.d.get("rune_cfg")),k:v})
+    if trang!=2:
+        h = hang()
+        L(h,"Đang nối theo: "+TEN_CHE_DO[mode],"#7fd8c4",13,True).pack(side="left")
+        N(h,"Đổi",lambda:setattr(b,"trang_rune",2)).pack(side="left",padx=8)
+    if not trang:
+        return False
     if trang==1:
         page = getattr(b,"rune_page",0)
         h = hang()
@@ -1015,31 +1857,42 @@ def bang_diem(b,than,L,N,hang,px,d):
             N(h,str(j+1),lambda j=j:setattr(b,"rune_page",j),page==j).pack(side="left",padx=2)
         N(h,"Mặc định",lambda:b.dat(rune_cfg={**cfg,**DIEM_RUNE})).pack(side="right")
         ds = [(k,k) for k in list(DIEM_RUNE)[8*page:8*page+8]]
-        L(than,"Gõ điểm từ 0 tới 100. 0 điểm là bỏ qua.","#9eb1bf",12).pack(anchor="w")
+        L(than,"Gõ điểm từ 0 tới 100, càng cao càng được ưu tiên. 0 là bỏ qua.","#9eb1bf",12).pack(anchor="w")
     else:
-        h = hang()
-        for i,t in enumerate(("Monolith","Rune","Rune + Monolith","Party")):
-            N(h,t,lambda j=i:dat("mode",j),cfg["mode"]==i).pack(side="left",padx=(0,4))
-        h = hang()
-        L(h,"Vòng tầm dây",width=18,anchor="w").pack(side="left")
-        for i,t in enumerate(("Tắt","Quả đầu","Mọi quả")):
-            N(h,t,lambda j=i:dat("tam",j),cfg["tam"]==i).pack(side="left",padx=(0,4))
-        ds = [("nguong","Ngưỡng rune"),("cot","Điểm mỗi cột"),("o","Điểm mỗi ô"),("gia","Điểm mỗi Divine"),("cuoi","Số ô cột kết"),("cong","Power tăng (%)")]
-        if cfg["mode"]==3:
-            ds = [ds[0],ds[-1]]
-        L(than,"Party • Lấy rune mạnh sớm, rồi tới Remnant nhiều đợt quái. Bỏ qua giá và rương." if cfg["mode"]==3 else "Rune mạnh đi trước để lan sang các đợt sau. Mỗi ô là một đợt quái. Không tính quái ở cọc đầu lâu.","#9eb1bf",12,wraplength=px(370)).pack(anchor="w")
+        if getattr(b,"rune_sau",False):
+            h = hang()
+            N(h,"‹  Quay lại",lambda:setattr(b,"rune_sau",False)).pack(side="left",padx=(0,10))
+            L(h,"Chỉnh điểm cho chế độ "+TEN_CHE_DO[mode],"#7fd8c4",13,True).pack(side="left")
+            L(than,"Không bắt buộc. Điểm cao hơn thì được ưu tiên hơn.","#9eb1bf",12).pack(anchor="w")
+            ds = [x[:2] for x in DIEM_NOI if mode in x[2]]
+        else:
+            L(than,"Chọn một cách nối","#efd28f",14,True).pack(anchor="w",pady=(8,2))
+            for m,t,y in CHE_DO:
+                h = hang()
+                N(h,("✓  " if m==mode else "")+t,lambda m=m:dat("mode",m),m==mode,width=17).pack(side="left",padx=(0,10),anchor="n")
+                L(h,("Đang dùng. " if m==mode else "")+y,"#eef2f4" if m==mode else "#9eb1bf",12,wraplength=px(290)).pack(side="left")
+            h = hang()
+            h.pack_configure(pady=(12,3))
+            L(h,"Vòng tầm dây",width=14,anchor="w").pack(side="left")
+            for i,t in enumerate(("Tắt","Quả kế tiếp","Mọi quả")):
+                N(h,t,lambda j=i:dat("tam",j),cfg["tam"]==i).pack(side="left",padx=(0,4))
+            h = hang()
+            N(h,"Chỉnh điểm cho chế độ này",lambda:setattr(b,"rune_sau",True)).pack(side="left")
+            L(h,"Không bắt buộc","#9eb1bf",12).pack(side="left",padx=8)
+            return True
     for k,t in ds:
         h = hang()
-        L(h,t,width=18,anchor="w").pack(side="left")
+        L(h,t,width=18 if trang==1 else 25,anchor="w").pack(side="left")
         b.o_so(h,"rune_"+k,cfg[k],lambda v,k=k:dat(k,v),0,16 if k=="cuoi" else 100,rong=5)
         N(h,"Bỏ qua" if trang==1 else "Đặt lại",lambda k=k:dat(k,0 if trang==1 else CAU[k])).pack(side="left",padx=6)
     return True
 
 
-def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
+def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None,party=None,mam=(),rong=()):
     """Chọn tâm nổ cho cả chuỗi cùng lúc: rune đáng lan đi trước, Remnant nhiều đợt quái theo sau.
     Mỗi ô của Remnant là một đợt quái. Quái ở cọc đầu lâu (Marker) không rơi đồ nên không tính.
-    Dựng nhiều tuyến song song rồi sửa từng quả (dời, chèn, bỏ) đến khi điểm không tăng nữa."""
+    Dựng nhiều tuyến song song rồi sửa từng quả (dời, chèn, bỏ) đến khi điểm không tăng nữa.
+    mam: các tuyến có sẵn để sửa tiếp, rong: các cột chúng bỏ sót, thử thêm chỗ đặt quanh đó rồi chen vào."""
     import time
     mode = cfg["mode"]
     day = dia.day if dia else day*.999
@@ -1056,6 +1909,8 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
             return []
         return sorted(((cfg.get(r,0),r=="Power",r) for r in tram[p[:2]][1] if cfg.get(r,0)>0),reverse=True)
     def dot(p):
+        if party:
+            return party.dot(p[:2])
         return tram[p[:2]][0] if p[:2] in tram else 5
     def rieng(p):
         """Điểm của riêng mốc này, chưa kể rune lan."""
@@ -1123,21 +1978,31 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
             h = math.sqrt(max(0,(sat/.092)**2-d*d/4))/d
             for k in (0,h,-h):
                 tho.append(((a[0]+b[0])/2-y*k,(a[1]+b[1])/2+x*k,(a[2]+b[2])/2))
+    # Quanh mỗi cột còn đặt được ở mép vòng nổ: lệch về phía các cột khác thì dây với xa thêm được cả bán kính.
+    rong_i = [i for i in bit if moc[i] in rong]
+    m_rong = sum(1<<i for i in rong_i)
+    for r in (.93,.55):
+        for i in rong_i:
+            p = moc[i]
+            tho += [(p[0]+r*no*math.cos(k*math.pi/8)/.092,p[1]+r*no*math.sin(k*math.pi/8)/.092,p[2]) for k in range(16)]
     theo = {}
     for n,t in enumerate(tho):
         if n%150==149:
             time.sleep(.001)
         m = phu(t)
-        if not m or len(theo.get(m,()))>1:
+        cho = (8 if so<8 else 4) if m&m_rong else 2
+        if not m or len(theo.get(m,()))>=cho:
             continue
         t = ganh(t)
         if t is None:
             continue
         m = phu(t)
         cu = theo.setdefault(m,[])
-        if m and len(cu)<2 and all(xa(t,c)>no*.5 for c in cu):
+        if m and len(cu)<cho and all(xa(t,c)>no*.5 for c in cu):
             cu.append(t)
-    tam = sorted(((t,m) for m,ds in theo.items() if m for t in ds),key=lambda e:(-uoc(e[1]),xa(goc,e[0]),e[0]))
+    # Mỗi vùng nổ góp hai chỗ trước, các chỗ thừa xếp sau để không chen mất vùng khác.
+    hang = sorted(((n//2,-uoc(m),xa(goc,t),t,m) for m,ds in theo.items() if m for n,t in enumerate(ds)))
+    tam = [(t,m) for *_,t,m in hang]
     # Ngoài các tâm tốt nhất toàn bãi, mỗi mốc luôn còn ít nhất hai tâm để không bỏ sót góc nào.
     chon, dem = tam[:140], {}
     for t,m in chon:
@@ -1181,14 +2046,41 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
                         break
             v += (luc-truoc)*(1+2*(so-k+1)/so if mode==3 else 6 if mode==1 else 1.5)
         return v,da|m,lan,luc,ket
-    dau = (0,0,frozenset(lan0),sum(cfg.get(r,0) for r in lan0) if mode else 0,0)
+    tong = {1<<i:dot(moc[i]) for i in bit}
+    tb = sum(tong.values())/max(1,len(tong))
+    def dot_trong(m):
+        n = 0
+        while m:
+            n += tong[m&-m]
+            m &= m-1
+        return n
+    def no_party(tt,m,k):
+        """Như no_qua nhưng theo mục tiêu chung với dòng CHỌN. tt = (điểm, đã phủ, các cách chọn, điểm kể cả phần sẽ lan, 0)."""
+        v,da,tia,_,_ = tt
+        m &= ~da
+        da |= m
+        # Ước số đợt còn nổ sau: các cột chưa phủ, nhưng mỗi quả còn lại chỉ tới được chừng một cột rưỡi.
+        con = round(min(dot_trong(m_cot&~da),(so-k)*1.5*tb))
+        if m&m_cot:
+            tia = party.no(tia,tuple(moc[i][:2] for i in bit if m>>i&1),con)
+            tia = tuple((x,lan,()) for x,lan,_ in tia)
+        return max(e[0] for e in tia),da,tia,max(e[0]+party.suc(e[1])*con for e in tia),0
+    if party:
+        no_qua = no_party
+    dau = (0,0,party.dau,0,0) if party else (0,0,frozenset(lan0),sum(cfg.get(r,0) for r in lan0) if mode else 0,0)
     def cham(net):
         tt = dau
         for k,(_,m) in enumerate(net,1):
             tt = no_qua(tt,m,k)
         # Điểm bằng nhau thì lấy tuyến ít quả, dây ngắn.
         dai = sum(xa(a,b) for a,b in zip([goc]+[t for t,_ in net],[t for t,_ in net]))
-        return tt[0]+tt[4]-.01*len(net)-.0001*dai
+        return tt[0]+tt[4]-.01*len(net)-.0001*dai-.006*sum(mep(t,m) for t,m in net if m&m_cot)
+    nho_mep = {}
+    def mep(t,m):
+        """Cột nằm sát mép vòng nổ tới đâu (0 là giữa, 1 là mép). Điểm bằng nhau thì đặt gần cột, bấm lệch một chút vẫn trúng."""
+        if (t,m) not in nho_mep:
+            nho_mep[t,m] = max(min(xa(t,moc[i]) for i in bit if m>>i&1)/no,.5*max(xa(t,moc[i]) for i in bit if m>>i&1)/no)**2
+        return nho_mep[t,m]
     def noi(a,b,con):
         """Các quả bắc cầu từ a tới b, né chỗ không đứng được và ghé qua mốc ven đường. None nếu không tới."""
         if dia and con>0 and xa(a,b)<=day:
@@ -1278,10 +2170,41 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
                     hop.append((x,net+them+[(t,m)],k+len(them)+1))
             for x,n,kk in sorted(hop,key=lambda e:-e[0][0])[:30]:
                 # Rune đã lan còn sinh lời ở các quả sau, nên tính trước một phần để chọn tuyến.
-                tang[kk].append((x[0]+x[3]*(so-kk)*(.35 if mode!=3 else .8),n,x))
+                tang[kk].append((x[3] if party else x[0]+x[3]*(so-kk)*(.35 if mode!=3 else .8),n,x))
         hay += [e[1] for e in giu[:3]]
     hay += [e[1] for e in sorted(tang[so],key=lambda e:-e[2][0]-e[2][4])[:4]]
+    hay += [[(t,phu(t)) for t in n[1:]] for n in mam]
     hay = sorted((n for n in hay if n),key=cham,reverse=True)
+
+    def noi_nho(a,b,con):
+        """Như noi, nhớ kết quả vì cùng một đoạn được hỏi nhiều lần."""
+        key = a[:2],b[:2]
+        if key not in cau_xa or cau_xa[key][0]<con and cau_xa[key][1] is None:
+            cau_xa[key] = con,noi(a,b,con)
+        ra = cau_xa[key][1]
+        return ra if ra is not None and len(ra)<=con else None
+    cau_xa = {}
+    def chen_xa(net,thu):
+        """Chen một cột còn bỏ sót vào giữa tuyến rồi bắc cầu lại hai bên, vì thêm cột thường phải dời cả quả bắc cầu."""
+        da, khung = 0, []
+        for t,m in net:
+            if m&~da&m_cot:
+                khung.append((t,m))
+            da |= m
+        for i in rong_i:
+            if da>>i&1:
+                continue
+            for e in [e for e in tam if e[1]>>i&1][:8 if so<8 else 4]:
+                for k in range(len(khung)+1):
+                    n, a = [], goc
+                    for x in khung[:k]+[e]+khung[k:]:
+                        them = noi_nho(a,x[0],so-len(n)-1) if len(n)<so else None
+                        if them is None:
+                            break
+                        n += them+[x]
+                        a = x[0]
+                    else:
+                        thu(n)
 
     # 2. Sửa từng quả trên vài tuyến đứng đầu.
     def sua(net):
@@ -1313,6 +2236,8 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
                     for k in range(len(it)+1):
                         if k!=i:
                             thay(it[:k],it[k:])
+            if rong_i:
+                chen_xa(net,thu)
             if len(net)<so:
                 for k in range(len(net)+1):
                     thay(net[:k],net[k:])
@@ -1330,7 +2255,7 @@ def xep_bom(goc,dich,so,day,no,gia,tram,cfg,trong,lan0=(),uu=True,dia=None):
     for n in hay:
         if n not in xet:
             xet.append(n)
-        if len(xet)==2:
+        if len(xet)==(5 if party else 2):
             break
     if not xet:
         return [goc]

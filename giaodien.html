@@ -358,7 +358,7 @@ function card(c,i){const a=c.amounts,p=c.path,n=a.length-1,[gc,gt]=gradeOf(c.tot
  const m=[['Thời gian',tm(c.time)+(c.kind==='maker'?' trở lên':c.kind==='hold'?'':' một vòng')],['Lời',win+(c.mode==='to'?` <b>(+${(c.win/c.cost*100).toFixed(1).replace('.',',')}%)</b>${c.win/c.cost<.08?'<span class="min">Lượt này dưới 8%. Quay 2–3 lượt trong ngày mới tới mức đó.</span>':''}`:'')+(c.turn?`<span class="min">${p[0]!==S.hubs[0]&&c.kind!=='dump'?`Cần sẵn ${fmt(a[0])} ${N(p[0])}. `:''}${p[p.length-1]!==S.hubs[0]?`Xong thì cầm ${N(p[p.length-1])}. `:''}Đổi qua lại với Divine mất thêm khoảng ${dv(c.turn)} div.</span>`:'')],['Chợ chịu được',`${c.cap>1000?'trên 1.000':'tối đa '+dv(c.cap)} div mỗi vòng${c.cap<(+f.capital.value||0)?', chợ này nhỏ hơn vốn nên số bên dưới đã tự giảm':''}`],...(c.buyers?[['Người mua thật',buyers(c)]]:[]),['Phí vàng',gd(c)],['Nguy cơ bị xả',c.dumpitem?dp(c)+(c.dump>=.1?', '+N(c.dumpitem)+' '+esc(c.dwhy.join('; ')||'giá lên xuống thất thường'):''):'Chưa chấm được'],['Xu thế',trd],c.kind==='cat'?['Khả năng có lời',`khoảng ${Math.min(95,Math.round(c.chance*20)*5)}% nếu quay hết số này`]:[c.kind==='hold'?'Khả năng lên':'Khả năng khớp',LV[c.level]]];
  const P={khop:['Khớp',30],loi:['Lời',25],xa:['An toàn khi bị xả',20],vang:['Tiết kiệm vàng',15],gio:['Thời gian',10]};
  return `<section class="card${lead===i?' first':''}" id="k${i}"><div class="hd"><div><h2>${head}</h2><p class="sub">${KD[c.kind]}</p></div><div class="pt ${gc}"><b style="--p:${c.total}">${c.total}</b>${ic({'Nên đánh':'ok','Đánh được':'ok','Cân nhắc':'ask','Bỏ qua':'no'}[gt],'sm')}${gt}</div></div><dl class="mt">${m.map(([x,y])=>`<dt>${x}</dt><dd>${y}</dd>`).join('')}</dl>${newsNote(p)}
-${rf(c)?rfRows(c,i):`<table><thead><tr><th>Xong</th><th>I Want</th><th>I Have</th></tr></thead><tbody>${a.slice(1).map((w,j)=>`<tr class="${ticks[i+'-'+j]?'done':''}"><td><input type="checkbox" data-k="${i}-${j}" aria-label="Xong bước ${j+1}" ${ticks[i+'-'+j]?'checked':''}></td><td><span class="it">${coin(S.names[p[j+1]]||'')}<span><b class="n">${w}</b> ${N(p[j+1])}</span></span><span class="min">${tm(c.mins[j])}${c.kind==='maker'?' trở lên':''}</span></td><td><span class="it">${coin(S.names[p[j]]||'')}<span><b class="n">${a[j]}</b> ${N(p[j])}</span></span></td></tr>${j<n-1&&c.stuck[j]?stuck(c.stuck[j],p[j+1]):''}`).join('')}</tbody></table>`}
+${afNut(c,i)}${rf(c)?rfRows(c,i):`<table><thead><tr><th>Xong</th><th>I Want</th><th>I Have</th></tr></thead><tbody>${a.slice(1).map((w,j)=>`<tr class="${ticks[i+'-'+j]?'done':''}"><td><input type="checkbox" data-k="${i}-${j}" aria-label="Xong bước ${j+1}" ${ticks[i+'-'+j]?'checked':''}></td><td><span class="it">${coin(S.names[p[j+1]]||'')}<span><b class="n">${w}</b> ${N(p[j+1])}</span></span><span class="min">${tm(c.mins[j])}${c.kind==='maker'?' trở lên':''}</span></td><td><span class="it">${coin(S.names[p[j]]||'')}<span><b class="n">${a[j]}</b> ${N(p[j])}</span></span></td></tr>${j<n-1&&c.stuck[j]?stuck(c.stuck[j],p[j+1]):''}`).join('')}</tbody></table>`}
 <details data-d="${i}h" ${opened[i+'h']?'open':''}><summary>Cách đánh</summary>${howto(c)}</details><details data-d="${i}p" ${opened[i+'p']?'open':''}><summary>Vì sao ${c.total} điểm</summary><ul class="pl">${Object.entries(P).map(([k,[t,x]])=>`<li>${ic({khop:'target',loi:'coins',xa:'shield',vang:'gold',gio:'clock'}[k])}${t}: ${c.parts[k]}/${x}</li>`).join('')}</ul></details></section>`}
 let opened={},lead=-1,NW=null,poll=0;
 const NI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11v16H7a2 2 0 0 1-2-2zM16 9h3v9a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3"/></svg>';
@@ -380,10 +380,65 @@ function hero(){const H=$('#hero'),B=$('#hbody'),T={live:['Đang live','Ai đang
  const c=b[0],p=c.path,a=c.amounts,n=a.length-1,g=gradeOf(c.total);
  const NI2=k=>pic(IC.ten[S.names[k]],S.names[k])+N(k);B.innerHTML=`<h1>${c.kind==='hold'?`Mua ${fmt(a[1])} ${NI2(p[1])}, ôm một ngày`:c.kind==='dump'||c.kind==='cross'?`Đưa ${fmt(a[0])} ${NI2(p[0])}, về ${fmt(a[n])} ${NI2(p[n])}`:`Bỏ ${fmt(a[0])} ${NI2(p[0])}, về ${fmt(a[n])} ${NI2(p[n])}`}</h1><div class="facts"><div><span>Kèo tốt nhất lúc này</span> <b>${c.total} điểm, ${g[1].toLowerCase()}</b></div><div><span>Lời</span> <b>${dv(c.win)} div</b></div><div><span>Mất</span> <b>${tm(c.time)}</b></div><div><span>Phí vàng</span> <b>${gd(c)}</b></div></div><button class="go" id="see">Xem cách đánh</button>`;
  $('#see').onclick=()=>{if(tab==='home'){tab='cards';draw()}cm='nhat';cst='0';opened[lead+'h']=true;drawCards();const k=$('#k'+lead);k?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
-function drawCards(){for(const b of $('#cm').children)b.setAttribute('aria-pressed',b.dataset.v===cm);for(const b of $('#cs').children)b.setAttribute('aria-pressed',b.dataset.v===cst);if(!S)return;
+const afDS=new Map(),afSo={von:1,vang:100000,phut:30,vong:1};
+let afTT={},afLoi='',afTimer;
+function afKeo(c){
+ return {kind:c.kind,ten:c.path.map(k=>S.names[k]||k),so:c.amounts,league:S.league,hour:S.hour};
+}
+function afNut(c,i){
+ if(S.game!=='poe2'||!['loop','maker'].includes(c.kind)||c.path[0]!==c.path.at(-1))return '';
+ return `<button type="button" data-af="${i}" aria-pressed="${afDS.has(JSON.stringify(afKeo(c)))}">${afDS.has(JSON.stringify(afKeo(c)))?'✓ Bỏ chọn':'＋ Auto Flip'}</button>`;
+}
+function afBang(){
+ if(S.game!=='poe2')return '';
+ return `<section class="card" style="margin:12px 0;padding:16px"><b>Auto Flip · Currency Exchange · Thử nghiệm</b>
+ <p class="note">Tự bấm chuột và gõ phím trong game, đọc bộ nhớ game, có thể làm tài khoản bị khóa. Đặt lệnh bằng currency thật nên có thể mất vốn. Chưa thử với game thật: hãy Điền thử bước đầu trước, chạy thật thì để vốn nhỏ.</p>
+ <p id="afBao" role="status" style="white-space:pre-line"></p>
+ ${Array.from(afDS.values(),(c,i)=>`<p><button type="button" data-bo="${i}">×</button> ${c.ten.map((t,j)=>c.so[j]+' '+esc(t)).join(' → ')}</p>`).join('')}
+ ${afDS.size?`<div class="bar">${Object.entries({von:'Vốn mỗi kèo ('+esc([...afDS.values()][0].ten[0])+')',vang:'Tổng phí vàng tối đa',phut:'Phút chờ mỗi bước',vong:'Số vòng'}).map(([k,v])=>`<label>${v} <input type="number" min="1" style="width:100px" data-han="${k}" value="${afSo[k]}"></label>`).join('')}</div>
+ <p class="note">Tỷ lệ cố định theo giá web. Mở sàn trống, đóng bảng tìm món, chuyển vào game trong 60 giây. Esc dừng, lệnh đã đặt vẫn còn.</p>
+ <button type="button" data-run="thu">Điền thử bước đầu</button> <button type="button" data-run="chay">Đặt lệnh thật</button>`:'Chọn ＋ Auto Flip trên kèo đổi vòng.'}
+ <button type="button" data-run="dung">Dừng</button></section>`;
+}
+function afCap(){
+ const el=$('#afBao');if(el)el.textContent=afLoi||(afTT.nhatky?.slice(-3).join('\n')||afTT.bao||'');
+}
+async function afGui(q={}){
+ clearTimeout(afTimer);
+ try{
+ const r=await fetch('/api/tu-flip',{method:'POST',headers:{'X-Flip':'1','Content-Type':'application/json'},body:JSON.stringify(q)});
+ const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'Không kết nối được Auto Flip');
+ afTT=j;afLoi='';
+ }catch(e){afLoi=e.message}
+ afCap();if(afTT.chay||afLoi)afTimer=setTimeout(()=>afGui(),1500);
+}
+$('#cards').addEventListener('input',e=>{const k=e.target.dataset.han;if(k)afSo[k]=Number(e.target.value)});
+$('#cards').addEventListener('click',e=>{
+ const {af,bo,run}=e.target.dataset;
+ if(run==='dung')return afGui({lam:'dung'});
+ if(af===undefined&&bo===undefined&&!run)return;
+ if(afTT.chay)return alert('Dừng phiên hiện tại trước.');
+ if(af!==undefined){
+ const c=afKeo(S.cards[+af]),k=JSON.stringify(c);
+ if(afDS.has(k))afDS.delete(k);else{
+ if(afDS.size>=10)return alert('Tối đa 10 kèo.');
+ if(!afDS.size)afSo.von=c.so[0];
+ afDS.set(k,c)}
+ }else if(bo!==undefined)afDS.delete([...afDS.keys()][+bo]);
+ else{
+ const keo=[...afDS.values()];
+ if(keo.some(c=>c.league!==S.league||c.hour!==S.hour)||Date.now()/1000-S.hour>10800)return alert('Giá hoặc league đã đổi. Cập nhật rồi chọn lại kèo.');
+ if(run==='chay'&&!confirm('Đặt lệnh thật trong '+S.league+' theo tỷ lệ cố định?\n'+keo.map(c=>c.ten.map((t,i)=>c.so[i]+' '+t).join(' → ')).join('\n')+'\n'+afSo.vong+' vòng, tối đa '+afSo.vang+' vàng. Chưa xác minh nhận lệnh thật. Có thể mất vốn.'))return;
+ return afGui({lam:'chay',thu:run==='thu',keo,...afSo});
+ }
+ drawCards();
+});
+afGui();
+
+function drawCards(){queueMicrotask(afCap);for(const b of $('#cm').children)b.setAttribute('aria-pressed',b.dataset.v===cm);for(const b of $('#cs').children)b.setAttribute('aria-pressed',b.dataset.v===cst);if(!S)return;
  const all=cm==='nhat'?PK():S.cards.map((c,i)=>[c,i]).filter(([c])=>c.mode===cm),L=cm==='nhat'?all:all.filter(([c])=>okGold(c)&&(cm==='reforge'||cst==='0'||(cst==='3')===(c.kind==='loop')));
  $('#cs').style.display=cm==='reforge'||cm==='nhat'?'none':'';
- $('#cards').innerHTML=(cm==='nhat'?best():'')+(cm==='reforge'?'<p class="note">Tỉ lệ ra catalyst lấy từ số liệu người chơi tự thử, GGG không công bố. Refined Catalyst và Soul Core chưa ai có tỉ lệ đáng tin nên không tính.</p>':'')+(S.skipped.length?`<p class="warn">Đã bỏ kèo có món dễ bị xả: ${S.skipped.map(N).join(', ')}.</p>`:'')+(+f.exown.value||cm!=='nhanh'?'':'<p class="note">Có Exalted trong kho thì nhập vào ô Exalted đang có, tool sẽ hiện thêm kèo tốn ít vàng.</p>')+(L.length?`<div class="grid">${L.slice(0,9).map(x=>card(...x)).join('')}</div>`:cm==='nhat'?'':`<p class="note">${all.length?`Có ${all.length} kèo nhưng không khớp bộ lọc số bước hoặc phí vàng.`:cm==='nhanh'?'Giờ này không có kèo nào vừa chắc vừa xong kịp. Thử tăng số phút mỗi vòng, hoặc xem Kèo lâu.':cm==='reforge'?(S.game==='poe2'?'Giờ này chưa có kèo reforge nào lời. Thử tăng vốn, vì catalyst cần quay ít nhất 5 lần.':'Mục Reforge chỉ dùng cho PoE 2.'):'Giờ này chưa có kèo nào đạt.'}</p>`)}
+ $('#cards').innerHTML=afBang()+(cm==='nhat'?best():'')+(cm==='reforge'?'<p class="note">Tỉ lệ ra catalyst lấy từ số liệu người chơi tự thử, GGG không công bố. Refined Catalyst và Soul Core chưa ai có tỉ lệ đáng tin nên không tính.</p>':'')+(S.skipped.length?`<p class="warn">Đã bỏ kèo có món dễ bị xả: ${S.skipped.map(N).join(', ')}.</p>`:'')+(+f.exown.value||cm!=='nhanh'?'':'<p class="note">Có Exalted trong kho thì nhập vào ô Exalted đang có, tool sẽ hiện thêm kèo tốn ít vàng.</p>')+(L.length?`<div class="grid">${L.slice(0,9).map(x=>card(...x)).join('')}</div>`:cm==='nhat'?'':`<p class="note">${all.length?`Có ${all.length} kèo nhưng không khớp bộ lọc số bước hoặc phí vàng.`:cm==='nhanh'?'Giờ này không có kèo nào vừa chắc vừa xong kịp. Thử tăng số phút mỗi vòng, hoặc xem Kèo lâu.':cm==='reforge'?(S.game==='poe2'?'Giờ này chưa có kèo reforge nào lời. Thử tăng vốn, vì catalyst cần quay ít nhất 5 lần.':'Mục Reforge chỉ dùng cho PoE 2.'):'Giờ này chưa có kèo nào đạt.'}</p>`)}
 $('#cbar').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(e.target.parentNode.id==='cm')cm=v;else cst=v;drawCards()};
 $('#cards').addEventListener('toggle',e=>{const k=e.target.dataset?.d;if(k)opened[k]=e.target.open},true);
 $('#cards').onchange=e=>{const k=e.target.dataset.k;if(k){ticks[k]=e.target.checked;drawCards()}};

@@ -42,13 +42,15 @@ BAI = (
       "Nhiều chấm quá thì tắt bớt từng loại ở trang Radar."),
      ("Trong act, đường dẫn ưu tiên chỗ có Passive và Spirit.", "Plugin này đọc bộ nhớ của game.")),
     ("rune", "Runecraft Helper", "Chỉ chỗ đặt thuốc nổ Expedition và dòng rune đáng bấm.",
-     ("Chọn Normal (5 quả) hoặc Grand (15 quả), hay gõ số quả của bạn.",
-      "Tới bãi Expedition, đặt thuốc theo vòng đánh số dưới đất. Quả kế tiếp màu vàng.",
-      "Đặt lệch thì cứ đặt tiếp, tool tự tính lại từ quả vừa đặt.",
-      "Mở bảng Runeshape: viền vàng là thưởng cao, xanh là rune đẹp."),
-     ("Muốn tính lại: đứng ở trạm nổ, nhấn Shift trái.",
+     ("Tới bãi Expedition, tool tự tính đường khi bạn chưa đặt quả nào. Muốn tính lại thì bấm nút ở trên ô thuốc hoặc Shift trái, nút xanh lá là nên bấm.",
+      "Đặt theo vòng đánh số dưới đất. Quả kế tiếp màu vàng, quả đã đặt có dấu ✓. Bãi nổ xong thì chỉ dẫn mới ẩn.",
+      "Chân mỗi cột ghi quả thứ mấy, rune nên lan và dòng nên chọn. TRƯỢT là cột chưa nằm trong vùng nổ.",
+      "Đổi phím: ở trang cài đặt, bấm vào ô phím rồi nhấn phím muốn dùng. Số thì gõ thẳng vào ô.",
+      "Mở bảng Runeshape: bấm dòng có khung xanh và chữ CHỌN. Giá nằm trong dòng, giá cao nhất viền xanh, bên phải là rune sẽ lan sang cột sau. Cột không lan được rune đẹp thì CHỌN dòng có nhiều rune đẹp nhất, ngang nhau thì nhiều đợt quái nhất, vẫn ngang thì thưởng cao nhất. Cột đã dùng Liquid Verisium thì không còn gì để chọn."),
+     ("Mất trạm nổ: đứng sát quả cuối rồi bấm nút để nối tiếp.",
       "Đường nối che mắt thì giảm Độ đậm phần nối.",
-      "Mục Rune để chấm điểm từng rune, 0 là bỏ qua. Mục Monolith để chọn ưu tiên.",
+      "Trang Cách nối để chọn một trong bốn chế độ, chế độ đang dùng có dấu ✓. Chơi party có buff drop thì chọn Đi party: đường nối và dòng CHỌN tính chung cả bãi, rune đẹp nổ sớm để lan sang thật nhiều wave quái, giá thưởng chỉ xét khi ngang nhau. Trang Điểm rune để chấm từng rune, 0 là bỏ qua.",
+      "Chưa chỉ được thì mở bản đồ (Tab), phía trên có ghi lý do.",
       "Plugin này đọc bộ nhớ của game.")),
     ("atlas", "Atlas", "Tìm map và vẽ đường tới đó trên Atlas.",
      ("Mở Atlas trong game, thanh Tìm map tự hiện phía trên.",
@@ -74,6 +76,7 @@ BAI = (
       "Thả phím là dừng."),
      ("Chỉ nhặt món mà loot filter của bạn đang hiện.",
       "Thêm riêng một món: rê chuột lên món đó rồi bấm {nhat_them}.",
+      "Đổi phím: ở trang cài đặt, bấm vào ô phím rồi nhấn phím muốn dùng. Esc là hủy.",
       "Không nhặt thì đọc dòng chữ Pickup Helper hiện trong game, nó ghi lý do.",
       TU_BAM)),
     ("cat", "Cất đồ Stash", "Bấm một nút để cất cả túi vào Stash.",
@@ -89,6 +92,12 @@ BAI = (
       "Trong game, giữ Ctrl trước rồi giữ chuột trái.",
       "Thả một trong hai là dừng."),
      ("Chỉ chạy khi game ở trước mặt. Giữ thêm Shift hoặc Alt thì không chạy.", TU_BAM)),
+    ("chup", "Chụp màn hình", "Nhấn một phím để chụp game rồi dán vào khung chat.",
+     ("Vào Cài đặt chung, mục Chụp ảnh, bấm vào phím rồi nhấn phím bạn muốn. Phím đang đặt: {chup}.",
+      "Trong game, nhấn phím đó. Có dòng chữ báo đã chụp.",
+      "Sang khung chat, bấm Ctrl+V."),
+     ("Ảnh có cả khung của overlay, tiện khi báo lỗi. Ảnh cũng được lưu, bấm Mở thư mục ảnh để xem.",
+      "Phím đã đặt thì game không nhận nữa, nên chọn phím game không dùng.")),
     ("loi", "Khi không chạy", "Các lỗi hay gặp và cách xử lý.",
      ("Không thấy khung nổi: game phải ở Windowed Fullscreen, overlay phải đang bật. Nhấn {an} để hiện lại.",
       "Không thấy plugin nào đọc bộ nhớ hoạt động: bật plugin, vào hẳn trong map, đợi vài giây.",
@@ -103,7 +112,7 @@ def phim(d):
     """Phím đang đặt cho từng việc, để hướng dẫn luôn đúng với máy này."""
     from tui_nhat import cau_hinh
     n = cau_hinh(d.get("nhat_cfg"))
-    p = {k: "chưa đặt phím" for k in ("boss", "duong", "khu", "thuong", "exp", "pm", "farm", "an", "chinh", "atlas", "cat")}
+    p = {k: "chưa đặt phím" for k in ("boss", "duong", "khu", "thuong", "exp", "pm", "farm", "an", "chinh", "atlas", "cat", "chup")}
     p.update({k: v for k, v in (d.get("phim") or {}).items() if v})
     return {**p, "nhat_giu": n["giu"], "nhat_them": n["them"], "guong_ok": "Ctrl+Shift+F8", "guong_ko": "Ctrl+Shift+F7"}
 
@@ -113,7 +122,7 @@ def bai(ma):
 
 
 def ve(b, than, L, N, hang, px, d):
-    ds = [x for x in BAI if x[0] in b.mo_trang or x[0] in ("dau", "loi")]      # plugin không có ở bản này thì không có bài
+    ds = [x for x in BAI if x[0] in b.mo_trang or x[0] in ("dau", "chup", "loi")]      # plugin không có ở bản này thì không có bài
     nay = bai(getattr(b, "huong", None))
     if not nay:
         L(than, "Bấm một mục để xem cách dùng.", MO, 12).pack(anchor="w", pady=(0, px(4)))

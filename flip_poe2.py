@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.18"
+VERSION = "18.19"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -1125,6 +1125,14 @@ def base_payload(q, n):
     return game, data, ls, lg
 
 
+def post_tu_flip(q):
+    import tu_flip
+    try:
+        return tu_flip.api(q)
+    except ValueError as e:
+        raise bantin.NewsError(str(e))
+
+
 def api_scan(q):
     game, data, ls, lg = base_payload(q, int(num(q, "hours", 6, 3, 24)))
     warns = []
@@ -1748,11 +1756,11 @@ _tm_khoa = threading.RLock()
 _tm = {"p": None, "tt": {}, "lop": None, "loi": "", "d": None, "tui": None, "dang": None, "ngu": 0}
 TM_BO = re.compile(r"Waystone \(|Uncut |Scroll of Wisdom$")
 TM_CHO = ("giua", "trai", "phai", "tu")
-TM_PHIM = {"cat":"S", "atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M"}
+TM_PHIM = {"cat":"S", "atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M", "chup": "G"}
 TM_RADAR = ("quai", "magic", "rare", "boss", "than", "ban", "npc", "ruong", "den", "cong", "thang", "dau", "act", "loi")      # các loại dấu trên radar, trùng LOAI_RADAR của tui_may.py
 TM_PLUGIN = {"macro":(), "cat":("cat",), "guong":(), "nk_at":(), "atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
 TM_TRONG = {"dau": "", "phu": "", "ds": [], "dong": [], "chan": ""}
-TM_TO = re.compile(r"(?=.*(?:\+|F\d))(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))")
+TM_TO = re.compile(r"(?:(?:Ctrl|Alt|Shift)\+){1,3}[A-Z0-9]|(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-2])|Insert|Delete|Home|End|PgUp|PgDn|PrintScreen|Pause|ScrollLock|Num[0-9])")
 TM_ACT = re.compile(r"(C_)?[GP]\d")
 
 
@@ -2872,7 +2880,7 @@ def post_theomap(q):
                     elif v == "" or TM_TO.fullmatch(str(v)):
                         moi[k] = str(v)
                     else:
-                        raise bantin.NewsError("Phím này không dùng được. Chọn F1 tới F12, hoặc Ctrl, Alt, Shift kèm một chữ hay số.")
+                        raise bantin.NewsError("Phím này không dùng được. Chọn F1 tới F12, Insert, Home, PrintScreen…, hoặc Ctrl, Alt, Shift kèm một chữ hay số.")
                 cu = d["dat"].get("phim", {})
                 d["dat"]["phim"] = moi
                 p = [v for v in tm_phim().values() if v]
@@ -3961,6 +3969,7 @@ def vua_cap():
 def api_nhatky(q):
     return {"ban": VERSION, "ds": capnhat.nhat_ky()}
 RESTART = threading.Event()
+MO_LAI = threading.Event()          # người dùng bấm "Khởi động lại" ở biểu tượng cạnh đồng hồ
 
 
 def api_info(q):
@@ -3994,7 +4003,9 @@ def _check_update(force, chi_hoi):
 
 
 def post_update(q):
-    if "tu_dong" in q:
+    if q.get("mo_lai"):
+        MO_LAI.set()
+    elif "tu_dong" in q:
         capnhat.set_auto(q["tu_dong"])
     elif q.get("xem"):
         try:
@@ -4004,6 +4015,14 @@ def post_update(q):
     else:
         check_update(force=bool(q.get("cai")), chi_hoi=not q.get("cai"))
     return api_info(q)
+
+
+def cho_mo_lai(srv):
+    """Tắt êm với mã 77 như lúc có bản mới, tiến trình canh sẽ mở lại với mã trên đĩa."""
+    MO_LAI.wait()
+    time.sleep(.3)                         # để câu trả lời kịp về tới overlay
+    RESTART.set()
+    srv.shutdown()
 
 
 def watch_files(srv):
@@ -4230,7 +4249,7 @@ def post_settings(q):
     return {"thu": bantin.test_keys() if q.get("thu") else {}, **bantin.view(game_arg(q))}
 
 
-SHARE = ["tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_cat.py", "tui_huong.py", "tui_macro.py", "tui_nhat.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
+SHARE = ["tu_flip.py", "tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_cat.py", "tui_chup.py", "tui_huong.py", "tui_macro.py", "tui_nhat.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
 
 
 # ---------------------------------------------------------------- giọng đọc cốt truyện: máy đọc của Google, tạo một lần rồi giữ trong thư mục truyen
@@ -4647,7 +4666,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local() or self.headers.get("X-Flip") != "1" or size > 300_000 or \
            self.headers.get("Origin", "http://127.0.0.1:%d" % PORT) not in ("http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT):
             return self.send(403, b"{}", "application/json")
-        fn = {"/api/pob": post_pob, "/api/wikidich": post_wikidich, "/api/saoluu": post_saoluu, "/api/xuong": post_xuong, "/api/loc": post_loc, "/api/flip": post_flip, "/api/video": post_video, "/api/so": post_so, "/api/taisan": post_taisan, "/api/theomap": post_theomap, "/api/act": post_act, "/api/news": post_news, "/api/check": post_check, "/api/settings": post_settings, "/api/update": post_update, "/api/build": post_build, "/api/giong": post_giong, "/api/patch": post_patch}.get(self.path)
+        fn = {"/api/tu-flip": post_tu_flip, "/api/pob": post_pob, "/api/wikidich": post_wikidich, "/api/saoluu": post_saoluu, "/api/xuong": post_xuong, "/api/loc": post_loc, "/api/flip": post_flip, "/api/video": post_video, "/api/so": post_so, "/api/taisan": post_taisan, "/api/theomap": post_theomap, "/api/act": post_act, "/api/news": post_news, "/api/check": post_check, "/api/settings": post_settings, "/api/update": post_update, "/api/build": post_build, "/api/giong": post_giong, "/api/patch": post_patch}.get(self.path)
         try:
             q = json.loads(self.rfile.read(size) or b"{}")
             if not fn or not isinstance(q, dict):
@@ -4740,6 +4759,7 @@ def main():
     print("Tổng hợp PoE đang chạy:", url, "\nĐóng cửa sổ này để tắt tool.")
     if "--con" in sys.argv:
         threading.Thread(target=watch_files, args=(srv,), daemon=True).start()
+        threading.Thread(target=cho_mo_lai, args=(srv,), daemon=True).start()
     threading.Thread(target=bantin.watch_videos, daemon=True).start()
     if tm_doc()["dat"].get("bat"):
         if back:                                    # tool tự mở lại vì có bản mới giữa lúc đang chơi: giữ overlay đang bật

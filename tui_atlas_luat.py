@@ -42,7 +42,7 @@ MAC = {"xong":True,"khoa":False,"mo":False,"canh":False,"diem":False,"nd":True,"
     "vung":True,"tau":True,"bien_trong":True,"ritual":True,"ritual_bang":True,"hideout":True,"hideout_bug":True,
     "tran":True,"tran_bang":False,"doi":True,"tuyen":True,"tuyen_mo":False,"so_node":False,
     "thanh":True,"icon":True,"phe":False,"ho_bao":True,"nang_cao":False,"phe_gon":True,"nhat_ky":False,"thang":False}
-SO = {"ho_div":(10,1,5000),"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(5,0,50),"tim_xa":(1,0,50),"net":(100,50,400),"co":(100,60,200),"thua":(8,2,30),
+SO = {"tam_map":(0,0,500),"ho_div":(10,1,5000),"vung_nac":(0,0,8),"vung_it":(3,2,50),"muiten_xa":(0,0,50),"tim_xa":(0,0,50),"net":(100,50,400),"co":(100,60,200),"thua":(8,2,30),
     "icon_co":(20,14,48),"lech_x":(0,-60,60),"lech_y":(0,-60,60),"vien":(1,1,6),"canh_day":(1,1,5),"phe_phut":(30,5,60),
     "thanh_x":(500,0,1000),"thanh_y":(70,0,980),"phe_x":(995,100,1000),"phe_y":(900,100,1000)}
 BUOC = 25
@@ -179,6 +179,10 @@ def tu_khoa(s):
     return [t for t in (" ".join(x.split()).casefold() for x in s.split(",")) if t]
 
 
+FALLEN="Moor of Fallen Skies"
+HEATH="ExpeditionLogBook_Heath"
+
+
 def khop_tim(t,cfg,ten=None):
     """None khi không tìm gì; không thì True/False."""
     tu=tu_khoa(cfg["tim"])
@@ -186,6 +190,8 @@ def khop_tim(t,cfg,ten=None):
         return None
     if cfg["tim_biome"] and t.get("bi") not in cfg["tim_biome"] or any(n not in t["nd"] for n in cfg["tim_nd"]):
         return False
+    if tu==[FALLEN.casefold()]:
+        return t.get("ma")==HEATH or t["ten"]==FALLEN
     return not tu or any(k in s.casefold() for k in tu for s in [ten or t["ten"],t["ten"],*t["nd"],*t.get("dich",())])
 
 
@@ -196,7 +202,8 @@ def ket_qua(a,cfg):
     for t in a["nodes"]:
         if t["tt"]!="Xong" and khop_tim(t,cfg):
             p=duong(tuple(t["xy"]),truoc,nguon)
-            ra.append((len(p)-1 if p else -1,t))
+            if not cfg["tam_map"] or p and len(p)-1<=cfg["tam_map"]:
+                ra.append((len(p)-1 if p else -1,t))
     return sorted(ra,key=lambda x:(x[0]<0,x[0],x[1]["ten"],x[1]["xy"]))
 
 
@@ -263,7 +270,7 @@ def mau_diem(v):
     return "#%02x%02x%02x"%tuple(r),"#000000" if (.299*r[0]+.587*r[1]+.114*r[2])/255>.55 else "#ffffff"
 
 
-def xet(a,cfg,d,nhan={},muon=()):
+def xet(a,cfg,d,nhan={},muon=(),bi_an=None):
     """Quyết định hiện gì cho từng map: lý do nổi bật, đường đi, số bước. Mục tiêu không bao giờ bị các nút ẩn che mất."""
     g,truoc,nguon=mang(a)
     stat_ma={k:x["stat"] for k,x in d["expeditionmods"].items()}
@@ -274,14 +281,16 @@ def xet(a,cfg,d,nhan={},muon=()):
     for t in a["nodes"]:
         ten=nhan.get(tuple(t["xy"]),t["ten"])
         tim=khop_tim(t,cfg,ten)
-        if tim is False:
+        if tim is False or tim and t["tt"]=="Xong":
             continue
         o=tuple(t["xy"])
         muc=muc_tieu(t,cfg,stat_ma)
         chua=t["tt"]!="Xong"
         ly=None                                          # (màu, nhãn, giới hạn bước)
         xa=((t["x"]/w-.5)**2+(t["y"]/h-.5)**2)**.5
-        if tim and chua and cfg["tim_duong"] and (not cfg["tim_xa"] or xa<=cfg["tim_xa"]):
+        if tim and chua and cfg["tim"]==FALLEN:
+            ly=("#ffce59","Fallen Skies",0)
+        elif tim and chua and cfg["tim_duong"] and (cfg["tam_map"] or not cfg["tim_xa"] or xa<=cfg["tim_xa"]):
             ly=(muc[0]["mau"] if muc else "#ffffff","Tìm map",0)
         elif muc:
             ly=(muc[0]["mau"],ten_muc(muc[0]["m"],d)+"  ·  "+muc[1]["ten"],muc[0]["buoc"])
@@ -301,6 +310,9 @@ def xet(a,cfg,d,nhan={},muon=()):
             continue
         p=duong(o,truoc,nguon)
         buoc=len(p)-1 if p else -1
+        if cfg["tam_map"] and not 0<=buoc<=cfg["tam_map"] and (ly or tim) and o not in du:
+            if bi_an is not None and ly and buoc>=0: bi_an.append(buoc)
+            continue
         di=p if ly and cfg["duong"] and p and not (ly[2] and buoc>ly[2]) else None
         ra.append({"t":t,"ten":ten,"ly":ly,"noi":noi,"buoc":buoc,"di":di})
     return ra
@@ -352,18 +364,17 @@ def nac_phong(z):
 
 # ---- mũi tên ra ngoài màn hình
 def mui_ten(ds,w,h,xa,le=22):
-    """Mỗi loại đích chỉ lấy map gần nhất nằm ngoài màn hình. Trả các tia từ tâm tới mép."""
-    gan={}
+    """Mỗi map chưa đi ngoài màn hình có một mũi tên riêng."""
+    ra=[]
     for x in ds:
         t=x["t"]
-        if not x["ly"] or x["buoc"]<0 or x["ly"][2] and x["buoc"]>x["ly"][2] or 0<=t["x"]<=w and 0<=t["y"]<=h:
+        if not x["ly"] or t["tt"]=="Xong" or x["buoc"]<0 or x["ly"][2] and x["buoc"]>x["ly"][2] or 0<=t["x"]<=w and 0<=t["y"]<=h:
             continue
         dx,dy=t["x"]-w/2,t["y"]-h/2
         k=((dx*2/w)**2+(dy*2/h)**2)**.5
-        if (not xa or k<=xa) and (x["ly"][1] not in gan or k<gan[x["ly"][1]][0]):
-            gan[x["ly"][1]]=k,x,dx,dy
-    ra=[]
-    for ten,(_,x,dx,dy) in gan.items():
+        if xa and k>xa:
+            continue
+        ten=x["ten"] if x["ly"][1]=="Tìm map" else x["ly"][1]
         k=min((w/2-le)/abs(dx) if dx else 1e9,(h/2-le)/abs(dy) if dy else 1e9)
         d=(dx*dx+dy*dy)**.5
         ra.append(dict(ten=ten,mau=x["ly"][0],buoc=x["buoc"],x=w/2+dx*k,y=h/2+dy*k,u=dx/d,v=dy/d))
@@ -733,7 +744,13 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         dau=next((o for o,t in ds.items() if chuot and t["tt"]=="Mở" and abs(t["x"]-chuot[0])*2<t["w"] and abs(t["y"]-chuot[1])*2<t["h"]),None)
         du=du_doan(rt,a["nodes"],d["ritualmods"]["rows"],dau)
     a["du_doan"]=du
-    xem=xet(a,cfg,d,nhan if cfg["tuyen"] else {},muon)
+    if cfg["tim"]==FALLEN:
+        cfg=dict(cfg,duong=True,muiten=True,muiten_xa=0)
+    buoc=[]
+    xem=xet(a,cfg,d,nhan if cfg["tuyen"] else {},muon,buoc)
+    a["bao_loc"]=""
+    if buoc and not any(x["ly"] for x in xem):
+        a["bao_loc"]="Đã ẩn %d đích xa hơn %d bước · Chỉ đường → Hiện tất cả"%(len(buoc),cfg["tam_map"])
     rieng=bool(rt and rt["che"] and (cfg["ritual"] or cfg["ritual_bang"]))
     if rieng:                                             # đang chọn đường Ritual thì nhường chỗ cho thưởng
         xem=[x for x in xem if tuple(x["t"]["xy"]) in du]
@@ -747,7 +764,7 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
     them=[]
     for o,m in chon:                                      # đích bấm chọn trong bảng Hideout, Tuyển quân
         p=duong(tuple(o),truoc,nguon)
-        if tuple(o) in ds:
+        if tuple(o) in ds and ds[tuple(o)]["tt"]!="Xong" and (not cfg["tam_map"] or p and len(p)-1<=cfg["tam_map"]):
             them.append((tuple(o),m,p))
     hien={(x[0]>>4,x[1]>>4) for x in a.get("tau",()) if x[2]}
     suong={}
@@ -755,7 +772,7 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         k=x[0]>>4,x[1]>>4
         if k not in hien and tuple(x[:2]) in ds:
             suong.setdefault(k,tuple(x[:2]))
-    a["ve"]=dict(ds=ds,xem=xem,du=du,rieng=rieng,vung=vu,map_nhom=map_nhom,mui=mui_ten(xem,w,h,cfg["muiten_xa"]) if cfg["muiten"] and not rieng else [],
+    a["ve"]=dict(ds=ds,xem=xem,du=du,rieng=rieng,vung=vu,map_nhom=map_nhom,mui=mui_ten(xem,w,h,0 if cfg["tam_map"] else cfg["muiten_xa"]) if cfg["muiten"] and not rieng else [],
         them=them,suong=suong,dich=dich,nhom_quan=nhom,muon=muon)
     return a["ve"]
 
