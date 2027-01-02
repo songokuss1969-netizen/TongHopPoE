@@ -172,6 +172,7 @@ class Doc:
         if ch:
             nd.extend(self.so(i+ICON)&0xffffffff for i in self.con(ch[0],128))
         t=thong_tin(self.d,ma,raw[off+BIOME],raw[off+TT],raw[off+CONG],[k for k,_ in stat],nd)
+        t["co_gm"]=(raw[off+TT],raw[off+CONG],*nd)
         t["stat"]=stat
         dat=lay(b,DAT)
         if dat not in self.rieng:

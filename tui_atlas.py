@@ -496,6 +496,10 @@ class Atlas:
             self.cfg_moi=c[0],time.time()
             self.gui(su="atlas_cfg",atlas_cfg=c[0])
 
+    def ghi_guong(self):
+        d=self.m.dat
+        return bool(self.guong) and d.get("hien",True) and (d.get("plugin") or {}).get("nk_at",False)
+
     def guong_bat(self):
         d=self.m.dat
         return bool(self.guong) and d.get("hien",True) and (d.get("plugin") or {}).get("guong",False)
@@ -588,13 +592,14 @@ class Atlas:
         luc=0
         try:
             self.tran=Tran(self.loi,self.data)
-            while self.bat() or self.guong_bat():
+            while self.bat() or self.guong_bat() or self.ghi_guong():
                 try:
                     h=self.game()
                     kh=m.khung(h) if h else None
                     if not kh:
                         self.anh=None
                         self.hinh_tran=[]
+                        if self.guong: self.guong.nk.xoa()
                         self.lydo="Game đang thu nhỏ" if h else "Chưa thấy game đang chạy" if self.ngoai else "Game ở nền"
                         time.sleep(.2)
                         continue
@@ -617,6 +622,15 @@ class Atlas:
                     if a and self.bat():
                         chuan_bi(a,self.cfg,self.data,self.chuot(kh),list(self.chon.values()))
                         self.ghi_nk(a)
+                    if self.guong:
+                        nk=self.guong.nk
+                        if a and self.ghi_guong():
+                            try:
+                                nk.doc(a)
+                            except OSError as e:
+                                nk.bao="Lỗi ghi nhật ký: "+str(e)
+                        else:
+                            nk.xoa()
                     self.anh=(kh,a) if a else None
                     self.lydo=("Game UI → Atlas   %d map • %d cạnh\nĐọc lại %d • %.1f ms   Vẽ %.1f ms"%
                         (len(a["nodes"]),len(a["canh"]),a["doc_lai"],1000*(time.perf_counter()-t),self.ve_ms)) if a else loi
@@ -627,7 +641,7 @@ class Atlas:
                     if not a:
                         time.sleep(.2)
                         continue
-                    while (self.bat() or self.guong_bat()) and not self.lai and time.perf_counter()-t<.33:
+                    while (self.bat() or self.guong_bat() or self.ghi_guong()) and not self.lai and time.perf_counter()-t<.33:
                         time.sleep(.025)
                         if not self.game():
                             break
@@ -635,6 +649,11 @@ class Atlas:
                         if le is None:
                             break
                         self.doi=(a,le)
+                        if self.ghi_guong() and m.u.GetForegroundWindow()==h:
+                            try:
+                                nk.danh(self,a,kh,le)
+                            except OSError as e:
+                                nk.bao="Lỗi ghi nhật ký: "+str(e)
                 except Exception as e:
                     self.anh=None
                     self.hinh_tran=[]
@@ -645,6 +664,7 @@ class Atlas:
             if self.tran: self.tran.dung()
             self.anh=None
             self.hinh_tran=[]
+            if self.guong: self.guong.nk.xoa()
             self.chay=False
 
     def xuat(self):
@@ -688,7 +708,7 @@ class Atlas:
         try:
             bat=self.bat()
             cfg=self.cfg
-            if (bat or self.guong_bat()) and not self.chay:
+            if (bat or self.guong_bat() or self.ghi_guong()) and not self.chay:
                 self.chay=True
                 threading.Thread(target=self.doc,daemon=True).start()
             g=self.m.m.truoc() if bat else None

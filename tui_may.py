@@ -2006,13 +2006,13 @@ PHIM_CUA = {"atlas": (("atlas", "Tìm map & chỉ đường"),), "lv": VIEC, "pm
 TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
 CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ rơi của map mới nhất", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
-NHOM = {"guong":("Grand Mirror",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
+NHOM = {"guong":("Grand Mirror",()), "nk_at":("Nhật ký Atlas",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
         "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt"), ("gioi", "Giới thiệu")))}
-PLUGIN = (("guong","Grand Mirror","Đang phát triển – Đừng dùng"), ("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
+PLUGIN = (("guong","Grand Mirror","Đang phát triển – Đừng dùng"), ("nk_at","Nhật ký Atlas","Ghi thay đổi trên máy"), ("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
           ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Giữ phím để tự nhặt đồ dưới đất"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
-CO_GUONG = os.path.isfile(os.path.join(HERE, "tui_guong.py"))      # Grand Mirror chưa xong nên không phát hành: máy không có tệp này thì không hiện. Làm xong thì thêm tệp vào SHARE và FILES
-PLUGIN = tuple(x for x in PLUGIN if CO_GUONG or x[0] != "guong")
+CO_GUONG = os.path.isfile(os.path.join(HERE, "tui_guong.py"))      # thiếu tệp này thì không hiện Grand Mirror và Nhật ký Atlas
+PLUGIN = tuple(x for x in PLUGIN if CO_GUONG or x[0] not in ("guong","nk_at"))
 CO = (("an_map", "Ẩn khi đang trong map", False), ("ne", "Né khi mở túi đồ", True), ("nut", "Hiện nút bánh răng", True))
 
 
@@ -2434,7 +2434,11 @@ class Bang:
     def bat(self, ma):
         if ma == "af":
             return self.flask.bat
-        return (self.d.get("plugin") or {}).get(ma, ma not in ("radar", "rune", "atlas", "guong", "wisp", "nhat"))
+        return (self.d.get("plugin") or {}).get(ma, ma not in ("radar", "rune", "atlas", "guong", "nk_at", "wisp", "nhat"))
+
+    def ve_nk_at(self,*args):
+        from tui_guong import cai_nhat
+        cai_nhat(self,*args)
 
     def ve_guong(self,*args):
         from tui_guong import cai_dat

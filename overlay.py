@@ -919,13 +919,13 @@ class CaiDat:
         trai.pack(side="left", fill="y")
         tk.Button(trai, text="‹  Quay lại", command=self.dong, bg=NEN2, fg=VANG, bd=0,
                   font=("Segoe UI", 11, "bold"), cursor="hand2").pack(anchor="w", padx=6, pady=(0,16))
-        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("guong", "Grand Mirror\nĐang phát triển\nĐừng dùng"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper")):
-            if ma == "guong" and not CO_GUONG:
+        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("guong", "Grand Mirror\nĐang phát triển\nĐừng dùng"), ("nk_at", "Nhật ký Atlas"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper")):
+            if ma in ("guong","nk_at") and not CO_GUONG:
                 continue
             if ma == "lv":
                 tk.Label(trai, text="PLUGIN", fg=MO, bg=NEN2, font=("Segoe UI", 9, "bold")).pack(anchor="w", padx=10, pady=(22,6))
             nut = tk.Button(trai, text=ten, command=lambda ma=ma: self.chon(ma), anchor="w",
-                            font=("Segoe UI", 10, "bold"), width=15, padx=12, pady=6, bd=0,
+                            font=("Segoe UI", 10, "bold"), width=15, padx=12, pady=4, bd=0,
                             activebackground=VIEN, activeforeground=CHU, cursor="hand2")
             nut.pack(fill="x", pady=2)
             self.nut[ma] = nut
@@ -980,7 +980,7 @@ class CaiDat:
             self.chu.flask.cua.pack_forget()
         self.khung.pack(fill="both", expand=True)
         b = self.bang
-        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "guong":"guong", "wisp":"wisp", "nhat":"nhat"}[ma]
+        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "guong":"guong", "nk_at":"nk_at", "wisp":"wisp", "nhat":"nhat"}[ma]
         b.chon = b.xoa = b.cs = b.truoc = None
         b.trang = 0
         b.o = b.loi = b.go = ""

@@ -1,12 +1,19 @@
 {
- "ban": "18.16",
+ "ban": "18.17",
  "moi": [
-  "Expedition: đường nối tính theo địa hình, đi vòng qua tường và bỏ điểm không nối tới được. Đặt lệch hướng dẫn hay hoàn tác thì tool tự tính lại từ quả vừa đặt.",
-  "Bảng Runeshape Combinations: đánh dấu hai dòng đáng bấm, vàng là thưởng cao, xanh là rune đẹp. Một dòng đạt cả hai thì có cả hai màu.",
-  "Vòng và đường nối dưới đất, trên bản đồ mảnh và mờ hơn. Chỉnh ở Runecraft Helper, mục Độ đậm phần nối.",
-  "Các phần mới này chưa được thử với game thật."
+  "Thêm Grand Mirror trong Overlay PoE: đếm số map lân cận quanh từng điểm trên Atlas và xếp hạng vị trí đặt gương. Phần này đang phát triển nên vẫn ghi Đừng dùng, tắt sẵn.",
+  "Thêm Nhật ký Atlas, tắt sẵn. Grand Mirror cần bật kèm phần này: bạn xác nhận điểm đặt được bằng Ctrl + Shift + F8, điểm bị chặn bằng Ctrl + Shift + F7.",
+  "Nhật ký chỉ lưu trên máy bạn, không ghi ảnh, tên tài khoản hay chat. Số của Grand Mirror là ước tính, chưa được thử với game thật."
  ],
  "nhat_ky": [
+  [
+   "18.17",
+   [
+    "Thêm Grand Mirror trong Overlay PoE: đếm số map lân cận quanh từng điểm trên Atlas và xếp hạng vị trí đặt gương. Phần này đang phát triển nên vẫn ghi Đừng dùng, tắt sẵn.",
+    "Thêm Nhật ký Atlas, tắt sẵn. Grand Mirror cần bật kèm phần này: bạn xác nhận điểm đặt được bằng Ctrl + Shift + F8, điểm bị chặn bằng Ctrl + Shift + F7.",
+    "Nhật ký chỉ lưu trên máy bạn, không ghi ảnh, tên tài khoản hay chat. Số của Grand Mirror là ước tính, chưa được thử với game thật."
+   ]
+  ],
   [
    "18.16",
    [
@@ -156,18 +163,11 @@
    [
     "Bỏ nút Tính phiên mới trong bảng chỉnh của overlay. Nghỉ quá 3 tiếng thì tool tự tính phiên mới, trên web vẫn có nút Phiên mới."
    ]
-  ],
-  [
-   "17.7",
-   [
-    "Bảng chỉnh trong game có mục Thưởng: bấm Đã lấy để tool thôi nhắc món đó, bấm nhầm thì sang Đã lấy, bấm Hiện lại.",
-    "Bỏ nút và phím \"Đã lấy thưởng đang nhắc\", mục Thưởng thay cho nó."
-   ]
   ]
  ],
  "tep": {
-  "tui_atlas.py": "ddf8ac55e031a154bf1ec5e8c7d3cbde3cd33dae9bbb3ed4f0c3ff3294ca5119",
-  "tui_atlas_doc.py": "7ca6bea2f4e3aea157e90ccb18d3ec61d1dbe0c9f036cdb292ecaaeda10955ca",
+  "tui_atlas.py": "649bc10082463017240199dc4a7ad263b23e5366f73a3b8c2d57994048cd6ede",
+  "tui_atlas_doc.py": "1fcfb1b8a268c9541ed57ec7f181aab8f9aeda5ccef13a5449e5508b8df6f9f2",
   "tui_atlas_tinh.py": "ea274346eedda55024bd21a45b636fec3f23506ab796fd5f4c49110778f5aad0",
   "tui_atlas_luat.py": "aa7d806ea68d92cb6955e0646a0c2011011e7833ee50902f00bb3ced57715ebe",
   "tui_atlas_bang.py": "ccfb6811265bb2d469a1cb6dae80938ce364a137212ea2231f018239a843e15c",
@@ -178,11 +178,11 @@
   "tui_so.py": "cfc6fe37b803c3ef7650dabc030f41c37bb7a1391e4262b37643db426b2550b4",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "0fedd7cf15b4c233175ec47ed1d0ec0085585eecbffdee0f74f52ffbb5950b1f",
-  "overlay.py": "1be3492a0903c58946c4956509bcfacdcaef99a515083973ed0d7169a3a3b654",
+  "flip_poe2.py": "652189b06348632b5687ac50d9b3f26c8e22b96903de20af6be13b1b92764929",
+  "overlay.py": "eaa9a668a405a1e237a44807013d20484e117a74eceef0ceacb7f5804616ec73",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
-  "capnhat.py": "8a2e58f7c09cd7479c285593336cdac1bd23103790af88fac42f51dd35799483",
+  "capnhat.py": "30ddf65fc0a309153741919b77f5b5d6276a87c44228057c6c7e72a65615df85",
   "giaodien.html": "d78908c165228af38260208561a4bc6623face81dc54c24b8160f70ced111b55",
   "maycraft.js": "0e9ebe47294ab9f1706bd99afed14780c2026e6613ce13242ffaec537359035e",
   "bancraft.js": "6719deb3584837598102f264c853ff5e225d60eebb5120a7efff9f57a6ddd134",
@@ -196,7 +196,7 @@
   "taisan.js": "a1163c9381d269500c21766ea385a2ff6dcb58c86fb0251282d55489623e7028",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "26842735f3d96ee3974d522768267c445d4498e86a0ef643b1ab8504e5ee0e01",
+  "tui_may.py": "4ecc092eb3ed6f5088455a35bc0792c319f29a18bc5ab91f9b4766bde72a34f1",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -232,7 +232,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "e218401eeacb823847980ee6dbe3fe4def88ba49ad9268d1331e1501c6ff055b",
+  "DOC TRUOC.txt": "0f2703b0a73f193b65a0b4231bd67e41ac66e2eb6f9bde42a56e504dd7696cc8",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",
@@ -242,6 +242,7 @@
   "hinh/gg-vietnamese.woff2": "82715778e365de9d07f2a65802b011064884777bf4d42a339d95540401be7739",
   "hinh/giay-phep-phong-chu.txt": "ae6385e72f1d7e0c4cc13013c832cdb8fecde57c55ae161877a6862a0ffe1de8",
   "hinh/nen.webp": "c32c10aa7947916c8b12075f627906d939653e67165a5d88c628219d36c84686",
-  "pob.zip": "180c352d4a2601bd2e02eef7a27b30d6ebfbfbf81f6d3e20fa6d03e17a9b5a62"
+  "pob.zip": "180c352d4a2601bd2e02eef7a27b30d6ebfbfbf81f6d3e20fa6d03e17a9b5a62",
+  "tui_guong.py": "c3df27cd880d69dc8b560131d27ebc5e5d70b9f3f70ba24e6e77ae40d24f7ab0"
  }
 }

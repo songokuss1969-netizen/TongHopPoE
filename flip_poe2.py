@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.16"
+VERSION = "18.17"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -1750,7 +1750,7 @@ TM_BO = re.compile(r"Waystone \(|Uncut |Scroll of Wisdom$")
 TM_CHO = ("giua", "trai", "phai", "tu")
 TM_PHIM = {"atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M"}
 TM_RADAR = ("quai", "magic", "rare", "boss", "than", "ban", "npc", "ruong", "den", "cong", "thang", "dau", "act", "loi")      # các loại dấu trên radar, trùng LOAI_RADAR của tui_may.py
-TM_PLUGIN = {"guong":(), "atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
+TM_PLUGIN = {"guong":(), "nk_at":(), "atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
 TM_TRONG = {"dau": "", "phu": "", "ds": [], "dong": [], "chan": ""}
 TM_TO = re.compile(r"(?=.*(?:\+|F\d))(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))")
 TM_ACT = re.compile(r"(C_)?[GP]\d")
@@ -2192,7 +2192,7 @@ def tm_pm_tien(m, div):
 
 def tm_bat(p):
     """Plugin đang bật hay không. Chưa chỉnh lần nào thì coi như bật."""
-    return tm_doc()["dat"].get("plugin", {}).get(p, p not in ("guong","atlas", "wisp", "nhat")) is not False
+    return tm_doc()["dat"].get("plugin", {}).get(p, p not in ("guong","nk_at","atlas", "wisp", "nhat")) is not False
 
 
 def tm_phim_gui():
@@ -4214,7 +4214,7 @@ def post_settings(q):
     return {"thu": bantin.test_keys() if q.get("thu") else {}, **bantin.view(game_arg(q))}
 
 
-SHARE = ["tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_nhat.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
+SHARE = ["tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_nhat.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
 
 
 # ---------------------------------------------------------------- giọng đọc cốt truyện: máy đọc của Google, tạo một lần rồi giữ trong thư mục truyen

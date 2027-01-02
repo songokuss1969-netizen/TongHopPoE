@@ -2,7 +2,7 @@ TỔNG HỢP POE
 Tác giả: Onehandbadluck
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ.
+Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -261,6 +261,11 @@ BẢN 18.16
 - Bảng Runeshape Combinations: đánh dấu hai dòng đáng bấm, vàng là thưởng cao, xanh là rune đẹp. Một dòng đạt cả hai thì có cả hai màu.
 - Vòng và đường nối dưới đất, trên bản đồ mảnh và mờ hơn. Chỉnh ở Runecraft Helper, mục Độ đậm phần nối.
 - Các phần mới này chưa được thử với game thật.
+
+BẢN 18.17
+- Thêm Grand Mirror trong Overlay PoE: đếm số map lân cận quanh từng điểm trên Atlas và xếp hạng vị trí đặt gương. Phần này đang phát triển nên vẫn ghi Đừng dùng, tắt sẵn.
+- Thêm Nhật ký Atlas, tắt sẵn. Grand Mirror cần bật kèm phần này: bạn xác nhận điểm đặt được bằng Ctrl + Shift + F8, điểm bị chặn bằng Ctrl + Shift + F7.
+- Nhật ký chỉ lưu trên máy bạn, không ghi ảnh, tên tài khoản hay chat. Số của Grand Mirror là ước tính, chưa được thử với game thật.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
