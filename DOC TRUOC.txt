@@ -2,7 +2,7 @@ TỔNG HỢP POE
 Tác giả: Onehandbadluck
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ. Cất đồ Stash và Macro click không đọc bộ nhớ nhưng tự bấm chuột. Auto Flip (trang web, mục Auto Flip) đọc bộ nhớ, tự bấm chuột và gõ phím để đặt lệnh bằng currency thật, chỉ chạy khi bạn bấm.
+Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Loot Value, Flame Link, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ. Flame Link tự đưa chuột vào squire và bấm lại phím khi bạn bấm chiêu đó. Cất đồ Stash và Macro click không đọc bộ nhớ nhưng tự bấm chuột. Auto Flip (trang web, mục Auto Flip) đọc bộ nhớ, tự bấm chuột và gõ phím để đặt lệnh bằng currency thật, chỉ chạy khi bạn bấm.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -307,6 +307,15 @@ BẢN 18.21
 - Atlas, trang Hiển thị: chỉnh riêng cỡ chữ, độ đậm, độ dày nét và bật tắt từng mục, có hình xem thử. Tầm đường đi đặt được tới 2000 bước, mặc định cũng là 2000.
 - Sửa lỗi cửa sổ cài đặt nhấp nháy.
 - Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật.
+
+BẢN 18.22
+- Flame Link (mới, tắt sẵn): trong map mà không có Flame Link thì hiện thông báo nhỏ. Bạn bấm Flame Link thì chuột tự nhảy vào squire rồi về chỗ cũ.
+- Loot Value (mới, tắt sẵn): ghi giá poe.ninja cạnh đồ dưới đất, trong Stash, thưởng Ritual và Currency Exchange.
+- Pickup Helper: thêm kiểu nhấn để bật / tắt, và lọc Chỉ nhặt món đáng giá theo mức Chaos hoặc Divine bạn gõ.
+- Atlas: mỗi phần có công tắc bật tắt riêng, chỉnh màu, cỡ chữ, độ dày nét, đậm nhạt ngay trong phần đó.
+- Trang web có mục Đăng build: dán mã Path of Building, viết guide kèm ảnh, video, rồi gửi bài cho bạn bè bằng một file.
+- Flame Link và Pickup Helper tự di chuột, bấm thay bạn; Loot Value và Flame Link đọc bộ nhớ game. Có thể làm tài khoản bị khóa.
+- Các phần này mới thử bằng dữ liệu giả, chưa thử với game thật.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor

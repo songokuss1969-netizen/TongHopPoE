@@ -2132,6 +2132,10 @@ class Lop:
         self.wisp = Wisp(self)
         from tui_nhat import NhatDo
         self.nhat = NhatDo(self, noi)
+        from tui_gia import LootValue
+        self.gia = LootValue(self, noi)
+        from tui_link import FlameLink
+        self.link = FlameLink(self, noi)
         from tui_macro import Macro
         self.macro = Macro(may)
         from tui_chup import Chup
@@ -2261,10 +2265,10 @@ PHIM_CUA["chup"] = PHIM_CUA["cd"][-1:]
 TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"] + PHIM_CUA["cat"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
 CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ rơi của map mới nhất", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
-NHOM = {"hd": ("Hướng dẫn", ()), "macro": ("Macro click", ()), "cat": ("Cất đồ Stash", ()), "guong":("Grand Mirror",()), "nk_at":("Nhật ký Atlas",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
+NHOM = {"hd": ("Hướng dẫn", ()), "macro": ("Macro click", ()), "cat": ("Cất đồ Stash", ()), "guong":("Grand Mirror",()), "nk_at":("Nhật ký Atlas",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "gia": ("Loot Value", ()), "link": ("Flame Link", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
         "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt"), ("chup", "Chụp ảnh"), ("gioi", "Giới thiệu")))}
 PLUGIN = (("macro","Macro click","Giữ Ctrl + chuột trái để click liên tục"), ("cat","Cất đồ Stash","Ctrl + click từng ô túi"), ("guong","Grand Mirror","Đang phát triển – Đừng dùng"), ("nk_at","Nhật ký Atlas","Ghi thay đổi trên máy"), ("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
-          ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Giữ phím để tự nhặt đồ dưới đất"),
+          ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Tự nhặt đồ dưới đất, lọc theo giá"), ("gia", "Loot Value", "Giá cạnh đồ dưới đất, trong Stash, Ritual"), ("link", "Flame Link", "Báo khi chưa có link, ngắm vào squire"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
 CO_GUONG = os.path.isfile(os.path.join(HERE, "tui_guong.py"))      # thiếu tệp này thì không hiện Grand Mirror và Nhật ký Atlas
 PLUGIN = tuple(x for x in PLUGIN if CO_GUONG or x[0] not in ("guong","nk_at"))
@@ -2862,7 +2866,7 @@ class Bang:
     def bat(self, ma):
         if ma == "af":
             return self.flask.bat
-        return (self.d.get("plugin") or {}).get(ma, ma not in ("macro", "cat", "radar", "rune", "atlas", "guong", "nk_at", "wisp", "nhat"))
+        return (self.d.get("plugin") or {}).get(ma, ma not in ("macro", "cat", "radar", "rune", "atlas", "guong", "nk_at", "wisp", "nhat", "gia", "link"))
 
     def ve_huong(self, *args):
         from tui_huong import ve
@@ -2894,6 +2898,14 @@ class Bang:
 
     def ve_nhat(self, *args):
         from tui_nhat import cai_dat
+        cai_dat(self, *args)
+
+    def ve_gia(self, *args):
+        from tui_gia import cai_dat
+        cai_dat(self, *args)
+
+    def ve_link(self, *args):
+        from tui_link import cai_dat
         cai_dat(self, *args)
 
     def ve_rune(self, than, L, N, hang, px, d):

@@ -2,7 +2,7 @@
 import threading,time
 import tkinter as tk
 from tkinter import colorchooser
-from tui_atlas_luat import chuan_bi,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
+from tui_atlas_luat import chuan_bi,hieu_luc,phan_bat,doi_phan,doi_khoa,PHAN,KIEU_PHAN,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
 from tui_so import GoSo
 
 NEN,NEN2,NUT,CHU,MO,VANG,XANH="#131c23","#1b262f","#273541","#e8edf1","#93a3b0","#ffe5ac","#7fd8c4"
@@ -18,6 +18,7 @@ SO_TEN=(("co","Cỡ chữ %"),("lech_x","Dời nhãn sang phải"),("lech_y","D�
 TRANG=("Tìm map","Chỉ đường","Hideout","Ritual","Hiển thị")
 NANG=("Mục tiêu","Tuyển quân","Trận","Nhóm màu","Điểm","Faction","Chi tiết","Trạng thái")      # chỉ hiện khi bật cài đặt nâng cao
 CUA_TOI="Map của tôi"
+MAU_CANH=cau_hinh(None)["mau_canh"]
 NHOM_TEN={"expeditionmods":"Map có mod Expedition tốt","expeditionmaps":"Map boss Expedition","citadels":"Citadels & Halls","uniquemaps":"Unique maps","lineage":"Map rơi Lineage gem","ritualmaps":"Map boss Ritual"}
 
 
@@ -84,7 +85,8 @@ class Bang:
         if t not in TRANG+NANG: t="Tìm map"
         self.trang=self.at.trang=t
         for k,b in self.tab.items():
-            b.config(bg=XANH if k==t else NEN2,fg=NEN if k==t else CHU)
+            bat=phan_bat(self.cfg,k)
+            b.config(text=("● " if bat else "○ ")+k if k in PHAN else k,bg=XANH if k==t else NEN2,fg=NEN if k==t else CHU if bat else MO)
         y=self.cv.yview()[0] if giu else 0
         if self.f: self.f.destroy()
         self.cv.delete("all")
@@ -95,6 +97,7 @@ class Bang:
         self.cv.itemconfigure(w,width=max(1,self.cv.winfo_width()))
         self.song=None                                    # hàm cập nhật phần đổi theo game
         self.dau=None
+        if t in PHAN: self.dau_phan(t)
         {"Tìm map":self.t_tim,"Chỉ đường":self.t_duong,"Chi tiết":self.t_chi_tiet,"Mục tiêu":self.t_muc,"Ritual":self.t_ritual,"Hideout":self.t_hide,"Tuyển quân":self.t_tuyen,"Trận":self.t_tran,
             "Faction":self.t_phe,"Nhóm màu":self.t_nhom,"Điểm":self.t_diem,"Hiển thị":self.t_hien,"Trạng thái":self.t_tt}[t]()
         if self.song: self.song()
@@ -102,6 +105,29 @@ class Bang:
         f.update_idletasks()
         self.cv.configure(scrollregion=(0,0,1,f.winfo_reqheight()))
         self.cv.yview_moveto(y)
+
+    def dau_phan(self,t):
+        """Đầu mỗi trang: công tắc của phần, rồi màu, cỡ, đường kẻ của đúng những thứ phần đó vẽ."""
+        bat=phan_bat(self.cfg,t)
+        h=self.H()
+        self.N(h,"Đang bật" if bat else "Đang tắt",lambda:self.luu(**doi_phan(self.cfg,t,not bat)),bat,width=9).pack(side="left",padx=(0,8))
+        self.L(h,("Tắt là bỏ " if bat else "Đang không có ")+PHAN[t]+".",MO if bat else "#ffb35c",wraplength=540).pack(side="left")
+        ds=KIEU_PHAN.get(t)
+        if ds:
+            mo=getattr(self.at,"mo_kieu",True)
+            self.N(self.H(),("▾ " if mo else "▸ ")+"Màu, cỡ chữ, đường kẻ của phần này",lambda:(setattr(self.at,"mo_kieu",not mo),self.lai())).pack(side="left")
+            if mo:
+                self.L(self.f,"100 là như ban đầu. Cỡ 50 tới 300, nét 25 tới 600, đậm nhạt 10 tới 100. ↺ đưa mục đó về ban đầu.",MO,wraplength=640).pack(anchor="w")
+                if t=="Hiển thị": self.xem_thu()
+                self.bang_kieu([("",sorted((x for _,d in KIEU for x in d if x[0] in ds),key=lambda x:ds.index(x[0])))],t=="Faction")
+        tk.Frame(self.f,bg=NUT,height=1).pack(fill="x",pady=8)
+
+    def nhac(self,t,s):
+        """Trang này cần một phần khác đang tắt: nói ra và cho bật luôn."""
+        if phan_bat(self.cfg,t): return
+        h=self.H()
+        self.N(h,"Bật "+t,lambda:self.luu(**doi_phan(self.cfg,t,True)),True).pack(side="left",padx=(0,8))
+        self.L(h,s,"#ffb35c",wraplength=540).pack(side="left")
 
     def lai(self):
         self.mo(self.trang,True)
@@ -133,11 +159,12 @@ class Bang:
         e.bind("<Destroy>",lambda _:e.hen and self.r.after_cancel(e.hen))
         return e
 
+    def chon_mau(self,m,f):
+        c=colorchooser.askcolor(m,parent=self.r)[1]
+        if c: f(c)
+
     def mau(self,cha,m,f):
-        def chon():
-            c=colorchooser.askcolor(m,parent=self.r)[1]
-            if c: f(c)
-        return tk.Button(cha,bg=m,activebackground=m,width=2,bd=1,command=chon,cursor="hand2")
+        return tk.Button(cha,bg=m,activebackground=m,width=2,bd=1,command=lambda:self.chon_mau(m,f),cursor="hand2")
 
     def luoi(self,cha,ds,cot=3):
         h=self.H(cha)
@@ -149,6 +176,10 @@ class Bang:
     @property
     def cfg(self):
         return self.at.cfg
+
+    @property
+    def hl(self):
+        return self.at.hl
 
     def luu(self,**k):
         self.at.luu(**k)
@@ -189,6 +220,7 @@ class Bang:
     # ---- tìm map
     def t_tim(self):
         c=self.cfg
+        self.nhac("Chỉ đường","Phần Chỉ đường đang tắt nên không vẽ đường tới map tìm được.")
         d=self.at.data
         self.L(self.f,"Tên map hoặc nội dung",VANG,True).pack(anchor="w")
         h=self.H()
@@ -199,7 +231,7 @@ class Bang:
             e.icursor("end")
         def goi(*_):
             for w in gy.winfo_children(): w.destroy()
-            ds=goi_y(e.bien.get(),d,d["dich"].get(self.cfg["ngon"],{}))
+            ds=goi_y(e.bien.get(),d,d["dich"].get(self.hl["ngon"],{}))
             if ds and ds!=[e.bien.get().rpartition(",")[2].strip()]:
                 self.luoi(gy,[(self.at.dich(t),lambda t=t:chon(t),False,t) for t in ds],4)
             else: tk.Frame(gy,bg=NEN,height=1).pack()
@@ -232,7 +264,7 @@ class Bang:
                     self.L(o,"%d map khớp, gần nhất trước. Bấm để vẽ đường tới đó."%len(kq) if kq else "Không có map chưa xong nào khớp trong vùng Atlas đã tải.",VANG,True).pack(anchor="w",pady=(6,0))
                 for b,t in kq[:40]:
                     self.dong_map(o,b,t)
-            kq=ket_qua(a,c) if a else []
+            kq=ket_qua(a,c) if a and phan_bat(c,"Tìm map") else []
             gan=tuple((b,t["xy"],t["ten"],tuple(t["nd"])) for b,t in kq)
             return (tuple(sorted(dem.items())),tuple(sorted(bi.items())),tuple(c["tim_nd"]),tuple(c["tim_biome"]),c["tim"],gan,bool(a) or self.at.lydo,self.at.chon.get("tim")),ve
         self.khoi(lam)
@@ -269,6 +301,7 @@ class Bang:
 
     def t_duong(self):
         self.kieu_duong()
+        self.nhac("Mục tiêu","Phần Mục tiêu đang tắt nên các loại map dưới đây không hiện.")
         d,ds=self.at.data,self.cfg["nhom"]
         self.L(self.f,"Bạn muốn tới đâu? Bật loại nào thì tool vẽ đường tới mọi map loại đó.",VANG,True).pack(anchor="w")
         self.luoi(None,[(("✓  " if g["bat"] else "     ")+NHOM_TEN.get(g["khoa"],g["ten"]),lambda i=i,g=g:self.sua_nhom(i,bat=not g["bat"]),g["bat"]) for i,g in enumerate(ds) if g["khoa"] or g["ten"]!=CUA_TOI]+[self.nut_dich(FALLEN,"Fallen Skies")],2)
@@ -309,6 +342,7 @@ class Bang:
 
     def t_muc(self):
         d=self.at.data
+        self.nhac("Chỉ đường","Phần Chỉ đường đang tắt nên chỉ tô nhãn, không vẽ đường.")
         self.L(self.f,"Bật một nhóm để vẽ đường tới các map hợp lệ. Mục tiêu luôn hiện, kể cả khi đang ẩn loại map đó.",MO,wraplength=600).pack(anchor="w")
         for i,g in enumerate(self.cfg["nhom"]):
             h=self.H()
@@ -367,7 +401,7 @@ class Bang:
         """Liệt kê tuyến ở luồng riêng, chỉ khi trạng thái Ritual đổi."""
         a=self.a
         rt=a and a.get("ritual")
-        if not rt or not rt["che"] or not self.cfg["ritual_bang"]:
+        if not rt or not rt["che"] or not self.hl["ritual_bang"]:
             if self.ky is not None:
                 if self.viec: self.viec.set()
                 self.ky,self.ds,self.cat,self.tho=None,[],False,[]
@@ -484,7 +518,7 @@ class Bang:
     def t_phe(self):
         c=self.cfg
         h=self.H()
-        for k,t in (("phe","Hiện trong game"),("phe_gon","Bảng gọn")):
+        for k,t in (("phe_gon","Bảng gọn"),):
             self.N(h,t,lambda k=k:self.luu(**{k:not c[k]}),c[k]).pack(side="left",padx=(0,6))
         for k,t,don in (("phe_phut","Cập nhật mỗi","phút"),("phe_x","Mép phải của bảng (phần nghìn màn hình)",""),("phe_y","Mép dưới của bảng (phần nghìn màn hình)","")):
             h=self.H()
@@ -534,6 +568,7 @@ class Bang:
         h=self.H()
         for k,ten in (("ho_xa","Hideout ngoài màn hình"),("ho_ds","Danh sách dưới thanh tìm map")):
             self.N(h,ten+(" · Bật" if c[k] else " · Tắt"),lambda k=k:self.luu(**{k:not c[k]}),c[k]).pack(side="left",padx=(0,8))
+        self.nhac("Chỉ đường","Phần Chỉ đường đang tắt nên không vẽ đường tới Hideout.")
         self.kieu_duong()
         self.L(self.f,"Thông báo thưởng đáng giá",VANG,True).pack(anchor="w",pady=(8,0))
         h=self.H()
@@ -746,14 +781,12 @@ class Bang:
             self.L(h,s,CHU if t==dang else MO).pack(side="left")
         if not dang: self.L(self.f,"Bạn đang tự chỉnh. Bấm một mức để dùng lại bộ có sẵn.",MO).pack(anchor="w")
         self.L(self.f,"Bật, tắt",VANG,True).pack(anchor="w",pady=(10,0))
-        self.luoi(None,[(("✓  " if c[k] else "     ")+t,lambda k=k:self.luu(**{k:not self.cfg[k]}),c[k]) for k,t in CHINH],2)
+        self.luoi(None,[(("✓  " if self.hl[k] else "     ")+t,lambda k=k:self.luu(**doi_khoa(self.cfg,k)),self.hl[k]) for k,t in CHINH],2)
         h=self.H(pady=(10,2))
         for k,ten in (("co","Cỡ chung"),("dam","Độ đậm chung")):
             self.L(h,ten,VANG,True).pack(side="left",padx=(0,4))
             self.dem(h,k,c[k],*SO[k][1:],lambda v,k=k:self.luu(**{k:v}),"%%, từ %d tới %d    "%SO[k][1:],"left")
-        mo="kieu" in self.mo_ra
-        self.N(self.H(),("▾ " if mo else "▸ ")+"Chỉnh riêng từng mục: cỡ chữ, độ đậm, đường kẻ",lambda:(self.mo_ra.symmetric_difference_update({"kieu"}),self.lai()),mo).pack(side="left")
-        if mo: self.t_kieu()
+        self.N(self.H(),"Đưa cỡ, màu, độ đậm và nét của mọi phần về ban đầu",lambda:self.luu(co=SO["co"][0],dam=SO["dam"][0],mau_canh=MAU_CANH,kieu=cau_hinh(None)["kieu"])).pack(side="left")
         h=self.H(pady=(14,2))
         self.N(h,"Tắt cài đặt nâng cao" if c["nang_cao"] else "Cài đặt nâng cao",lambda:self.luu(nang_cao=not c["nang_cao"]),c["nang_cao"]).pack(side="left",padx=(0,6))
         self.N(h,"Báo lỗi",lambda:self.mo("Trạng thái")).pack(side="left",padx=(0,6))
@@ -769,31 +802,30 @@ class Bang:
         but.icon=self.at.icon
         def ve(w):
             a=atlas_mau(self.at.data,w,250,self.a["wh"][1] if self.a else 1080)
-            c=cau_hinh({**self.cfg,"tim":"","tim_nd":[],"tim_biome":[],"tam_map":0,"nhom":[{"khoa":"citadels","bat":True}],"ho_duong":False,"khoa":False,"mo":False,"duong":True,"tim_duong":True,
-                "unique":False,"lineage":False,"arbiter":False,"bien_trong":False,"vung":False,"ritual":False,"ritual_bang":False,"phe":False,"tuyen":False,"muiten_xa":0,"lech_x":0,"lech_y":0})
-            chuan_bi(a,c,self.at.data,chon=[((3,0),"#ffcc33")])
+            c=hieu_luc(cau_hinh({**self.cfg,"phan":{**self.cfg["phan"],"Mục tiêu":True,"Hideout":True},"tim":"","tim_nd":[],"tim_biome":[],"tam_map":0,"nhom":[{"khoa":"citadels","bat":True}],"ho_duong":False,"khoa":False,"mo":False,"duong":True,"tim_duong":True,
+                "unique":False,"lineage":False,"arbiter":False,"bien_trong":False,"vung":False,"ritual":False,"ritual_bang":False,"phe":False,"tuyen":False,"muiten_xa":0,"lech_x":0,"lech_y":0}))
+            chuan_bi(a,c,self.at.data,chon=[((3,0),"#ffcc33","ho")])
             but.ve(a,c,self.at.data)
         cv.bind("<Configure>",lambda e:ve(e.width))
 
-    def t_kieu(self):
-        """Bảng chỉnh cỡ, nét, đậm nhạt của từng thứ trên Atlas."""
+    def bang_kieu(self,cac,mot=False):
+        """Lưới chỉnh kiểu. cac: [(tên nhóm, các mục của KIEU)]. mot: công tắc của mục trùng công tắc đầu trang nên không hiện lại."""
         kieu=self.cfg["kieu"]
-        self.xem_thu()
-        self.L(self.f,"Hình mẫu đổi ngay theo số bạn gõ. 100 là như ban đầu. Đậm nhạt dưới 100 là nhạt đi.",MO,wraplength=640).pack(anchor="w")
         doi=lambda k,**q:self.luu(kieu={**self.cfg["kieu"],k:{**self.cfg["kieu"][k],**q}})
         o=tk.Frame(self.f,bg=NEN)
         o.pack(fill="x")
         o.columnconfigure(1,weight=1)
-        o.columnconfigure(6,minsize=30)
+        o.columnconfigure(7,minsize=30)
         d=0
-        for nhom,ds in KIEU:
+        for nhom,ds in cac:
             self.L(o,nhom,VANG,True).grid(row=d,column=0,columnspan=2,sticky="w",pady=(8,2))
-            for j,s in enumerate(("Cỡ %","Nét %","Đậm nhạt %","Chữ đậm")): self.L(o,s,MO).grid(row=d,column=2+j,padx=4,pady=(8,2))
+            for j,s in enumerate(("Cỡ %","Nét %","Đậm nhạt %","Màu","Chữ đậm")):
+                if any("cnmsd"[j] in x[3] for x in ds): self.L(o,s,MO).grid(row=d,column=2+j,padx=4,pady=(8,2))
             d+=1
             for k,ten,khoa,cot in ds:
                 q=kieu[k]
-                bat=self.cfg[khoa] if khoa else q["hien"]
-                self.N(o,"Bật" if bat else "Tắt",(lambda khoa=khoa,bat=bat:self.luu(**{khoa:not bat})) if khoa else (lambda k=k,bat=bat:doi(k,hien=not bat)),bat,width=4).grid(row=d,column=0,pady=1)
+                bat=self.hl[khoa] if khoa else self.hl["kieu"][k]["hien"]
+                if not mot: self.N(o,"Bật" if bat else "Tắt",lambda k=k,khoa=khoa:self.luu(**doi_khoa(self.cfg,khoa or k,not khoa)),bat,width=4).grid(row=d,column=0,pady=1)
                 self.L(o,ten,CHU if bat else MO).grid(row=d,column=1,sticky="w",padx=8)
                 for j,c in enumerate("cnm"):
                     if c not in cot: continue
@@ -801,17 +833,19 @@ class Bang:
                     e=tk.Entry(o,width=6,bg=NUT,fg=VANG,insertbackground=CHU,bd=0,justify="center",font=("Segoe UI",10,"bold"),highlightthickness=1,highlightbackground=MO,highlightcolor=XANH)
                     self.so.gan(e,("kieu",k,n),q[n],lambda v,k=k,n=n:doi(k,**{n:v}),a,b)
                     e.grid(row=d,column=2+j,padx=4,ipady=2)
-                if "d" in cot: self.N(o,"Đậm" if q["dam"] else "Thường",lambda k=k,q=q:doi(k,dam=not q["dam"]),q["dam"],width=7).grid(row=d,column=5,padx=4)
-                if q!=kieu_goc(k): self.N(o,"↺",lambda k=k:self.luu(kieu={**self.cfg["kieu"],k:kieu_goc(k)})).grid(row=d,column=6)
+                if "d" in cot: self.N(o,"Đậm" if q["dam"] else "Thường",lambda k=k,q=q:doi(k,dam=not q["dam"]),q["dam"],width=7).grid(row=d,column=6,padx=4)
+                m=(self.cfg["mau_canh"] if self.cfg["mau_canh"]!=MAU_CANH else "") if k=="canh" else q["mau"]      # màu đường nối giữa các map đã có chỗ lưu riêng
+                if "s" in cot:
+                    dm=lambda v,k=k:self.luu(mau_canh=v) if k=="canh" else doi(k,mau=v)
+                    (self.mau(o,m,dm) if m else self.N(o,"Gốc",lambda dm=dm:self.chon_mau(None,dm))).grid(row=d,column=5,padx=4)
+                if q!=kieu_goc(k) or m: self.N(o,"↺",lambda k=k:self.luu(kieu={**self.cfg["kieu"],k:kieu_goc(k)},**({"mau_canh":MAU_CANH} if k=="canh" else {}))).grid(row=d,column=7)
                 d+=1
-        self.L(self.f,"Cỡ từ 50 tới 300, nét từ 25 tới 600, đậm nhạt từ 10 tới 100. Nút ↺ đưa mục đó về ban đầu.",MO,wraplength=640).pack(anchor="w",pady=(6,0))
-        self.N(self.H(),"Đưa cỡ, độ đậm và nét về ban đầu",lambda:self.luu(co=SO["co"][0],dam=SO["dam"][0],kieu=cau_hinh(None)["kieu"])).pack(side="left")
 
     def t_chi_tiet(self):
         c=self.cfg
         for ten,ds in CONG_TAC:
             self.L(self.f,ten,VANG,True).pack(anchor="w",pady=(8,0))
-            self.luoi(None,[(("✓  " if c[k] else "     ")+t,lambda k=k:self.luu(**{k:not self.cfg[k]}),c[k]) for k,t in ds],2)
+            self.luoi(None,[(("✓  " if self.hl[k] else "     ")+t,lambda k=k:self.luu(**doi_khoa(self.cfg,k)),self.hl[k]) for k,t in ds],2)
         self.L(self.f,"Ngôn ngữ tên map và nội dung",VANG,True).pack(anchor="w",pady=(8,0))
         self.luoi(None,[(t.capitalize() or "English",lambda t=t:self.luu(ngon=t),c["ngon"]==t) for t in ["",*self.at.data["dich"]]],5)
         self.L(self.f,"Ô tìm nhận cả tên tiếng Anh lẫn tên theo ngôn ngữ đã chọn. Dữ liệu gốc không có tiếng Việt.",MO).pack(anchor="w")
@@ -883,8 +917,11 @@ class Thanh:
         self.bien=tk.StringVar(c,at.cfg["tim"])
         e=self.e=tk.Entry(h,textvariable=self.bien,width=28,bg=NUT,fg=CHU,insertbackground=CHU,bd=0,font=self.F(12))
         e.pack(side="left",ipady=3)
-        N("✕",self.xoa).pack(side="left",padx=(4,0))
-        N("Mở rộng",at.bang).pack(side="left",padx=(4,0))
+        x=N("✕",self.xoa)
+        x.pack(side="left",padx=(4,0))
+        mr=N("Mở rộng",at.bang)
+        mr.pack(side="left",padx=(4,0))
+        self.o_tim,self.nut_mr,self.co_tim=(e,x),mr,True
         self.o=tk.Frame(o,bg=NEN2)
         self.o.pack(fill="x",padx=6)
         self.hien,self.ky,self.hen,self.keo,self.cho=False,None,None,None,None
@@ -932,17 +969,21 @@ class Thanh:
             self.hien=False
 
     def nhip(self,kh):
-        self.kh,cfg=kh,self.at.cfg
+        self.kh,cfg=kh,self.at.hl
+        bat=phan_bat(cfg,"Tìm map")
+        if bat!=self.co_tim:                              # phần Tìm map tắt thì chỉ còn danh sách Hideout
+            self.co_tim=bat
+            for w in self.o_tim: w.pack(side="left",padx=(4,0),before=self.nut_mr) if bat else w.pack_forget()
         m=min(99,cfg["kieu"]["thanh"]["nhat"])
         if m!=self.mo:
             self.mo=m
             self.c.attributes("-alpha",m/100)
         x,y,w,h=kh
-        if not self.hen and self.c.focus_get() is not self.e and self.bien.get()!=cfg["tim"]:     # đổi từ Bảng Atlas
-            self.bien.set(cfg["tim"])
+        if not self.hen and self.c.focus_get() is not self.e and self.bien.get()!=self.at.cfg["tim"]:     # đổi từ Bảng Atlas
+            self.bien.set(self.at.cfg["tim"])
         a=self.at.anh and self.at.anh[1]
         chon=self.at.chon.get("tim",(None,))[0]
-        ky=id(a),chon,cfg["tim"],cfg["ngon"],self.at.chon.get("hide"),cfg["ho_bao"],cfg["ho_div"],cfg["ho_ds"],cfg["ho_xa"],cfg["ho_duong"]
+        ky=id(a),chon,cfg["tim"],cfg["ngon"],self.at.chon.get("hide"),cfg["ho_bao"],cfg["ho_div"],cfg["ho_ds"],cfg["ho_xa"],cfg["ho_duong"],cfg["tam_map"],tuple(cfg["phan"].values())
         if a and ky!=self.ky:
             self.ky=ky
             self.ve(a,cfg,chon)

@@ -1,9 +1,10 @@
 """Ô đặt phím bằng cách nhấn phím, dùng chung cho mọi trang cài đặt của Overlay PoE.
 
 Chỗ nào cần đặt phím thì gọi o_phim(), không tự viết ô khác và không đưa danh sách phím cho người dùng chọn.
-Ba kiểu:
+Bốn kiểu:
   to_hop  phím tắt của overlay, có thể kèm Ctrl, Alt, Shift
   mot     một phím mà tool sẽ gửi vào game (Auto Flask)
+  chieu   phím của một chiêu mà tool sẽ gửi vào game, nhận cả nút chuột phải, giữa và nút bên
   giu     một phím hay nút chuột mà người chơi giữ trong game, Ctrl, Alt, Shift cũng được
 """
 import ctypes
@@ -15,6 +16,7 @@ DI_CHUYEN = {"Insert": 0x2D, "Delete": 0x2E, "Home": 0x24, "End": 0x23, "PgUp": 
 # Phím dùng một mình được làm phím tắt. Phải khớp TM_TO trong flip_poe2.py và PHIM trong caidatlop.js.
 PHIM_LE = {**DI_CHUYEN, "PrintScreen": 0x2C, "Pause": 0x13, "ScrollLock": 0x91, **{"Num%d" % i: 0x60 + i for i in range(10)}}
 MOT = {**CHU_SO, **DAU, **F, **DI_CHUYEN, "Space": 0x20, "Tab": 9, **{"Num%d" % i: 0x60 + i for i in range(10)}}
+CHIEU = {**MOT, "Chuột phải": 2, "Chuột giữa": 4, "Chuột 4": 5, "Chuột 5": 6}
 GIU = {**F, **DI_CHUYEN, "Shift": 0x10, "Ctrl": 0x11, "Alt": 0x12, "Chuột 4": 5, "Chuột 5": 6, "Space": 0x20, "Tab": 9,
        **{"Num %d" % i: 0x60 + i for i in range(10)}, **CHU_SO, **DAU}
 MA_GIU = {v: k for k, v in GIU.items()}
@@ -52,11 +54,13 @@ def doc(kieu, ma, giu=(), bo=True):
         return ("nhan", MA_GIU[goc]) if goc in MA_GIU else ("", "Game không dùng được phím này. Nhấn phím khác.")
     if goc in PHU:
         return CHO, ""
+    if kieu == "chieu" and ma in (2, 4, 5, 6):
+        return "nhan", next(k for k, v in CHIEU.items() if v == ma)
     if ma in (4, 5, 6):
         return "", "Chỗ này không dùng nút chuột được. Nhấn một phím trên bàn phím."
     if ma in (0x5B, 0x5C):
         return "", "Phím Windows đã dành cho Windows. Nhấn phím khác."
-    if kieu == "mot":
+    if kieu in ("mot", "chieu"):
         ten = next((k for k, v in MOT.items() if v == ma), "")
         if not ten:
             return "", "Tool không gửi được phím này vào game. Nhấn phím khác."
@@ -169,7 +173,7 @@ class OPhim:
         self.hien()
         hoi = hoi_windows()
         if hoi:
-            ds = [m for m in range(4, 0xE0) if m not in (7, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5) and m not in PHU]
+            ds = [m for m in range(2 if self.kieu == "chieu" else 4, 0xE0) if m != 3 and m not in (7, 0xA0, 0xA1, 0xA2, 0xA3, 0xA4, 0xA5) and m not in PHU]
             self.xem(hoi, ds, hoi(ds))
 
     def xem(self, hoi, ds, cu):

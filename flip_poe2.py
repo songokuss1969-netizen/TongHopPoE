@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.21"
+VERSION = "18.22"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -1374,7 +1374,7 @@ def rate_forge(x, ex, fee, dem={}, market={}):
             "real": real, "total": round(min(total, 40 if tag == "rot" or level == 0 else 75))}
 
 
-CRAFT_TEP = {"/craft.json": "application/json; charset=utf-8", "/maycraft.js": "text/javascript; charset=utf-8", "/kehoach.js": "text/javascript; charset=utf-8", "/dinhgia.js": "text/javascript; charset=utf-8", "/locdo.js": "text/javascript; charset=utf-8", "/meta.js": "text/javascript; charset=utf-8", "/muctieu.js": "text/javascript; charset=utf-8", "/gem.json": "application/json; charset=utf-8", "/soatdo.js": "text/javascript; charset=utf-8", "/xuong.js": "text/javascript; charset=utf-8", "/nho.js": "text/javascript; charset=utf-8", "/wiki.js": "text/javascript; charset=utf-8", "/pob.js": "text/javascript; charset=utf-8", "/pob_cay.json": "application/json; charset=utf-8", "/wiki.json": "application/json; charset=utf-8", "/wiki_gem.json": "application/json; charset=utf-8", "/soflip.js": "text/javascript; charset=utf-8", "/bancraft.js": "text/javascript; charset=utf-8",
+CRAFT_TEP = {"/craft.json": "application/json; charset=utf-8", "/maycraft.js": "text/javascript; charset=utf-8", "/kehoach.js": "text/javascript; charset=utf-8", "/dinhgia.js": "text/javascript; charset=utf-8", "/locdo.js": "text/javascript; charset=utf-8", "/meta.js": "text/javascript; charset=utf-8", "/muctieu.js": "text/javascript; charset=utf-8", "/gem.json": "application/json; charset=utf-8", "/soatdo.js": "text/javascript; charset=utf-8", "/xuong.js": "text/javascript; charset=utf-8", "/nho.js": "text/javascript; charset=utf-8", "/wiki.js": "text/javascript; charset=utf-8", "/pob.js": "text/javascript; charset=utf-8", "/dangbuild.js": "text/javascript; charset=utf-8", "/pob_cay.json": "application/json; charset=utf-8", "/wiki.json": "application/json; charset=utf-8", "/wiki_gem.json": "application/json; charset=utf-8", "/soflip.js": "text/javascript; charset=utf-8", "/bancraft.js": "text/javascript; charset=utf-8",
              "/farm.js": "text/javascript; charset=utf-8", "/atlas.json": "application/json; charset=utf-8",
              "/bangia.js": "text/javascript; charset=utf-8", "/sofarm.js": "text/javascript; charset=utf-8", "/taisan.js": "text/javascript; charset=utf-8", "/theomap.js": "text/javascript; charset=utf-8", "/theoact.js": "text/javascript; charset=utf-8", "/caidatlop.js": "text/javascript; charset=utf-8", "/tracuu.js": "text/javascript; charset=utf-8", "/tracuu.json": "application/json; charset=utf-8", "/timnhanh.js": "text/javascript; charset=utf-8", "/expedition.js": "text/javascript; charset=utf-8", "/tui_rune.json": "application/json; charset=utf-8"}
 
@@ -1758,7 +1758,7 @@ TM_BO = re.compile(r"Waystone \(|Uncut |Scroll of Wisdom$")
 TM_CHO = ("giua", "trai", "phai", "tu")
 TM_PHIM = {"cat":"S", "atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M", "chup": "G"}
 TM_RADAR = ("quai", "magic", "rare", "boss", "than", "ban", "npc", "ruong", "den", "cong", "thang", "dau", "act", "loi")      # các loại dấu trên radar, trùng LOAI_RADAR của tui_may.py
-TM_PLUGIN = {"macro":(), "cat":("cat",), "guong":(), "nk_at":(), "atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
+TM_PLUGIN = {"macro":(), "cat":("cat",), "guong":(), "nk_at":(), "atlas":("atlas",), "wisp": (), "nhat": (), "gia": (), "link": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
 TM_TRONG = {"dau": "", "phu": "", "ds": [], "dong": [], "chan": ""}
 TM_TO = re.compile(r"(?:(?:Ctrl|Alt|Shift)\+){1,3}[A-Z0-9`\-=\[\]\\;',./]|(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:F(?:[1-9]|1[0-2])|Insert|Delete|Home|End|PgUp|PgDn|PrintScreen|Pause|ScrollLock|Num[0-9])")
 TM_ACT = re.compile(r"(C_)?[GP]\d")
@@ -1951,6 +1951,8 @@ def tm_gia_moi():
         if doi:
             tm_ghi()
         tm_pm_ve()
+    if _tm.get("gia_can") and (tm_bat("gia") or tm_bat("nhat")):      # Loot Value hoặc Pickup Helper đang dùng bảng giá cũ
+        tm_gia_gui()
 
 
 def tm_he():
@@ -1959,6 +1961,34 @@ def tm_he():
     if div:
         return {"ex": 1, "chaos": gia.get("Chaos Orb") or 0, "div": div, "mir": gia.get("Mirror of Kalandra") or 0}
     return {"ex": 1, "chaos": 0, "div": next((m["div"] for m in reversed(tm_doc()["map"]) if m.get("div")), 0), "mir": 0}
+
+
+def tm_gia_gui():
+    """Gửi bảng giá cho plugin Loot Value trong overlay. Chạy ngầm vì có thể phải tải giá."""
+    def gui():
+        r = {"luc": time.time(), "ban": {}, "div": 0, "unique": []}
+        try:
+            nj_leagues()
+            lg = r["league"] = tm_league()
+            gia, div = tm_gia()
+            if not div:
+                xong = nj_goi(lg)
+                if xong:
+                    xong.wait(60)
+                gia, div = tm_gia()
+            if not div:
+                raise SourceError(_nj["loi"].get(lg) or "poe.ninja chưa trả giá")
+            r.update(ban=gia, div=div, luc=_nj["gia"][lg]["luc"])
+            r["unique"] = [[str(x["name"])[:80], str(x.get("baseType") or "")[:80], float("%.4g" % (x["primaryValue"] * div)), str(x.get("icon") or "").rsplit("/", 1)[-1][:80]]
+                           for _, xs in unique_lines("poe2", lg) for x in xs or [] if x.get("name") and isinstance(x.get("primaryValue"), (int, float)) and x["primaryValue"] > 0]
+            _tm["gia_uni"] = lg, r["unique"]
+        except (SourceError, OSError, KeyError, TypeError, ValueError, AttributeError) as e:
+            r["loi"] = "Chưa tải đủ giá: " + str(e)[:120]
+            cu = _tm.get("gia_uni")
+            if cu and cu[0] == r.get("league"):               # không tải được giá unique mới thì dùng bảng lần trước
+                r["unique"] = cu[1]
+        tm_gui(dat={"gia_mon": r})
+    threading.Thread(target=gui, daemon=True).start()
 
 
 def tm_unique():
@@ -2200,7 +2230,7 @@ def tm_pm_tien(m, div):
 
 def tm_bat(p):
     """Plugin đang bật hay không. Chưa chỉnh lần nào thì coi như bật."""
-    return tm_doc()["dat"].get("plugin", {}).get(p, p not in ("macro","cat","guong","nk_at","atlas", "wisp", "nhat")) is not False
+    return tm_doc()["dat"].get("plugin", {}).get(p, p not in ("macro","cat","guong","nk_at","atlas", "wisp", "nhat", "gia", "link")) is not False
 
 
 def tm_phim_gui():
@@ -2574,11 +2604,21 @@ def tm_su(x):
             tm_gui(dat={"atlas_gia": r})
         threading.Thread(target=gui_gia_ho, daemon=True).start()
         return
+    if su == "gia_can":
+        _tm["gia_can"] = True
+        tm_gia_gui()
+        return
     if su == "nhat_them":
         import tui_nhat
         with _tm_khoa:
             cfg = tui_nhat.them(tm_doc()["dat"].get("nhat_cfg"), x)
         post_theomap({"lam": "dat", "nhat_cfg": cfg})
+        return
+    if su == "link_nho":                                      # đường dẫn của squire vừa nhận ra
+        import tui_link
+        with _tm_khoa:
+            cfg = tui_link.cau_hinh({**tui_link.cau_hinh(tm_doc()["dat"].get("link_cfg")), "ten": x.get("ten")})
+        post_theomap({"lam": "dat", "link_cfg": cfg})
         return
     if su == "rune_gia":
         def gui_gia():
@@ -2848,6 +2888,12 @@ def post_theomap(q):
             if isinstance(q.get("nhat_cfg"), dict):
                 import tui_nhat
                 d["dat"]["nhat_cfg"] = tui_nhat.cau_hinh(q["nhat_cfg"])
+            if isinstance(q.get("gia_cfg"), dict):
+                import tui_gia
+                d["dat"]["gia_cfg"] = tui_gia.cau_hinh(q["gia_cfg"])
+            if isinstance(q.get("link_cfg"), dict):
+                import tui_link
+                d["dat"]["link_cfg"] = tui_link.cau_hinh(q["link_cfg"])
             if isinstance(q.get("radar_an"), list):
                 d["dat"]["radar_an"] = [k for k in TM_RADAR if k in q["radar_an"]]
             for k in ("hien", "an_map", "tu_luu", "ne", "nhac_act", "nhac_exp", "nut", "pm_bao", "pm_do", "party", "radar_do", "radar_quai", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_chon", "rune_hud", "rune_uu"):
@@ -2892,7 +2938,7 @@ def post_theomap(q):
                     raise bantin.NewsError("Khung nhắc đang khóa. Bấm ổ khóa ở góc khung để mở trước.")
                 d["dat"]["cho"] = q["cho"]
                 d["dat"]["vt"] = {k: v for k, v in d["dat"].get("vt", {}).items() if k in d["dat"].get("khoa", []) + ["banh"]}      # xếp lại, khung đã khóa thì để yên
-            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "guong_cfg", "atlas_cfg", "wisp_cfg", "macro_cfg", "cat_cfg", "nhat_cfg", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_mo", "rune_chon", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
+            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "guong_cfg", "atlas_cfg", "wisp_cfg", "macro_cfg", "cat_cfg", "nhat_cfg", "gia_cfg", "link_cfg", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_mo", "rune_chon", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
             if any(k in q for k in ("plugin", "nhac_act", "nhac_exp", "an_map")):
                 tm_ve_lai()
         elif lam == "chinh":
@@ -3498,6 +3544,37 @@ def api_pob(q):
     return {"co": os.path.isfile(os.path.join(HERE, "pob.zip")) or os.path.isfile(os.path.join(POB_O, "src", "HeadlessWrapper.lua")), "mo": bool(_pob["p"] and _pob["p"].poll() is None), "ds": [{k: x.get(k) for k in ("id", "ten", "lop", "luc", "dps", "ehp")} for x in pob_ds()]}
 
 
+def pob_lay_ma(u):
+    """Mã Path of Building từ chữ người dùng dán: chính mã đó, hoặc link của một web build."""
+    u = str(u or "").strip()
+    for mau, tai, ten_web in POB_WEB:
+        m = re.fullmatch(mau, u, re.I)
+        if m:
+            try:
+                u = bantin.fetch(tai % m.group(1), timeout=20).strip()
+            except urllib.error.HTTPError as e:
+                raise bantin.NewsError("%s không trả build này (lỗi %d). Mở link trong trình duyệt rồi chép mã dán vào đây." % (ten_web, e.code))
+            except OSError:
+                raise bantin.NewsError("Không nối được tới %s. Mở link trong trình duyệt rồi chép mã dán vào đây." % ten_web)
+            break
+    else:
+        if re.match(r"(?:https?|pob2?):", u, re.I):
+            raise bantin.NewsError("Chưa mở được link của trang này. Hãy chép mã Path of Building rồi dán vào đây.")
+    if not re.fullmatch(r"[\w+/=\s-]{60,400000}", u):
+        raise bantin.NewsError("Mã này không phải của Path of Building.")
+    return u
+
+
+def api_dangbuild(q):
+    import dangbuild
+    return dangbuild.api(q)
+
+
+def post_dangbuild(q):
+    import dangbuild
+    return dangbuild.post(q, pob_lay_ma)
+
+
 def post_pob(q):
     lam, ten = q.get("lam"), str(q.get("ten") or "")
     if lam in ("luu", "xoa", "mo"):
@@ -3514,23 +3591,7 @@ def post_pob(q):
         bantin.write_json(POB_LUU, {"ds": ds[:200]})
         return {**api_pob({}), "id": ds[0]["id"] if lam == "luu" else ""}
     if lam == "link":
-        u = str(q.get("u") or "").strip()
-        for mau, tai, ten_web in POB_WEB:
-            m = re.fullmatch(mau, u, re.I)
-            if m:
-                try:
-                    u = bantin.fetch(tai % m.group(1), timeout=20).strip()
-                except urllib.error.HTTPError as e:
-                    raise bantin.NewsError("%s không trả build này (lỗi %d). Mở link trong trình duyệt rồi chép mã dán vào đây." % (ten_web, e.code))
-                except OSError:
-                    raise bantin.NewsError("Không nối được tới %s. Mở link trong trình duyệt rồi chép mã dán vào đây." % ten_web)
-                break
-        else:
-            if re.match(r"(?:https?|pob2?):", u, re.I):
-                raise bantin.NewsError("Chưa mở được link của trang này. Hãy chép mã Path of Building rồi dán vào đây.")
-        if not re.fullmatch(r"[\w+/=\s-]{60,400000}", u):
-            raise bantin.NewsError("Mã này không phải của Path of Building.")
-        return pob_goi("ma", [u])
+        return pob_goi("ma", [pob_lay_ma(q.get("u"))])
     if ten not in POB_HAM or not isinstance(q.get("a", []), list):
         raise bantin.NewsError("Không rõ việc cần làm.")
     return pob_goi(ten, q.get("a") or [], 120 if ten == "goiy" else 60)
@@ -4249,7 +4310,7 @@ def post_settings(q):
     return {"thu": bantin.test_keys() if q.get("thu") else {}, **bantin.view(game_arg(q))}
 
 
-SHARE = ["tu_flip.py", "tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_cat.py", "tui_chup.py", "tui_huong.py", "tui_macro.py", "tui_nhat.py", "tui_phim.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
+SHARE = ["dangbuild.py", "dangbuild.js", "tu_flip.py", "tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_cat.py", "tui_chup.py", "tui_huong.py", "tui_macro.py", "tui_nhat.py", "tui_phim.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_gia.py", "tui_link.py", "tui_link_tu.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
 
 
 # ---------------------------------------------------------------- giọng đọc cốt truyện: máy đọc của Google, tạo một lần rồi giữ trong thư mục truyen
@@ -4651,7 +4712,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, share_zip(), "application/zip", [("Content-Disposition", 'attachment; filename="TongHopPoE-cho-ban-be.zip"')])
                 except (SourceError, OSError) as e:
                     return self.send(500, str(e).encode("utf-8"), "text/plain; charset=utf-8")
-            fn = {"/api/nhatky": api_nhatky, "/api/scan": api_scan, "/api/compare": api_compare, "/api/craft": api_craft, "/api/farm": api_farm, "/api/gia": api_gia, "/api/mua": api_mua, "/api/pob": api_pob, "/api/wikiu": api_wikiu, "/api/wikivi": api_wikivi, "/api/ythot": api_ythot, "/api/saoluu": api_saoluu, "/api/uqngay": api_uqngay, "/api/so": api_so, "/api/taisan": api_taisan, "/api/tsnghe": api_tsnghe, "/api/theomap": api_theomap, "/api/act": api_act, "/api/flip": api_flip, "/api/loc": api_loc, "/api/meta": api_meta, "/api/news": api_news, "/api/icons": api_icons,
+            fn = {"/api/nhatky": api_nhatky, "/api/scan": api_scan, "/api/compare": api_compare, "/api/craft": api_craft, "/api/farm": api_farm, "/api/gia": api_gia, "/api/mua": api_mua, "/api/pob": api_pob, "/api/dangbuild": api_dangbuild, "/api/wikiu": api_wikiu, "/api/wikivi": api_wikivi, "/api/ythot": api_ythot, "/api/saoluu": api_saoluu, "/api/uqngay": api_uqngay, "/api/so": api_so, "/api/taisan": api_taisan, "/api/tsnghe": api_tsnghe, "/api/theomap": api_theomap, "/api/act": api_act, "/api/flip": api_flip, "/api/loc": api_loc, "/api/meta": api_meta, "/api/news": api_news, "/api/icons": api_icons,
                   "/api/unique": api_unique, "/api/twink": api_twink, "/api/build": api_build, "/api/giong": api_giong, "/api/moi": api_fresh, "/api/live": api_live, "/api/patch": api_patch,
                   "/api/info": api_info}.get(u.path)
             if not fn:
@@ -4663,10 +4724,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Trang web lạ không gửi được header X-Flip sang đây, nên không sửa được key hay cài đặt
         size = int(self.headers.get("Content-Length") or 0) if (self.headers.get("Content-Length") or "0").isdigit() else 0
-        if not self.local() or self.headers.get("X-Flip") != "1" or size > 300_000 or \
+        if not self.local() or self.headers.get("X-Flip") != "1" or size > (2_500_000 if self.path == "/api/dangbuild" else 300_000) or \
            self.headers.get("Origin", "http://127.0.0.1:%d" % PORT) not in ("http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT):
             return self.send(403, b"{}", "application/json")
-        fn = {"/api/tu-flip": post_tu_flip, "/api/pob": post_pob, "/api/wikidich": post_wikidich, "/api/saoluu": post_saoluu, "/api/xuong": post_xuong, "/api/loc": post_loc, "/api/flip": post_flip, "/api/video": post_video, "/api/so": post_so, "/api/taisan": post_taisan, "/api/theomap": post_theomap, "/api/act": post_act, "/api/news": post_news, "/api/check": post_check, "/api/settings": post_settings, "/api/update": post_update, "/api/build": post_build, "/api/giong": post_giong, "/api/patch": post_patch}.get(self.path)
+        fn = {"/api/tu-flip": post_tu_flip, "/api/pob": post_pob, "/api/dangbuild": post_dangbuild, "/api/wikidich": post_wikidich, "/api/saoluu": post_saoluu, "/api/xuong": post_xuong, "/api/loc": post_loc, "/api/flip": post_flip, "/api/video": post_video, "/api/so": post_so, "/api/taisan": post_taisan, "/api/theomap": post_theomap, "/api/act": post_act, "/api/news": post_news, "/api/check": post_check, "/api/settings": post_settings, "/api/update": post_update, "/api/build": post_build, "/api/giong": post_giong, "/api/patch": post_patch}.get(self.path)
         try:
             q = json.loads(self.rfile.read(size) or b"{}")
             if not fn or not isinstance(q, dict):

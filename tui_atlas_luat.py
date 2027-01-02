@@ -48,19 +48,23 @@ SO = {"tam_map":(0,0,BUOC),"ho_div":(10,1,5000),"vung_nac":(0,0,8),"vung_it":(3,
     "thanh_x":(500,0,1000),"thanh_y":(70,0,980),"phe_x":(995,100,1000),"phe_y":(900,100,1000)}
 BAN = 12
 # Kiểu hiện của từng thứ: khóa, tên, khóa bật tắt có sẵn trong MAC (rỗng thì bật tắt ở đây), các cột chỉnh được.
-# Cột: c cỡ %, n độ dày nét %, m đậm nhạt %, d chữ đậm.
+# Cột: c cỡ %, n độ dày nét %, m đậm nhạt %, s màu (rỗng là màu gốc), d chữ đậm.
 KIEU = (
-    ("Chữ và nhãn",(("ten","Tên map","","cmd"),("phu","Dòng nhỏ: trạng thái, biome, nội dung","","cmd"),("icon","Icon nội dung","icon","c"),("nen","Nền tối sau chữ","",""),("vien","Viền quanh nhãn","","nm"),
-        ("ho","Thưởng Hideout","hideout","cmd"),("ritual","Thưởng Ritual","ritual","cnmd"),("vung","Tên vùng khi thu nhỏ","vung","cmd"))),
-    ("Đường kẻ và mũi tên",(("day","Sợi nối nhãn với map","","nm"),("duong","Đường chỉ tới đích","","nm"),("mtd","Mũi tên nhỏ trên đường","","cm"),("vong","Vòng tròn quanh đích","","cnm"),("canh","Đường nối giữa các map","canh","nm"),
-        ("mui","Mũi tên chỉ ra ngoài màn hình","muiten","cmd"),("tia","Sợi kẻ tới mũi tên đó","","nm"),("buoc","Số bước trên sợi kẻ","","cmd"))),
+    ("Chữ và nhãn",(("ten","Tên map","","cmsd"),("phu","Dòng nhỏ: trạng thái, biome","","cmsd"),("icon","Icon nội dung","icon","c"),("nen","Nền tối sau chữ","","s"),("vien","Viền quanh nhãn","","nms"),
+        ("ho","Thưởng Hideout","hideout","cmsd"),("ritual","Thưởng Ritual","ritual","cnmsd"),("vung","Tên vùng khi thu nhỏ","vung","cmsd"),("diem","Điểm trên nhãn","diem","cmd"))),
+    ("Đường của từng phần",(("dg_tim","Đường tới map đang tìm","","nms"),("dg_muc","Đường tới các mục tiêu","","nms"),("dg_ho","Đường tới Hideout","","nms"),("dg_quan","Đường tới trạm tuyển quân","","nms"))),
+    ("Đường kẻ và mũi tên",(("day","Sợi nối nhãn với map","","nms"),("duong","Mọi đường chỉ","","nms"),("mtd","Mũi tên nhỏ trên đường","","cms"),("vong","Vòng tròn quanh đích","","cnms"),("canh","Đường nối giữa các map","canh","nms"),
+        ("mui","Mũi tên chỉ ra ngoài màn hình","muiten","cmsd"),("tia","Sợi kẻ tới mũi tên đó","","nms"),("buoc","Số bước trên sợi kẻ","","cmsd"))),
     ("Bảng",(("thanh","Thanh tìm map và danh sách","thanh","cm"),("the","Thẻ khi rê chuột","the","cmd"),("phe","Bảng faction","phe","cm"),("tran","Gợi ý xếp trận","tran","cnm"))),
 )
+# Kiểu hiện được chỉnh ngay trong trang của từng phần.
+KIEU_PHAN = {"Tìm map":("dg_tim","thanh"),"Chỉ đường":("duong","dg_muc","mtd","vong","mui","tia","buoc"),"Hideout":("dg_ho","ho"),"Ritual":("ritual",),"Mục tiêu":("dg_muc",),"Tuyển quân":("dg_quan",),
+    "Trận":("tran",),"Điểm":("diem",),"Faction":("phe",),"Hiển thị":("ten","phu","icon","nen","vien","day","canh","vung","the")}
 KIEU_COT = {"c":("co",50,300),"n":("net",25,600),"m":("nhat",10,100)}
 
 
 def kieu_goc(k):
-    return {"hien":True,"co":100,"net":100,"nhat":100,"dam":k=="ten"}
+    return {"hien":True,"co":100,"net":100,"nhat":100,"mau":"","dam":k in ("ten","diem")}
 
 
 def doc_kieu(q):
@@ -76,7 +80,57 @@ def doc_kieu(q):
             g=ra[k]=kieu_goc(k)
             g.update({n:y[n] for n in ("hien","dam") if type(y.get(n)) is bool})
             g.update({n:nguyen(y.get(n),100,a,b) for n,a,b in KIEU_COT.values()})
+            g["mau"]=mau(y.get("mau"),"")
     return ra
+
+
+# Công tắc của từng phần: tên trang, tắt thì mất gì.
+PHAN = {"Tìm map":"ô tìm, kết quả và đường tới map đang tìm","Chỉ đường":"mọi đường kẻ và mũi tên chỉ đích","Hideout":"nhãn thưởng, báo giá, danh sách và đường tới Hideout","Ritual":"đoán thưởng và liệt kê đường Ritual",
+    "Hiển thị":"nhãn của map, vùng gộp, thẻ khi rê chuột","Mục tiêu":"các loại map chọn ở Chỉ đường và Mục tiêu","Tuyển quân":"tên quân trên trạm tuyển và trạm đang tìm","Trận":"gợi ý xếp trận và đội hình",
+    "Nhóm màu":"nền và chữ riêng của các nhóm map","Điểm":"điểm map trên nhãn và trong thẻ","Faction":"bảng faction, không gọi mạng nữa","Chi tiết":"các chỉnh riêng ở trang này (ngôn ngữ, màu biome, dời nhãn...), dùng lại giá trị gốc"}
+# Khóa của từng phần và giá trị khi phần đó tắt.
+PHAN_TAT = {"Tìm map":dict(thanh=False,tim_duong=False,tim_nd=[],tim_biome=[]),"Chỉ đường":dict(duong=False,muiten=False,tam_map=0),"Hideout":dict(hideout=False,hideout_bug=False,ho_bao=False,ho_duong=False,ho_ds=False),
+    "Ritual":dict(ritual=False,ritual_bang=False,nhat_ky=False),"Hiển thị":dict(icon=False,vung=False,canh=False,the=False,tau=False,so_node=False),"Mục tiêu":dict(unique=False,lineage=False,arbiter=False),
+    "Tuyển quân":dict(tuyen=False,muon=[]),"Trận":dict(tran=False,doi=False),"Nhóm màu":dict(nhom_map=[]),"Điểm":dict(diem=False),"Faction":{},"Chi tiết":{}}
+PHAN_KIEU = {"Chỉ đường":("duong","mtd"),"Hiển thị":("ten","phu","vien","day")}
+CHI_TIET = ("ngon","mau_biome","an_biome","lech_x","lech_y","thua","vung_nac","vung_it","muiten_xa","tim_xa","bien_trong","debug")
+PHAN_CHON = {"tim":"Tìm map","hide":"Hideout","quan":"Tuyển quân"}
+
+
+def phan_bat(cfg,t):
+    return cfg["phe"] if t=="Faction" else cfg["phan"].get(t,True)
+
+
+def doi_phan(cfg,t,bat):
+    """Thứ cần lưu để bật hoặc tắt một phần."""
+    return {"phe":bat} if t=="Faction" else {"phan":{**cfg["phan"],t:bat}}
+
+
+def hieu_luc(cfg):
+    """Cấu hình thật sự chạy: phần nào tắt thì che các khóa của nó, cài đặt gốc không đổi."""
+    tat=[t for t in PHAN if not phan_bat(cfg,t)]
+    if not tat: return cfg
+    r={**cfg,"kieu":dict(cfg["kieu"])}
+    for t in tat:
+        r.update(PHAN_TAT[t])
+        for k in PHAN_KIEU.get(t,()): r["kieu"][k]={**r["kieu"][k],"hien":False}
+    if "Mục tiêu" in tat: r["nhom"]=[{**g,"bat":False} for g in cfg["nhom"]]
+    if "Chi tiết" in tat:
+        goc=cau_hinh(None)
+        r.update({k:goc[k] for k in CHI_TIET})
+    chu_tim="Mục tiêu" if cfg["tim"]==FALLEN else "Hideout" if cfg["tim"]==HO_THUONG else "Tìm map"
+    if chu_tim in tat: r["tim"]=""
+    return r
+
+
+def doi_khoa(cfg,k,kieu=False):
+    """Đổi một công tắc nhỏ. Bật nó lúc cả phần đang tắt thì bật luôn phần đó."""
+    hl=hieu_luc(cfg)
+    bat=not (hl["kieu"][k]["hien"] if kieu else hl[k])
+    r={"kieu":{**cfg["kieu"],k:{**cfg["kieu"][k],"hien":bat}}} if kieu else {k:bat}
+    phan=next((t for t in PHAN if k in (PHAN_KIEU.get(t,()) if kieu else PHAN_TAT[t])),"")
+    if bat and phan and not phan_bat(cfg,phan): r.update(doi_phan(cfg,phan,True))
+    return r
 
 
 def nhat(m,p):
@@ -132,6 +186,8 @@ def cau_hinh(q):
     r={k:q[k] if type(q.get(k)) is bool else v for k,v in MAC.items()}
     r.update({k:nguyen(q.get(k),*v) for k,v in SO.items()})
     r["kieu"]=doc_kieu(q)
+    x=q.get("phan") if isinstance(q.get("phan"),dict) else {}
+    r["phan"]={t:x.get(t) is not False for t in PHAN if t!="Faction"}
     r["tim"]=chu(q.get("tim"),120)
     r["tim_nd"],r["muon"],r["an_biome"]=(ds_chu(q.get(k)) for k in ("tim_nd","muon","an_biome"))
     r["ho_mon"]=ds_chu(q["ho_mon"],60) if isinstance(q.get("ho_mon"),list) else list(QUY)
@@ -341,23 +397,24 @@ def xet(a,cfg,d,nhan={},muon=(),bi_an=None):
         ly=None                                          # (màu, nhãn, giới hạn bước)
         xa=((t["x"]/w-.5)**2+(t["y"]/h-.5)**2)**.5
         if tim and chua and cfg["tim"]==FALLEN:
-            ly=("#ffce59","Fallen Skies",0)
+            ly=("#ffce59","Fallen Skies",0,"muc")
         elif ho or tim and chua and cfg["tim"]==HO_THUONG:
-            ly=("#ffce59","Hideout · "+t["thuong"],0)
+            ly=("#ffce59","Hideout · "+t["thuong"],0,"ho")
         elif tim and chua and cfg["tim_duong"] and (cfg["tam_map"] or not cfg["tim_xa"] or xa<=cfg["tim_xa"]):
-            ly=(muc[0]["mau"] if muc else "#ffffff","Tìm map",0)
+            ly=(muc[0]["mau"] if muc else "#ffffff","Tìm map",0,"tim")
         elif muc:
-            ly=(muc[0]["mau"],ten_muc(muc[0]["m"],d)+"  ·  "+muc[1]["ten"],muc[0]["buoc"])
+            ly=(muc[0]["mau"],ten_muc(muc[0]["m"],d)+"  ·  "+muc[1]["ten"],muc[0]["buoc"],"muc")
         elif o in muon and chua:
-            ly=("#ffd126",ten,0)
+            ly=("#ffd126",ten,0,"quan")
         elif ho_quy(t,cfg):
-            ly=("#ffcc33","Hideout: "+t["thuong"],0)
+            ly=("#ffcc33","Hideout: "+t["thuong"],0,"ho")
         elif chua and cfg["unique"] and t.get("loai")=="unique":
-            ly=("#ff00ff","Unique map",0)
+            ly=("#ff00ff","Unique map",0,"muc")
         elif chua and cfg["lineage"] and "lineage" in t.get("tags",()):
-            ly=("#00ff00","Lineage gem map",0)
+            ly=("#00ff00","Lineage gem map",0,"muc")
         elif chua and cfg["arbiter"] and "arbiter" in t.get("tags",()):
-            ly=("#ff4040","Arbiter map",0)
+            ly=("#ff4040","Arbiter map",0,"muc")
+        if ly: ly=(cfg["kieu"]["dg_"+ly[3]]["mau"] or ly[0],*ly[1:])
         noi=bool(ly or tim or o in du)
         an=cfg[{"Mở":"mo","Xong":"xong"}.get(t["tt"],"khoa")] or cfg["bien_trong"] and co_mod and t["biome"]=="Ocean"
         if an and not noi and not t.get("bug"):
@@ -828,7 +885,7 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         dau=next((o for o,t in ds.items() if chuot and t["tt"]=="Mở" and abs(t["x"]-chuot[0])*2<t["w"] and abs(t["y"]-chuot[1])*2<t["h"]),None)
         du=du_doan(rt,a["nodes"],d["ritualmods"]["rows"],dau)
     a["du_doan"]=du
-    if cfg["tim"] in (FALLEN,HO_THUONG):
+    if cfg["tim"] in (FALLEN,HO_THUONG) and phan_bat(cfg,"Chỉ đường"):
         cfg=dict(cfg,duong=True,muiten=True,muiten_xa=0)
     buoc=[]
     xem=xet(a,cfg,d,nhan if cfg["tuyen"] else {},muon,buoc)
@@ -846,10 +903,11 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         xem=[x for x in xem if x["noi"] or x["t"].get("bug") and cfg["hideout_bug"] or tuple(x["t"]["xy"]) not in an or x["ten"].casefold() in map_nhom]
     w,h=a["wh"]
     them=[]
-    for o,m in chon:                                      # đích bấm chọn trong bảng Hideout, Tuyển quân
+    for o,m,*ng in chon:                                      # đích bấm chọn trong bảng Hideout, Tuyển quân
         p=duong(tuple(o),truoc,nguon)
         if tuple(o) in ds and not an_ho_xa(a,ds[tuple(o)],cfg) and ds[tuple(o)]["tt"]!="Xong" and (not cfg["tam_map"] or p and len(p)-1<=cfg["tam_map"]):
-            them.append((tuple(o),m,p))
+            ng=(ng or ["muc"])[0]
+            them.append((tuple(o),cfg["kieu"]["dg_"+ng]["mau"] or m,p,ng))
     hien={(x[0]>>4,x[1]>>4) for x in a.get("tau",()) if x[2]}
     suong={}
     for x in a.get("tau",()):
