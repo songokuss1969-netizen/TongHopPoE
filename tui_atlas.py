@@ -1,7 +1,7 @@
 """Atlas của Flip. Tk chỉ nhận kết quả đã đọc, không chạm vào tiến trình game."""
 import ctypes,json,threading,time,tempfile
 from pathlib import Path
-from tui_atlas_luat import khop_tim,tinh_buoc_nho,mui_ten,nhat,sang,hieu_luc,doi_khoa,phan_bat,PHAN_CHON,HO_THUONG,CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
+from tui_atlas_luat import khop_tim,chi_tim,tinh_buoc_nho,mui_ten,nhat,sang,hieu_luc,doi_khoa,phan_bat,PHAN_CHON,HO_THUONG,CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
 
 NEN="#010203"
 LOP=("canh","duong","cham","nhan","chu","noi","noi_chu")
@@ -413,7 +413,7 @@ class Ve:
         xx,duoi=cho
         if o in v["du"] and not self.co_tuyen:
             self.hop((("l",o),"du"),xx,duoi+3,[(nhan_ngan(s),"#73ff8c") for s in v["du"][o].split("\n")],"#1d5a2a",("nhan","chu"),False,"#061a08",giua=True,muc="ritual")
-        if (cfg["hideout"] or cfg["tim"]==HO_THUONG) and t.get("thuong"):
+        if (cfg["hideout"] or chi_tim(cfg,HO_THUONG)) and t.get("thuong"):
             quy=ho_quy(t,cfg)                             # đáng giá thì nền vàng kèm giá, còn lại chỉ ghi tên
             self.hop((("l",o),"ho"),t["x"],t["y"]-t["h"]/2-(30 if quy else 26)*ti*self.kieu["ho"]["co"]/100,[("★ "+"   ".join(filter(None,(t["thuong"],quy and chu_div(t["gia_ho"])))),"#1a1405" if quy else "#ffe699")],
                 "#ffffff" if quy else "#8a7434",("nhan","chu"),False,"#ffcc33" if quy else "#1a1405",giua=True,co=15 if quy else 12,muc="ho")

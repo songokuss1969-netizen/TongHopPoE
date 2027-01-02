@@ -340,6 +340,13 @@ BẢN 18.26
 - Sửa: trang Bảng rune mọc thêm ô màu thừa mỗi lần bấm, và ô màu không đổi theo màu vừa chọn.
 - Các phần này chưa thử đầy đủ trong game thật. Thấy sai thì báo lại cho tác giả.
 
+BẢN 18.27
+- Tìm map: tìm nhiều map cùng lúc. Gõ tên rồi bấm Enter hoặc "+ Thêm", hoặc bấm tên gợi ý. Mỗi map là một thẻ có số map tìm thấy, bấm thẻ để bỏ.
+- Tìm map: tìm nhiều map thì đường tới mỗi map một màu, trùng màu thẻ của nó. Map nào cũng có kết quả trong danh sách.
+- Cửa sổ cài đặt: có bản mới thì hiện thanh vàng "Mở lại ngay" ở mọi trang. Trước đây cửa sổ này vẫn chạy bản cũ nên thiếu mục mới.
+- Riêng lần này hãy bấm chuột phải biểu tượng Overlay PoE cạnh đồng hồ, chọn Khởi động lại.
+- Các phần này chưa thử đầy đủ trong game thật. Thấy sai thì báo lại cho tác giả.
+
 GIẤY PHÉP TOOL (PHẦN CỦA TÁC GIẢ)
 Tổng hợp PoE © 2026-2027 Onehandbadluck. Bản quyền thuộc tác giả.
 Bạn được dùng tool miễn phí cho mục đích cá nhân và nhận bản cập nhật qua kênh chính thức.

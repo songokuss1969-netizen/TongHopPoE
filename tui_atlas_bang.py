@@ -2,7 +2,7 @@
 import threading,time
 import tkinter as tk
 from tkinter import colorchooser
-from tui_atlas_luat import chu_buoc,loi_tim,chuan_bi,hieu_luc,phan_bat,doi_phan,doi_khoa,PHAN,KIEU_PHAN,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
+from tui_atlas_luat import tach_tim,ghep_tim,chi_tim,dem_tim,chon_dong,MAU_TEN,chu_buoc,loi_tim,chuan_bi,hieu_luc,phan_bat,doi_phan,doi_khoa,PHAN,KIEU_PHAN,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
 from tui_so import GoSo
 
 NEN,NEN2,NUT,CHU,MO,VANG,XANH="#131c23","#1b262f","#273541","#e8edf1","#93a3b0","#ffe5ac","#7fd8c4"
@@ -242,7 +242,7 @@ class Bang:
         loc="loc" in self.mo_ra
         self.N(h,("▾ " if loc else "▸ ")+"Lọc theo biome, nội dung"+("  (%d)"%n if (n:=len(c["tim_nd"])+len(c["tim_biome"])) else ""),lambda:(self.mo_ra.symmetric_difference_update({"loc"}),self.lai())).pack(side="left")
         gy.pack(fill="x")
-        self.L(self.f,"Gõ tên map hoặc nội dung rồi bấm một kết quả để vẽ đường tới đó. Tìm nhiều thứ thì cách nhau bằng dấu phẩy.",MO,wraplength=600).pack(anchor="w")
+        self.L(self.f,"Gõ tên map hoặc nội dung rồi bấm một kết quả để vẽ đường tới đó. Muốn tìm nhiều map cùng lúc thì gõ dấu phẩy rồi gõ tên tiếp theo.",MO,wraplength=600).pack(anchor="w")
         h=self.H()
         self.mau(h,c["mau_chon"],lambda m:self.luu(mau_chon=m)).pack(side="left",padx=(0,6))
         self.L(h,"Màu đường tới map bạn bấm chọn").pack(side="left")
@@ -286,7 +286,7 @@ class Bang:
 
     # ---- chỉ đường: bản gọn của trang Mục tiêu
     def nut_dich(self,ma,ten):
-        bat=self.cfg["tim"]==ma
+        bat=chi_tim(self.cfg,ma)
         def doi():
             self.at.chon.pop("tim",None)
             self.luu(tim="" if bat else ma,tim_nd=[],tim_biome=[])
@@ -559,11 +559,11 @@ class Bang:
 
     def t_hide(self):
         c=self.cfg
-        tat_ca=c["ho_duong"] or c["tim"]==HO_THUONG
+        tat_ca=c["ho_duong"] or chi_tim(c,HO_THUONG)
         def doi():
             self.at.chon.pop("hide",None)
             q={"ho_duong":not tat_ca}
-            if c["tim"]==HO_THUONG: q.update(tim="",tim_nd=[],tim_biome=[])
+            if chi_tim(c,HO_THUONG): q.update(tim="",tim_nd=[],tim_biome=[])
             if not tat_ca: q.update(duong=True,muiten=True)
             self.luu(**q)
         h=self.H()
@@ -921,21 +921,24 @@ class Thanh:
         N=lambda s,f:tk.Button(h,text=s,command=f,bg=NUT,fg=CHU,bd=0,padx=8,pady=2,font=self.F(10),cursor="hand2",takefocus=0)
         keo=tk.Label(h,text="⠿ Tìm map",bg=NEN2,fg=VANG,font=self.F(11,"bold"),cursor="fleur")
         keo.pack(side="left",padx=(0,6))
-        self.bien=tk.StringVar(c,at.cfg["tim"])
+        self.ghim,go=tach_tim(at.cfg["tim"])                # các tên đã thêm, và chữ đang gõ dở
+        self.bien=tk.StringVar(c,go)
         e=self.e=tk.Entry(h,textvariable=self.bien,width=28,bg=NUT,fg=CHU,insertbackground=CHU,bd=0,font=self.F(12))
         e.pack(side="left",ipady=3)
+        cong=N("+ Thêm",self.them)
+        cong.pack(side="left",padx=(4,0))
         x=N("✕",self.xoa)
         x.pack(side="left",padx=(4,0))
         mr=N("Mở rộng",at.bang)
         mr.pack(side="left",padx=(4,0))
-        self.o_tim,self.nut_mr,self.co_tim=(e,x),mr,True
+        self.o_tim,self.nut_mr,self.co_tim,self.hang=(e,cong,x),mr,True,h
         self.o=tk.Frame(o,bg=NEN2)
         self.o.pack(fill="x",padx=6)
         self.hien,self.ky,self.hen,self.keo,self.cho=False,None,None,None,None
         c.update_idletasks()
         self.h=at.lop.chinh.kieu_cua(c)                    # bấm nút không giành cửa sổ với game; riêng ô gõ thì cần
         e.bind("<Button-1>",lambda _:(u.SetForegroundWindow(self.h),e.focus_force()))
-        e.bind("<Return>",lambda _:(self.luu(),at.m.m.ve_game()))
+        e.bind("<Return>",lambda _:self.them() if self.bien.get().strip() else at.m.m.ve_game())      # Enter là thêm, ô trống thì về game
         e.bind("<Escape>",lambda _:at.m.m.ve_game())
         self.bien.trace_add("write",self.doi)
         keo.bind("<Button-1>",lambda v:setattr(self,"keo",(v.x_root-c.winfo_x(),v.y_root-c.winfo_y())))
@@ -955,7 +958,25 @@ class Thanh:
         self.keo=None
         self.at.luu(thanh_x=round(1000*(self.c.winfo_x()+self.c.winfo_width()/2-x)/w),thanh_y=round(1000*(self.c.winfo_y()-y)/h))
 
+    def them(self,ten=None):
+        """Đưa chữ đang gõ, hoặc tên gợi ý vừa bấm, thành một map trong danh sách tìm."""
+        self.ghim,_=tach_tim(ghep_tim(self.ghim+[ten or self.bien.get()]))
+        self.bien.set("")
+        self.luu()
+
+    def bot(self,ten):
+        """Bỏ một map khỏi danh sách tìm. Đường đang chọn tới map đó cũng bỏ theo."""
+        self.ghim=[k for k in self.ghim if k!=ten]
+        self.ky=None
+        self.luu()
+        a,o=self.at.anh and self.at.anh[1],self.at.chon.get("tim",(None,))[0]
+        if a and o and o not in [tuple(t["xy"]) for _,t in ket_qua(a,self.at.hl)]: self.at.chon.pop("tim",None)
+
     def doi(self,*_):
+        if "," in self.bien.get():                        # gõ dấu phẩy cũng là thêm
+            self.ghim,go=tach_tim(ghep_tim(self.ghim+[self.bien.get()]))
+            self.bien.set(go)
+            self.e.icursor("end")
         if self.hen: self.c.after_cancel(self.hen)
         self.hen=self.c.after(300,self.luu)
         self.ky=None
@@ -963,9 +984,10 @@ class Thanh:
     def luu(self):
         if self.hen: self.c.after_cancel(self.hen)
         self.hen=None
-        if self.bien.get()!=self.at.cfg["tim"]: self.at.luu(tim=self.bien.get())
+        if (self.ghim,self.bien.get().strip())!=tach_tim(self.at.cfg["tim"]): self.at.luu(tim=ghep_tim(self.ghim,self.bien.get()))
 
     def xoa(self):
+        self.ghim=[]
         self.bien.set("")
         self.at.chon.pop("tim",None)
         self.at.luu(tim="",tim_nd=[],tim_biome=[])
@@ -986,8 +1008,9 @@ class Thanh:
             self.mo=m
             self.c.attributes("-alpha",m/100)
         x,y,w,h=kh
-        if not self.hen and self.c.focus_get() is not self.e and self.bien.get()!=self.at.cfg["tim"]:     # đổi từ Bảng Atlas
-            self.bien.set(self.at.cfg["tim"])
+        if not self.hen and self.c.focus_get() is not self.e and (self.ghim,self.bien.get().strip())!=(moi:=tach_tim(self.at.cfg["tim"])):     # đổi từ Bảng Atlas
+            self.ghim=moi[0]
+            self.bien.set(moi[1])
         a=self.at.anh and self.at.anh[1]
         chon=self.at.chon.get("tim",(None,))[0]
         ky=id(a),chon,cfg["tim"],cfg["tim_gan"],cfg["mau_chon"],cfg["ngon"],self.at.chon.get("hide"),cfg["ho_bao"],cfg["ho_div"],cfg["ho_ds"],cfg["ho_xa"],cfg["ho_duong"],cfg["tam_map"],tuple(cfg["phan"].values())
@@ -1004,6 +1027,22 @@ class Thanh:
             self.hien=True
             self.c.deiconify()
 
+    def xep(self,ds,dau=""):
+        """Xếp các nút ngắn thành hàng, hết chỗ thì xuống hàng."""
+        rong=max(round(440*self.co/100),self.hang.winfo_reqwidth()-12)
+        hang=None
+        if dau: ds=[(dau,None,None,None),*ds]
+        for s,f,nen,mau in ds:
+            n=tk.Button(self.o,text=s,command=f,bg=nen,fg=mau,bd=0,padx=8,font=self.F(10),cursor="hand2",takefocus=0) if f else tk.Label(self.o,text=s,bg=NEN2,fg=MO,font=self.F(9))
+            r=n.winfo_reqwidth()+5
+            if hang is None or con<r:
+                hang=tk.Frame(self.o,bg=NEN2)
+                hang.pack(fill="x",pady=(0,4))
+                con=rong
+            n.pack(in_=hang,side="left",padx=(0,5))
+            n.lift()
+            con-=r
+
     def ve(self,a,cfg,chon):
         """Các map khớp gần nhất, bấm để vẽ đường."""
         tim=cfg["tim"] or cfg["tim_nd"] or cfg["tim_biome"]
@@ -1011,12 +1050,18 @@ class Thanh:
         dich=self.at.dich
         ho=[] if not cfg["ho_ds"] else ds_hideout(a,cfg=cfg) if cfg["ho_duong"] else ds_ho(a,cfg)
         ho_chon=self.at.chon.get("hide",(None,))[0]
+        co_o=phan_bat(cfg,"Tìm map")
+        go=self.bien.get().strip()
+        the=list(zip(self.ghim,dem_tim(kq,self.ghim))) if co_o else []
+        goi=[t for t in goi_y(go,self.at.data,self.at.data["dich"].get(cfg["ngon"],{}),8) if t.casefold() not in [k.casefold() for k in self.ghim]][:4] if co_o and go else []
         noi=(loi_tim(a,cfg,kq) if tim else "",
-            [(chu_buoc(b,t)+"   "+dich(t["ten"])+("   "+", ".join(map(dich,t["nd"])) if t["nd"] else "")+("   · ở xa" if t.get("nho") else ""),tuple(t["xy"]),tuple(t["xy"])==chon) for b,t in kq[:6]],
-            [(("★ " if ho_quy(t,cfg) else "")+dong_hideout(b,t),tuple(t["xy"]),tuple(t["xy"])==ho_chon) for b,t in ho],len(ho),cfg["tim_gan"],cfg["mau_chon"])
+            [(chu_buoc(b,t)+"   "+dich(t["ten"])+("   "+", ".join(map(dich,t["nd"])) if t["nd"] else "")+("   · ở xa" if t.get("nho") else ""),tuple(t["xy"]),tuple(t["xy"])==chon) for b,t in chon_dong(kq,cfg)],
+            [(("★ " if ho_quy(t,cfg) else "")+dong_hideout(b,t),tuple(t["xy"]),tuple(t["xy"])==ho_chon) for b,t in ho],len(ho),cfg["tim_gan"],cfg["mau_chon"],the,goi,bool(go),cfg["kieu"]["dg_tim"]["mau"])
         if noi==getattr(self,"noi",None): return
         self.noi=noi
         for v in self.o.winfo_children(): v.destroy()
+        self.xep([("%s  %d  ✕"%(dich(k),n),lambda k=k:self.bot(k),(XANH if cfg["kieu"]["dg_tim"]["mau"] or len(the)+bool(go)<2 else MAU_TEN[i%len(MAU_TEN)]) if n else NUT,NEN if n else MO) for i,(k,n) in enumerate(the)])
+        if goi: self.xep([("+ "+dich(t),lambda t=t:self.them(t),NUT,VANG) for t in goi],"Bấm để thêm")
         if noi[2]:
             tk.Label(self.o,text="%d Hideout · Giá trị giảm dần"%noi[3],bg=NEN2,fg="#ffcc33",font=self.F(10,"bold"),anchor="w").pack(fill="x")
         khung=self.o

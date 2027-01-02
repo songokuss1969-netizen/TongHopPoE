@@ -118,7 +118,7 @@ def hieu_luc(cfg):
     if "Chi tiết" in tat:
         goc=cau_hinh(None)
         r.update({k:goc[k] for k in CHI_TIET})
-    chu_tim="Mục tiêu" if cfg["tim"]==FALLEN else "Hideout" if cfg["tim"]==HO_THUONG else "Tìm map"
+    chu_tim="Mục tiêu" if chi_tim(cfg,FALLEN) else "Hideout" if chi_tim(cfg,HO_THUONG) else "Tìm map"
     if chu_tim in tat: r["tim"]=""
     return r
 
@@ -188,7 +188,7 @@ def cau_hinh(q):
     r["kieu"]=doc_kieu(q)
     x=q.get("phan") if isinstance(q.get("phan"),dict) else {}
     r["phan"]={t:x.get(t) is not False for t in PHAN if t!="Faction"}
-    r["tim"]=chu(q.get("tim"),120)
+    r["tim"]=chu(q.get("tim"),600)
     r["tim_nd"],r["muon"],r["an_biome"]=(ds_chu(q.get(k)) for k in ("tim_nd","muon","an_biome"))
     r["ho_mon"]=ds_chu(q["ho_mon"],60) if isinstance(q.get("ho_mon"),list) else list(QUY)
     r["tim_biome"]=sorted({v for v in q.get("tim_biome") or [] if type(v) is int and 0<=v<256}) if isinstance(q.get("tim_biome"),list) else []
@@ -284,8 +284,33 @@ HEATH="ExpeditionLogBook_Heath"
 HO_THUONG="Hideout có thưởng"
 
 
+def tach_tim(s):
+    """Ô tìm "A, B, cd" thành ([các tên đã thêm], chữ đang gõ). Tên đã thêm có dấu phẩy theo sau."""
+    *da,go=s.split(",")
+    ra=[]
+    for x in (" ".join(x.split()) for x in da):
+        if x and x.casefold() not in [k.casefold() for k in ra]: ra.append(x)
+    return ra,go.strip()
+
+
+def ghep_tim(da,go=""):
+    return ", ".join([*da,go]).strip()
+
+
+def chi_tim(cfg,ma):
+    """Ô tìm chỉ có đúng một mục tiêu này."""
+    return tu_khoa(cfg["tim"])==[ma.casefold()]
+
+
 def co_thuong(t):
     return t.get("ma")=="PlayerAtlasHideout" and t["tt"]!="Xong" and (t.get("thuong") or "").strip() not in ("","?")
+
+
+def khop_tu(k,t,ten=None):
+    """Map có khớp một chữ trong ô tìm không."""
+    if k==HO_THUONG.casefold(): return co_thuong(t)
+    if k==FALLEN.casefold(): return t.get("ma")==HEATH or t["ten"]==FALLEN
+    return any(k in s.casefold() for s in [ten or t["ten"],t["ten"],*t["nd"],*t.get("dich",())])
 
 
 def khop_tim(t,cfg,ten=None):
@@ -295,11 +320,7 @@ def khop_tim(t,cfg,ten=None):
         return None
     if cfg["tim_biome"] and t.get("bi") not in cfg["tim_biome"] or any(n not in t["nd"] for n in cfg["tim_nd"]):
         return False
-    if tu==[HO_THUONG.casefold()]:
-        return co_thuong(t)
-    if tu==[FALLEN.casefold()]:
-        return t.get("ma")==HEATH or t["ten"]==FALLEN
-    return not tu or any(k in s.casefold() for k in tu for s in [ten or t["ten"],t["ten"],*t["nd"],*t.get("dich",())])
+    return not tu or any(khop_tu(k,t,ten) for k in tu)
 
 
 def ket_qua(a,cfg):
@@ -315,6 +336,31 @@ def ket_qua(a,cfg):
     u,v=a.get("nguoi") or (a["wh"][0]/2,a["wh"][1]/2)
     gan=(lambda t:(t["x"]-u)**2+(t["y"]-v)**2 if t.get("huong",True) else 1e18) if cfg["tim_gan"] else lambda t:0
     return sorted(ra,key=lambda x:(gan(x[1]),x[0]<0,x[0],x[1]["ten"],x[1]["xy"]))
+
+
+def dem_tim(kq,ds):
+    """Mỗi tên trong ô tìm khớp bao nhiêu map."""
+    return [sum(khop_tu(k.casefold(),t) for _,t in kq) for k in ds]
+
+
+def chon_dong(kq,cfg):
+    """Các dòng hiện trên thanh tìm. Tìm nhiều tên thì tên nào cũng có ít nhất một map, gần nhất của nó."""
+    tu=tu_khoa(cfg["tim"])
+    if len(tu)<2: return kq[:6]
+    n,lay=max(8,len(tu)),set()
+    hang=[[i for i,(_,t) in enumerate(kq) if khop_tu(k,t)] for k in tu]
+    for luot in range(max(map(len,hang))):                # mỗi lượt mỗi tên góp một map, để map có nhiều không chiếm hết chỗ
+        for h in hang:
+            if luot<len(h) and len(lay)<n: lay.add(h[luot])
+    return [kq[i] for i in sorted(lay)]
+
+
+MAU_TEN = ("#ffce59","#4dc3ff","#ff8f6b","#c79bff","#f78fb3","#5eead4","#e8edf1","#d9a066")
+
+
+def mau_ten(t,tu,goc):
+    """Tìm nhiều tên thì đường tới mỗi tên một màu, trùng màu thẻ của nó trên thanh tìm."""
+    return goc if len(tu)<2 else next((MAU_TEN[i%len(MAU_TEN)] for i,k in enumerate(tu) if khop_tu(k,t)),goc)
 
 
 def nho_khop(a,cfg):
@@ -343,7 +389,10 @@ def loi_tim(a,cfg,kq):
     """Câu tóm tắt dưới ô tìm."""
     xa=sum(bool(t.get("nho")) for _,t in kq)
     if kq:
-        s="%d map khớp. Số bước tính từ map mở được gần nhất."%len(kq)
+        da,go=tach_tim(cfg["tim"])
+        ds=[*da,*([go] if go else [])]
+        thieu=[k for k,n in zip(ds,dem_tim(kq,ds)) if not n] if len(ds)>1 else []
+        s="%d map khớp. Số bước tính từ map mở được gần nhất."%len(kq)+(" Chưa thấy: %s."%", ".join(thieu) if thieu else "")
         return s+(" %d map ở xa game chưa nạp lại, kéo Atlas theo mũi tên để tới."%xa if xa else " Bấm để vẽ đường tới đó.")
     an=cfg["tam_map"] and sum(t["tt"]!="Xong" and bool(khop_tim(t,cfg)) and not an_ho_xa(a,t,cfg) for t in a["nodes"])
     if an: return "%d map khớp nhưng chưa có đường hoặc xa hơn %d bước. Bấm Mở rộng → Chỉ đường → Hiện tất cả."%(an,cfg["tam_map"])
@@ -352,7 +401,7 @@ def loi_tim(a,cfg,kq):
 
 def goi_y(s,d,dich,n=8):
     """Tên map và nội dung trong dữ liệu có chứa chữ đang gõ, kể cả khi chưa mở Atlas."""
-    tu=tu_khoa(s)
+    tu=tu_khoa(s.rpartition(",")[2])
     if not tu or len(tu[-1])<2:
         return []
     ten=sorted({m["name"] for m in d["maps"].values()}|{x["name"] for x in d["mapcontent"].values() if x["name"][:1] not in "[(#"})
@@ -433,12 +482,12 @@ def xet(a,cfg,d,nhan={},muon=(),bi_an=None):
         chua=t["tt"]!="Xong"
         ly=None                                          # (màu, nhãn, giới hạn bước)
         xa=((t["x"]/w-.5)**2+(t["y"]/h-.5)**2)**.5
-        if tim and chua and cfg["tim"]==FALLEN:
+        if tim and chua and chi_tim(cfg,FALLEN):
             ly=("#ffce59","Fallen Skies",0,"muc")
-        elif ho or tim and chua and cfg["tim"]==HO_THUONG:
+        elif ho or tim and chua and co_thuong(t) and HO_THUONG.casefold() in tu_khoa(cfg["tim"]):
             ly=("#ffce59","Hideout · "+t["thuong"],0,"ho")
         elif tim and chua and cfg["tim_duong"] and (cfg["tam_map"] or not cfg["tim_xa"] or xa<=cfg["tim_xa"]):
-            ly=(muc[0]["mau"] if muc else "#ffffff","Tìm map",0,"tim")
+            ly=(mau_ten(t,tu_khoa(cfg["tim"]),muc[0]["mau"] if muc else "#ffffff"),"Tìm map",0,"tim")
         elif muc:
             ly=(muc[0]["mau"],ten_muc(muc[0]["m"],d)+"  ·  "+muc[1]["ten"],muc[0]["buoc"],"muc")
         elif o in muon and chua:
@@ -922,7 +971,7 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         dau=next((o for o,t in ds.items() if chuot and t["tt"]=="Mở" and abs(t["x"]-chuot[0])*2<t["w"] and abs(t["y"]-chuot[1])*2<t["h"]),None)
         du=du_doan(rt,a["nodes"],d["ritualmods"]["rows"],dau)
     a["du_doan"]=du
-    if cfg["tim"] in (FALLEN,HO_THUONG) and phan_bat(cfg,"Chỉ đường"):
+    if {FALLEN.casefold(),HO_THUONG.casefold()}&set(tu_khoa(cfg["tim"])) and phan_bat(cfg,"Chỉ đường"):
         cfg=dict(cfg,duong=True,muiten=True,muiten_xa=0)
     buoc=[]
     xem=xet(a,cfg,d,nhan if cfg["tuyen"] else {},muon,buoc)
@@ -956,10 +1005,10 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
     dich_mui=[dict(x,bam=True,ly=(cfg["mau_chon"],*x["ly"][1:])) if tuple(x["t"]["xy"]) in bam else x for x in dich_mui]
     if phan_bat(cfg,"Chỉ đường") and not rieng:               # map đã thấy mà game chưa nạp: chỉ có mũi tên, chưa biết số bước
         for t in sorted(nho_khop(a,cfg),key=lambda t:(t.get("buoc",-1)<0,t.get("buoc",-1)))[:40]:
-            o,fa=tuple(t["xy"]),cfg["tim"]==FALLEN
+            o,fa=tuple(t["xy"]),chi_tim(cfg,FALLEN)
             if t["huong"] and (o in bam or cfg["muiten"] and (fa or cfg["tim_duong"])):
                 ng="muc" if fa else "tim"
-                dich_mui.append(dict(t=t,ten=t["ten"],bam=o in bam,ly=(cfg["mau_chon"] if o in bam else cfg["kieu"]["dg_"+ng]["mau"] or ("#ffce59" if fa else "#ffffff"),"Fallen Skies" if fa else "Tìm map",0,ng),noi=True,buoc=max(0,t.get("buoc",-1)),di=None))
+                dich_mui.append(dict(t=t,ten=t["ten"],bam=o in bam,ly=(cfg["mau_chon"] if o in bam else cfg["kieu"]["dg_"+ng]["mau"] or ("#ffce59" if fa else mau_ten(t,tu_khoa(cfg["tim"]),"#ffffff")),"Fallen Skies" if fa else "Tìm map",0,ng),noi=True,buoc=max(0,t.get("buoc",-1)),di=None))
     xa_mui=0 if cfg["tam_map"] else cfg["muiten_xa"]
     a["ve"]=dict(ds=ds,xem=xem,du=du,rieng=rieng,vung=vu,map_nhom=map_nhom,dich_mui=dich_mui,xa_mui=xa_mui,mui=mui_ten(dich_mui,w,h,xa_mui),
         them=them,bam=bam,suong=suong,dich=dich,nhom_quan=nhom,muon=muon)

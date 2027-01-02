@@ -1064,15 +1064,20 @@ class CaiDat:
         else:
             self.noi.lam(lam={"xoa_map":"xoa", "farm":"chon_farm"}.get(su, su), **x)
 
-    def mo(self):
+    def mo(self, trang=None, an=False):
+        if self.chu.cu_roi and self.chu.r.state() == "withdrawn" and self.chu.mo_lai(True, "cd"):
+            return
         if self.cua is None:
             self.tao()
+        if trang in self.nut:
+            self.chon(trang)
         self.chu.trang_chu.pack_forget()
         self.cua.pack(fill="both", expand=True)
         self.chu.r.minsize(self.chu.px(690), self.chu.px(500))
-        self.chu.r.deiconify()
-        self.chu.r.lift()
-        self.chu.r.focus_force()
+        if not an:
+            self.chu.r.deiconify()
+            self.chu.r.lift()
+            self.chu.r.focus_force()
         self.ky = None
         self.cap_nhat(self.noi.tt)
 
@@ -1278,6 +1283,8 @@ class CuaSo:
         self.cap_nut.pack(side="right")
         self.cap_chu.bind("<Button-1>", lambda e: self.cap_xem and self.cap_xem())
         self.cap_lam, self.cap_xem, self.ban = None, None, capnhat.so_ban(HERE)
+        self.ma_dau = self.ma_nay = self.dau_ma()          # mã lúc mở cửa sổ này; file đổi sau đó thì cửa sổ thành bản cũ
+        self.cu_roi, self.dem_ma, self.thanh_moi = False, 0, None
         r.protocol("WM_DELETE_WINDOW", self.an)
         self.khay = Khay(os.path.join(HERE, "overlay.ico"), TEN, lambda: self.noi.tt)
         self.nghe_khay()
@@ -1287,6 +1294,8 @@ class CuaSo:
         self.ve()
         r.update_idletasks()
         r.geometry("+%d+%d" % ((r.winfo_screenwidth() - r.winfo_reqwidth()) // 2, (r.winfo_screenheight() - r.winfo_reqheight()) // 3))
+        if "--trang" in sys.argv[:-1]:                     # mở lại thì về đúng trang đang xem
+            self.cai_dat.mo(sys.argv[sys.argv.index("--trang") + 1], r.state() == "withdrawn")
 
     def web(self, sau=""):
         if self.noi.cong:
@@ -1299,7 +1308,29 @@ class CuaSo:
         self.noi.cap = viec
         self.noi.co.set()
 
-    def mo_lai(self):
+    @staticmethod
+    def dau_ma():
+        return capnhat.stamp([n for n in capnhat.FILES if n.endswith(".py")])
+
+    def soi_ma(self):
+        """Tool tự cập nhật hoặc có file mới chép vào thì cửa sổ này vẫn chạy mã cũ, thiếu mục mới. Thấy vậy thì báo ngay trên cùng, ở mọi trang."""
+        self.dem_ma += 1
+        if self.cu_roi or self.dem_ma % 10:                  # khoảng 3 giây soi một lần
+            return
+        m = self.dau_ma()
+        if m != self.ma_dau and m == self.ma_nay:            # hai lần soi giống nhau: chép xong rồi
+            self.cu_roi = True
+            import tkinter as tk
+            px = self.px
+            t = self.thanh_moi = tk.Frame(self.r, bg=VANG, padx=px(14), pady=px(8))
+            tk.Label(t, text="Đã có bản mới, cửa sổ này còn là bản cũ.", bg=VANG, fg="#0d1a17", font=("Segoe UI", -px(14), "bold")).pack(side="left")
+            tk.Button(t, text="Mở lại ngay", command=self.mo_lai, bd=0, relief="flat", cursor="hand2", font=("Segoe UI", -px(14), "bold"), padx=px(12), pady=px(5),
+                      bg="#0d1a17", fg=VANG, activebackground="#29333c", activeforeground=VANG).pack(side="right", padx=(px(12), 0))
+            hien = self.trang_chu if self.trang_chu.winfo_manager() else self.cai_dat.cua
+            t.pack(side="top", fill="x", before=hien)
+        self.ma_nay = m
+
+    def mo_lai(self, hien=False, trang=None):
         """Tắt hết rồi mở lại bằng mã trên đĩa. Cửa sổ mới được gọi trước, nó tự đợi cửa sổ này đóng hẳn. Không mở lại được thì giữ nguyên bản đang chạy."""
         ten = "overlay.py"
         try:
@@ -1307,7 +1338,12 @@ class CuaSo:
                 if ten.endswith(".py") and not ten.startswith("thu_"):
                     with open(os.path.join(HERE, ten), encoding="utf-8") as f:
                         compile(f.read(), ten, "exec")
-            them = (["--an"] if self.r.state() == "withdrawn" else []) + ([] if self.noi.muon else ["--tat"])
+            them = (["--an"] if self.r.state() == "withdrawn" and not hien else []) + ([] if self.noi.muon else ["--tat"])
+            cd = self.cai_dat
+            if trang or cd.cua is not None and cd.cua.winfo_manager():
+                if cd.cua is not None:
+                    cd.bang.so.chot_het()
+                them += ["--trang", trang or cd.trang]
             subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(HERE, "overlay.py"), "--mo-lai"] + them, cwd=HERE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, SyntaxError, ValueError):
             if self.khay.co:
@@ -1363,6 +1399,8 @@ class CuaSo:
         self.khay.nhac("Overlay vẫn đang chạy", "Bấm biểu tượng này để mở lại cửa sổ. Bấm chuột phải để tắt hẳn.")
 
     def hien(self):
+        if self.cu_roi and self.r.state() == "withdrawn" and self.mo_lai(True):      # đang ẩn mà có bản mới: mở thẳng bản mới
+            return
         self.r.deiconify()
         self.r.lift()
         self.r.focus_force()
@@ -1413,6 +1451,7 @@ class CuaSo:
         self.flask.cap_nhat(d)
         self.cai_dat.cap_nhat(d)
         self.ve_cap()
+        self.soi_ma()
         self.r.after(300, self.ve)
 
 
