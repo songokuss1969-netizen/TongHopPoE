@@ -210,9 +210,8 @@ def cai_dat(b,than,L,N,hang,px,d):
             L(h,y,"#b4c5d3",12).pack(side="left")
         L(than,"Dừng: nhấn Esc hoặc kéo chuột.", "#b4c5d3",12).pack(anchor="w",pady=(0,4))
         h=hang()
-        L(h,"Delay (ms)",width=11,anchor="w").pack(side="left")
-        for v in (50,75,100,150,250,500):
-            N(h,str(v),lambda v=v:dat(ms=v),v==cfg["ms"]).pack(side="left",padx=1)
+        L(h,"Delay",width=11,anchor="w").pack(side="left")
+        b.o_so(h,"cat_ms",cfg["ms"],lambda v:dat(ms=v),50,500,"ms, từ 50 tới 500")
         giu=set(cfg["giu"])
         h=hang()
         L(h,"Ô xanh: giữ lại. Ô tối: cất đi.", "#82e0cb").pack(side="left")

@@ -156,8 +156,5 @@ def cai_dat(b, than, L, N, hang, px, d):
     h = hang()
     L(h, "Delay mỗi click", width=14, anchor="w").pack(side="left")
     b.o_so(h, "macro_ms", ms, dat, MS_A, MS_B, "ms, từ %d tới %d" % (MS_A, MS_B), nguyen=True)
-    h = hang()
-    for v in (30, 50, 75, 100, 150, 200):
-        N(h, str(v), lambda v=v: dat(v), v == ms).pack(side="left", padx=(0, px(4)))
     L(than, "Số nhỏ thì bấm nhanh hơn. %d ms là khoảng %d click mỗi giây." % (ms, round(1000 / ms)), "#adbac4", 12, wraplength=px(405)).pack(anchor="w", pady=(px(4), 0))
     L(than, "Chỉ chạy khi game ở trước mặt.", "#bbc8d1", 12, wraplength=px(405)).pack(anchor="w", pady=(px(6), 0))

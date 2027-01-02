@@ -948,6 +948,8 @@ class CaiDat:
                             activebackground=VIEN, activeforeground=CHU, cursor="hand2")
             nut.pack(fill="x", pady=2)
             self.nut[ma] = nut
+        tk.Button(trai, text="Auto Flip  ↗", command=self.chu.auto_flip, anchor="w", font=("Segoe UI", 10, "bold"), width=15, padx=12, pady=4, bd=0,
+                  bg=NEN2, fg=CHU, activebackground=VIEN, activeforeground=CHU, cursor="hand2").pack(fill="x", pady=2)      # nằm trên trang web, mở bằng trình duyệt
 
         self.phai = tk.Frame(p, bg=NEN)
         self.phai.pack(side="left", fill="both", expand=True)
@@ -1240,6 +1242,9 @@ class CuaSo:
         self.cai_dat = CaiDat(self)
         N("Cài đặt chung", self.cai_dat.mo)
         N("Hướng dẫn", self.cai_dat.huong_dan)
+        h = tk.Frame(f, bg=NEN)
+        h.pack(fill="x", pady=(px(8), 0))
+        self.na = N("Auto Flip (mở trang web)", self.auto_flip)
         a = tk.Frame(f, bg=NEN)
         a.pack(fill="x", pady=(px(14), 0))
         L(a, "Bấm X để ẩn xuống cạnh đồng hồ, overlay vẫn chạy.", MO, 13, rong=px(270)).pack(side="left")
@@ -1267,6 +1272,9 @@ class CuaSo:
     def web(self, sau=""):
         if self.noi.cong:
             webbrowser.open("http://127.0.0.1:%d/%s" % (self.noi.cong, sau))
+
+    def auto_flip(self):
+        self.web("#autoflip")
 
     def xin(self, viec):
         self.noi.cap = viec
@@ -1382,6 +1390,7 @@ class CuaSo:
             self.nb.configure(text="Tắt overlay" if chay or not d else "Bật lại", state="normal" if d and not self.noi.viec else "disabled")
 
             self.nw.configure(state="normal" if self.noi.cong else "disabled")
+            self.na.configure(state="normal" if self.noi.cong else "disabled")
         self.flask.cap_nhat(d)
         self.cai_dat.cap_nhat(d)
         self.ve_cap()

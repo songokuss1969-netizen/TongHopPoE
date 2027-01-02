@@ -37,7 +37,7 @@ function theF(r) {
 }
 function veCach() {
   const a = D.farm.filter(r => (!loc.do || r.do) && (r.kho == null ? loc.kho === 5 || !r.do : r.kho <= loc.kho)), lai = a.filter(r => r.dph == null || r.dph > 0), top = lai.filter(r => r.do && r.dph && !r.dv).slice(0, 3), con = lai.filter(r => !top.includes(r)), lo = a.filter(r => r.dph != null && r.dph <= 0);
-  return `<div class="ffl"><label>Build của bạn chịu được<select id="fkho">${[[5, 'Mọi độ khó'], [4, 'Tới khó 4/5'], [3, 'Tới khó 3/5'], [2, 'Tới khó 2/5']].map(([v, t]) => `<option value="${v}"${loc.kho === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><label class="ck"><input type="checkbox" id="fdo"${loc.do ? ' checked' : ''}>Chỉ cách có trang đo</label></div>
+  return `<div class="ffl"><label>Độ khó tối đa build chịu được (1 tới 5)<input id="fkho" type="number" min="1" max="5" step="any" value="${loc.kho}" style="width:120px"></label><label class="ck"><input type="checkbox" id="fdo"${loc.do ? ' checked' : ''}>Chỉ cách có trang đo</label></div>
   ${top.length ? `<div class="fbg">${top.map((r, i) => `<button class="fto" data-ct="${esc(r.id)}"><span class="st">${i + 1}</span><b>${esc(r.name)}</b><span class="tien">${so1(r.dph)} div <small>mỗi giờ</small></span><p>${esc(r.build || '')}</p><p class="dim">Vốn: ${esc(r.von || 'không ghi')}</p>${tuiLoot(r)}</button>`).join('')}</div>` : ''}
   <div class="fgr">${con.map(theF).join('') || '<p class="note">Không có cách nào hợp bộ lọc.</p>'}</div>${lo.length ? `<h2 class="fhd">Đang lỗ, đừng làm</h2><div class="fgr">${lo.map(theF).join('')}</div>` : ''}
   <p class="note" style="margin-top:16px">Số liệu và mức chuẩn bị đọc từ <a href="https://poe2markethunter.com/#farm" target="_blank" rel="noopener">poe2markethunter.com</a> của DivineRapier-NK, họ gom từ Farm of Exile và video người chơi. Div mỗi giờ là của họ, build bạn chậm hơn thì ít hơn. Farm thật rồi đếm bằng Sổ profit để biết số của mình.</p>`;
@@ -166,7 +166,7 @@ function gan() {
       atC: () => { if (chayT) { dungChay(); return veAt(); } if (buoc >= lo().length) buoc = 0; chayT = setInterval(() => { if (tab !== 'fa' || muc !== 'atlas' || buoc >= lo().length) { dungChay(); if (tab === 'fa') veAt(); return; } toi(buoc + 1); }, 420); toi(buoc + 1); },
     })[t.id]?.();
   });
-  e0.addEventListener('change', e => { const i = e.target.id; if (i === 'fkho') { loc.kho = +e.target.value; ve(); } if (i === 'fdo') { loc.do = e.target.checked; ve(); } if (i === 'hsx') { sx = e.target.value; ve(); } if (i === 'um') { um = e.target.value; $('#usl').innerHTML = dongSan(); } if (i === 'ux') { ux = e.target.value; $('#usl').innerHTML = dongSan(); } });
+  e0.addEventListener('change', e => { const i = e.target.id; if (i === 'fkho') { loc.kho = Math.min(5, Math.max(1, +e.target.value || 5)); ve(); } if (i === 'fdo') { loc.do = e.target.checked; ve(); } if (i === 'hsx') { sx = e.target.value; ve(); } if (i === 'um') { um = e.target.value; $('#usl').innerHTML = dongSan(); } if (i === 'ux') { ux = e.target.value; $('#usl').innerHTML = dongSan(); } });
   e0.addEventListener('input', e => { if (e.target.id === 'uq') { uq = e.target.value; $('#usl').innerHTML = dongSan(); } if (e.target.id === 'hsq') { sq = e.target.value; const c = e.target.selectionStart; ve(); $('#hsq').focus(); $('#hsq').setSelectionRange(c, c); } });
 }
 const sanSang = fn => { if (!D) return 0; fn(); return 1; };

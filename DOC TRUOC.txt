@@ -2,7 +2,7 @@ TỔNG HỢP POE
 Tác giả: Onehandbadluck
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ. Cất đồ Stash và Macro click không đọc bộ nhớ nhưng tự bấm chuột. Auto Flip (trang web, mục Kèo) đọc bộ nhớ, tự bấm chuột và gõ phím để đặt lệnh bằng currency thật, chỉ chạy khi bạn bấm.
+Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ. Cất đồ Stash và Macro click không đọc bộ nhớ nhưng tự bấm chuột. Auto Flip (trang web, mục Auto Flip) đọc bộ nhớ, tự bấm chuột và gõ phím để đặt lệnh bằng currency thật, chỉ chạy khi bạn bấm.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -287,6 +287,16 @@ BẢN 18.19
 - Chụp màn hình game bằng Ctrl + Alt + G, dán được ngay bằng Ctrl + V. Đổi phím ở Cài đặt chung, mục Chụp ảnh.
 - Pickup Helper: đặt phím bằng cách bấm ô rồi nhấn phím. Chuột phải ở biểu tượng cạnh đồng hồ có Khởi động lại. Cửa sổ trong game không còn hiện dưới taskbar.
 - Các phần mới này chưa được thử đầy đủ với game thật, Auto Flip chưa thử lần nào.
+
+BẢN 18.20
+- Sửa lỗi: có đường nối thì bản đồ Tab và minimap không vẽ gì của Expedition. Nay hiện lại đường nối, số quả và giá.
+- Expedition: cột có thưởng từ 1 divine hiện giá nền vàng trên bản đồ Tab và minimap, tính cả Divine Orb và số lượng. Trước đây các cột thưởng currency bị bỏ sót.
+- Bảng Runeshape: thưởng dưới 1 divine không còn được tính khi chọn dòng. Cùng rune lan và cùng số đợt quái thì chọn dòng nhiều rune tím hơn. Chữ CHỌN không che rune nữa.
+- Atlas, trang Hideout: chỉ đường tới tất cả hideout có thưởng, bật sẵn. Danh sách xếp theo giá giảm dần, có công tắc cho hideout ngoài màn hình và danh sách dưới thanh tìm map.
+- Atlas: mũi tên ra ngoài màn hình ghi số bước trên tia và chạy theo ngay khi bạn kéo bản đồ.
+- Auto Flip (thử nghiệm) có trang riêng trên trang web và nút mở trong Overlay PoE. Trang ghi rõ còn thiếu gì nếu chưa chạy được.
+- Số đều gõ thẳng, phím đều nhấn để đặt: bỏ các nút mức có sẵn ở Cất đồ Stash, Macro click, Bảng giá, Farm, Bàn craft và Tài sản.
+- Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Auto Flip chưa chạy lần nào trong game thật.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor

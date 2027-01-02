@@ -8,7 +8,7 @@ KX, KY, KW, KH = 46, 180, 600, 924
 W, H, BUOC, DAU = 400, 616, 36, 34.7
 
 
-KHUNG = 28
+KHUNG_O = 28
 
 
 class Rune:
@@ -158,7 +158,7 @@ class Rune:
         ra = []
         for y in sorted(dong):
             d, i, cach, dx, dy = self.nhan(n, x0, y)
-            if d < .42 or cach < .04 or self.co_khung(n, x0 + dx, y + dy) < KHUNG:
+            if d < .42 or cach < .04 or self.co_khung(n, x0 + dx, y + dy) < KHUNG_O:
                 continue
             ds, diem, yy = [i], [d], y + dy
             lan = 0 if self.vang(px, x0 + dx, yy) > .2 else None
@@ -169,7 +169,7 @@ class Rune:
                     break
                 v = self.vang(px, cx, yy) > .2
                 vien = self.co_khung(n, cx, yy)
-                if vien < KHUNG and not v:
+                if vien < KHUNG_O and not v:
                     break
                 d, i, cach, _, _ = self.nhan(n, cx, yy)
                 if (d < .4 or cach < .04) and not v and vien < 40:
@@ -404,8 +404,8 @@ class BangRune:
         for (yy,_,_,ct),v in zip(ds,tien):
             r,da,manh = nhan.get(yy,("",False,False))
             ra.append((yy, gia_dong(ct,gia,div) if d.get("rune_gia",True) else "",
-                       "#9a9a9a" if not v else "#55ff55" if v>=1.3*giua else "#ff4040" if v<=.7*giua else "#ffff55",
-                       "#ffd700" if yy==khoa else "#55ff55" if v and v==co[-1] else "",
+                       "#9a9a9a" if not v or not div or v<div else "#55ff55" if v>=1.3*giua else "#ff4040" if v<=.7*giua else "#ffff55",
+                       "#ffd700" if yy==khoa else "#55ff55" if div and v>=div and v==co[-1] else "",
                        r+" (đã có)"*da, "#9a9a9a" if da or not cfg.get(r,0) else "#ffcc4d",
                        "#ffcc4d" if manh else "", yy==chon))
         return kh, x0, x1, tren, cao_dong, ra, tuple(loi)
@@ -592,13 +592,17 @@ class BangRune:
                 cv.create_rectangle(x0-3,yy-o-3,x1+3,yy+o+3,outline="#60ff60",width=4)
             if gia:
                 nhan(x1-6,yy,gia,mau_gia,"e",to_gia,vien_gia)
+            phai = x1+12
             if rune:
-                nhan(x1+12,yy,rune,mau_rune,"w",to_gia,vien_rune or (vien_gia if not gia else ""))
+                i,_,c = nhan(x1+12,yy,rune,mau_rune,"w",to_gia,vien_rune or (vien_gia if not gia else ""))
+                phai = c+12
             if chon:
-                i,a,_ = nhan(x0-12,yy,"CHỌN","#60ff60","e",co,"","#104010")
-                if a<6:                              # sát mép màn hình thì viết vào trong dòng
-                    cv.delete(i)
-                    nhan(x0+8,yy,"CHỌN","#60ff60","w",co,"","#104010")
+                i = cv.create_text(0,0,text="CHỌN",font=("Segoe UI",-co,"bold"))
+                a,_,c,_ = cv.bbox(i)
+                cv.delete(i)
+                # Sát mép màn hình thì viết ra bên phải dòng, không che các rune ở đầu dòng.
+                trai = x0-12-(c-a)>=6
+                nhan(x0-12 if trai else phai,yy,"CHỌN","#60ff60","e" if trai else "w",co,"","#104010")
         y = (ds[-1][0]+h//2 if ds else h)+10+co*2//3
         for t,mau in loi:
             nhan(x0+6,y,t,mau,"w",co,"","#0a0a0a",5)
@@ -728,14 +732,15 @@ class Monolith:
         return ra
 
     def thuong(self, tt, cap, gia, div, chi_tiet=False):
+        """Thưởng đắt nhất từ 1 divine mà cột này có thể ra, tính cả số lượng và mọi loại thưởng (cả Divine Orb)."""
         if not tt or not div or div<=0:
             return ""
         so,r,vt = tt
         if r is None:
             return ""
         ds = []
-        for (runes,mon,sl,loai),(thap,cao) in self.ct:
-            if loai != 1 or (gia.get(mon) or 0)<div:
+        for (runes,mon,sl,_),(thap,cao) in self.ct:
+            if (gia.get(mon) or 0)*sl<div:
                 continue
             n = len(runes)
             if n>so or (cap and cao and not thap<=cap<=cao):
@@ -747,13 +752,21 @@ class Monolith:
                     muc = self.phu.get((r,vt,n))
                     if muc is None or (cap and cap<muc):
                         continue
-            ds.append((gia[mon],mon))
+            ds.append((gia[mon]*sl,mon))
         if not ds:
             return ""
         v,mon = max(ds)
         if chi_tiet:
             return mon,v/div,so,self.ten[r]
         return mon+" • "+("%.2f" % (v/div)).rstrip("0").rstrip(".")+" div"
+
+
+RUNE_TIM = frozenset("Life Bond Soul Death Oath Time Power".split())      # game vẽ màu tím trong bảng Runeshape
+
+
+def so_quy(runes, cfg):
+    """Dòng này có mấy rune quý: rune tím trong game và Opulent, trừ rune người chơi cho 0 điểm."""
+    return sum(cfg.get(r,0)>0 and (r in RUNE_TIM or r=="Opulent") for r in set(runes))
 
 
 def rune_vang(runes,vang,ten,cfg):
@@ -764,8 +777,9 @@ def rune_vang(runes,vang,ten,cfg):
 def chon_hai(ds,vang,ten,gia,div,cfg,rune=None):
     """Hai dòng đáng bấm trong bảng Runeshape Combinations: (thưởng cao nhất, dòng nên chọn), thiếu thì None.
     Dòng nên chọn theo ExpRecipeFor của RunecraftHelper: trong các dòng lan ra rune này lấy dòng dài nhất vì mỗi rune
-    là một đợt quái, bằng nhau thì lấy dòng có các rune mạnh hơn.
-    rune không phải rune đẹp: theo ý người dùng, lấy dòng có nhiều rune đẹp nhất, rồi nhiều đợt quái nhất, rồi thưởng cao nhất.
+    là một đợt quái, bằng nhau thì lấy dòng có nhiều rune quý hơn, rồi tổng điểm rune cao hơn.
+    rune không phải rune đẹp: theo ý người dùng, lấy dòng có nhiều rune đẹp nhất, rồi nhiều đợt quái nhất, rồi rune quý hơn,
+    cuối cùng mới tới thưởng. Thưởng dưới 1 divine coi như không có.
     Khi đó "vi" ghi dòng ấy thắng nhờ đâu."""
     cao = dep = None
     nguong = nguong_dep(cfg)
@@ -773,18 +787,19 @@ def chon_hai(ds,vang,ten,gia,div,cfg,rune=None):
     hang = []
     for runes,mon,sl in ds:
         d = gia.get(mon,0)*sl
+        d = d if div and d>=div else 0
         v = rune_vang(runes,vang,ten,cfg)
         c = {"runes":runes,"mon":mon,"sl":sl,"rune":v if v and cfg.get(v,0)>0 else None,"div":d/div if div and div>0 else 0}
         if d>0 and (not cao or (d,len(runes),runes)>cao[0]):
             cao = (d,len(runes),runes),c
-        khoa = ((len(runes)*1000+sum(cfg.get(ten[x],0) for x in set(runes)),d,runes) if ngon else
-                (sum(cfg.get(ten[x],0)>=nguong for x in runes),len(runes),d,runes))
+        khoa = (0 if ngon else sum(cfg.get(ten[x],0)>=nguong for x in runes),len(runes),so_quy([ten[x] for x in runes],cfg),
+                sum(cfg.get(ten[x],0) for x in set(runes)),d,runes)
         if not ngon or v==rune:
             hang.append(khoa)
             if not dep or khoa>dep[0]:
                 dep = khoa,c
     if dep and not ngon:
-        n, dai, d, _ = dep[0]
+        n, dai, *quy, d, _ = dep[0]
         bang = [k for k in hang if k[0]==n]
         dau = "%d rune đẹp" % n if n else "Không có rune đẹp"
         if len(hang)==1:
@@ -794,7 +809,8 @@ def chon_hai(ds,vang,ten,gia,div,cfg,rune=None):
         elif sum(k[1]==dai for k in bang)==1:
             vi = "%s, nhiều đợt quái nhất (%d)" % (dau,dai)
         else:
-            vi = "%s, %d đợt quái, %s" % (dau,dai,"thưởng cao hơn" if d>0 else "các dòng ngang nhau")
+            vi = "%s, %d đợt quái, %s" % (dau,dai,"rune quý hơn" if sum(k[1]==dai and list(k[2:4])==quy for k in bang)==1 else
+                                          "thưởng cao hơn" if d>0 else "các dòng ngang nhau")
         dep[1]["vi"] = vi
     return cao and cao[1],dep and dep[1]
 
@@ -881,18 +897,23 @@ class Party:
     """Mục tiêu của chế độ Đi party, dùng chung cho đường nối và dòng CHỌN: tổng mọi đợt quái của cả bãi,
     mỗi đợt nhân với các rune đang có trong đợt đó. Trong một cột, mỗi đợt thêm một rune của dòng theo thứ tự trái sang phải.
     Rune ở ô vàng lan sang mọi cột nổ sau, cùng một rune không cộng dồn, Power làm các rune khác mạnh thêm.
-    Giá thưởng chỉ để phân hai dòng bằng điểm nhau."""
+    Các dòng lan cùng một rune và dài bằng nhau thì chỉ xét dòng có nhiều rune quý nhất.
+    Giá thưởng từ 1 divine chỉ để phân hai dòng bằng điểm nhau, dưới mức đó thì bỏ qua."""
     def __init__(self, tram, ct, ten, gia, div, cfg):
         """tram: {tọa độ: (số ô, {rune vàng: thưởng})}, ct: {tọa độ: (vị trí rune vàng, các dòng)}, cột có ct thì theo ct."""
         self.diem = {r:v/100 for r,v in cfg.items() if r in DIEM_RUNE and v>0}
         self.them = 1+cfg.get("cong",50)/100
-        self.dong, self.nho, self.nho_buoc = {}, {}, {}
+        self.dong, self.nho, self.nho_buoc, self.bo = {}, {}, {}, {}
         for p,(o,lua) in (tram or {}).items():
             self.dong[p] = [(((r,)+(None,)*(o-1)),r if r in self.diem else None,0) for r in lua] or [((None,)*o,None,0)]
         for p,(vang,ds) in (ct or {}).items():
             if ds:
                 self.dong[p] = [(tuple(ten[x] for x in r),v if (v:=rune_vang(r,vang,ten,cfg)) in self.diem else None,
-                                 min(1000,gia.get(mon,0)*sl/div) if div and div>0 else 0) for r,mon,sl in ds]
+                                 min(1000,x) if div and div>0 and (x:=gia.get(mon,0)*sl/div)>=1 else 0) for r,mon,sl in ds]
+                quy = {}
+                for i,(r,v,_) in enumerate(self.dong[p]):
+                    quy.setdefault((v,len(r)),[]).append((so_quy(r,cfg),i))
+                self.bo[p] = {i for k in quy.values() for n,i in k if n<max(k)[0]}
         self.dai = {p:max(len(r) for r,_,_ in ds) for p,ds in self.dong.items()}
 
     def dot(self, p):
@@ -909,6 +930,8 @@ class Party:
         if ra is None:
             tot = {}
             for i,(runes,vang,tien) in enumerate(self.dong.get(p) or [((None,)*5,None,0)]):
+                if i in self.bo.get(p,()):
+                    continue
                 co, v, s = lan, tien*1e-6, self.suc(lan)
                 for r in runes:
                     if r in self.diem and r not in co:
@@ -1221,6 +1244,7 @@ class DiaHinh:
 
 def ve_nhan(cv, ds, w, h, lon, tranh=()):
     """Nhãn ở từng cột: bản đồ lớn ghi số quả, rune và giá từ 1 divine; minimap chỉ có chấm vàng và giá, ngoài tầm thì bám mép.
+    Giá là chữ đen trên nền vàng cho dễ thấy. Nhãn nằm trên chấm, vì GameHelper ghi giá của nó ngay dưới chấm.
     ds: [(x, y, chữ, màu, giá)]."""
     o = [(a-9,b-9,a+9,b+9) for a,b in tranh]           # né số thứ tự của từng quả
     for x,y,ten,mau,gia in ds:
@@ -1229,7 +1253,7 @@ def ve_nhan(cv, ds, w, h, lon, tranh=()):
                 continue
             ten, mau, x, y = "", "#ffe500", max(4,min(w-4,x)), max(4,min(h-4,y))
         ma = []
-        for t,m in ((ten,mau),(gia,"#ffe500")):
+        for t,m in ((ten,mau),(gia,"#101010")):
             if t:
                 ma.append(cv.create_text(0,0,text=t,anchor="nw",fill=m,font=("Segoe UI",-12,"bold"),tags="tuyen_rune"))
         if not ma:
@@ -1237,17 +1261,22 @@ def ve_nhan(cv, ds, w, h, lon, tranh=()):
         cv.create_oval(x-4,y-4,x+4,y+4,fill=mau,outline="",tags="tuyen_rune")
         co = [cv.bbox(i) for i in ma]
         rong, cao = sum(c-a for a,_,c,_ in co)+4*len(co), max(d-b for _,b,_,d in co)
-        a, b = x-rong/2, y+5
+        a, len_tren = x-rong/2, y-7-cao>=2
+        b = y-7-cao if len_tren else y+5
         if not lon:
             a, b = max(2,min(w-rong-2,a)), max(2,min(h-cao-2,b))
         for _ in range(12):
             de = next((t for t in o if a<t[2] and a+rong>t[0] and b<t[3] and b+cao>t[1]),None)
             if not de:
                 break
-            b = de[3]+1
+            b = de[1]-cao-1 if len_tren else de[3]+1
+            if b<2:                                 # hết chỗ phía trên thì xếp xuống dưới chấm
+                len_tren, b = False, y+5
         o.append((a,b,a+rong,b+cao))
         cv.create_rectangle(a,b,a+rong,b+cao,fill="#101010",outline="#ffe500" if gia and lon else "",width=2,tags="tuyen_rune")
         for i,(u,_,v,_) in zip(ma,co):
+            if gia and i==ma[-1]:
+                cv.create_rectangle(a,b,a+v-u+4,b+cao,fill="#ffe500",outline="",tags="tuyen_rune")
             cv.coords(i,a+2,b)
             cv.tag_raise(i)
             a += v-u+4
@@ -1794,7 +1823,7 @@ def cau_hinh(q):
 CHE_DO = ((2,"Cân bằng","Lấy rune đẹp trước để lan sang đợt sau, rồi tới cột nhiều quái và thưởng đắt. Hợp với đa số người chơi."),
           (1,"Ưu tiên rune","Chỉ tới cột có rune đẹp, bỏ qua giá thưởng. Bãi không có rune đẹp thì nối theo Cân bằng."),
           (0,"Ưu tiên thưởng","Tới cột thưởng đắt và nhiều quái, không xét rune."),
-          (3,"Đi party","Cho rune đẹp nổ sớm rồi lan sang thật nhiều wave quái. Dòng CHỌN cũng tính theo cả bãi. Giá thưởng chỉ xét khi ngang nhau, bỏ qua rương."))
+          (3,"Đi party","Cho rune đẹp nổ sớm rồi lan sang thật nhiều wave quái. Dòng CHỌN cũng tính theo cả bãi. Thưởng từ 1 divine chỉ xét khi ngang nhau, bỏ qua rương."))
 TEN_CHE_DO = {m:t for m,t,_ in CHE_DO}
 # (khóa, tên, các chế độ có dùng)
 DIEM_NOI = (("nguong","Rune từ mấy điểm là đẹp",(0,1,2,3)),

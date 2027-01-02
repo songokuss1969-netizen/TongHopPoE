@@ -1,7 +1,7 @@
 """Atlas của Flip. Tk chỉ nhận kết quả đã đọc, không chạm vào tiến trình game."""
 import ctypes,json,threading,time,tempfile
 from pathlib import Path
-from tui_atlas_luat import CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
+from tui_atlas_luat import mui_ten,HO_THUONG,CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
 
 NEN="#010203"
 LOP=("canh","duong","cham","nhan","chu","noi","noi_chu")
@@ -147,7 +147,59 @@ class Ve:
                     self.net(("m",m,a,b,j),"polygon",(x+u*e,y+v*e,x-u*e-v*e,y-v*e+u*e,x-u*e+v*e,y-v*e-u*e),"duong",fill=m,outline="")
                 s,j=s+nhip,j+1
 
-    def doi_tia(self,u,v):
+    def ve_mui(self,mui,thang):
+        w,h,ti=self.w,self.h,self.ti
+        cu=self.dung
+        self.dung=set()
+        if mui:
+            x,y=w/2,h/2
+            self.net(("giua",),"oval",(x-4*ti,y-4*ti,x+4*ti,y+4*ti),"noi",True,fill="#f1f1ed",outline="#101214")
+        nhan_mui=[]
+        nhan_buoc=[]
+        for m in mui:
+            i=m["o"]
+            x,y,p,q=m["x"],m["y"],m["u"],m["v"]
+            e,k=x-p*14*ti,y-q*14*ti
+            if not thang:
+                self.net(("t",i),"line",(w/2+p*9*ti,h/2+q*9*ti,e,k),"noi",True,fill="#a9aaa6",width=max(1,round(1.5*ti)))
+
+            self.net(("n",i),"polygon",(x,y,e-q*7*ti,k+p*7*ti,e+q*7*ti,k-p*7*ti),"noi",True,fill=m["mau"],outline="#101214")
+            so="%d bước"%m["buoc"]
+            rong=self.rong(so,11)+16
+            for f in (.56,.40,.71,.28,.82,.18):
+                bx=w/2+(e-w/2)*f
+                by=h/2+(k-h/2)*f
+                if not any(abs(bx-a)<(rong+b)/2 and abs(by-c)<max(24,26*ti) for a,b,c in nhan_buoc):
+                    break
+            nhan_buoc.append((bx,rong,by))
+            self.hop(("buoc_tia",i),bx,by-12*ti,[(so,m["mau"])],"#647181",co=11,giua=True)
+            s=m["ten"]
+            r=self.rong(s,11)/2+8
+            tx,ty=max(r,min(w-r,e-p*(16*ti+abs(p)*r))),max(4,min(h-24*ti,k-q*20*ti-10*ti))
+            # Tách nhãn khi các đích cùng hướng, giữ đúng hướng mũi tên.
+            for j in range(1,25):
+                if not any(abs(tx-a)<r+b and abs(ty-c)<max(26,28*ti) for a,b,c in nhan_mui):
+                    break
+                delta=((j+1)//2)*(1 if j%2 else -1)
+                if abs(p)>abs(q):
+                    ty=max(4,min(h-24*ti,k-q*20*ti-10*ti+delta*max(28,30*ti)))
+                else:
+                    tx=max(r,min(w-r,e-p*(16*ti+abs(p)*r)+delta*(2*r+4)))
+            nhan_mui.append((tx,r,ty))
+            self.hop(("nt",i),tx,ty,[(s,m["mau"])],"#39434b",co=11,giua=True)
+        for k in getattr(self,"net_mui",set())-self.dung:
+            if k in self.hinh:
+                self.cv.delete(self.hinh.pop(k))
+                self.cu.pop(k)
+        self.net_mui=self.dung
+        cu.update(self.dung)
+        self.dung=cu
+        self.cv.tag_raise("noi_chu")
+
+    def doi_tia(self,u,v,cap_nhat=True):
+        if cap_nhat:
+            ds,xa,thang=self.dich_mui
+            self.ve_mui(mui_ten(ds,self.w,self.h,xa,lech=(u,v)),thang)
         for k in self.tia:
             x,y,i,j=self.cu[k][0]
             self.cv.coords(self.hinh[k],x,y,i+u,j+v)
@@ -264,31 +316,8 @@ class Ve:
                 self.net(("rd",i),"oval",(x-16*ti,y-16*ti,x+16*ti,y+16*ti),"cham",outline=m,width=3)
         if a.get("bao_loc") and not v["rieng"]:
             self.hop(("bao_loc",),w/2,90*ti,[(a["bao_loc"],"#ffda77")],"#876934",giua=True)
-        if v["mui"]:
-            x,y=w/2,h/2
-            self.net(("giua",),"oval",(x-4*ti,y-4*ti,x+4*ti,y+4*ti),"noi",True,fill="#f1f1ed",outline="#101214")
-        nhan_mui=[]
-        for i,m in enumerate(v["mui"]):
-            x,y,p,q=m["x"],m["y"],m["u"],m["v"]
-            e,k=x-p*14*ti,y-q*14*ti
-            if not cfg["thang"]:
-                self.net(("t",i),"line",(w/2+p*9*ti,h/2+q*9*ti,e,k),"noi",True,fill="#a9aaa6",width=max(1,round(1.5*ti)))
-
-            self.net(("n",i),"polygon",(x,y,e-q*7*ti,k+p*7*ti,e+q*7*ti,k-p*7*ti),"noi",True,fill=m["mau"],outline="#101214")
-            s="[%d] %s"%(m["buoc"],m["ten"])
-            r=self.rong(s,11)/2+8
-            tx,ty=max(r,min(w-r,e-p*(16*ti+abs(p)*r))),max(4,min(h-24*ti,k-q*20*ti-10*ti))
-            # Tách nhãn khi các đích cùng hướng, giữ đúng hướng mũi tên.
-            for j in range(1,25):
-                if not any(abs(tx-a)<r+b and abs(ty-c)<max(26,28*ti) for a,b,c in nhan_mui):
-                    break
-                delta=((j+1)//2)*(1 if j%2 else -1)
-                if abs(p)>abs(q):
-                    ty=max(4,min(h-24*ti,k-q*20*ti-10*ti+delta*max(28,30*ti)))
-                else:
-                    tx=max(r,min(w-r,e-p*(16*ti+abs(p)*r)+delta*(2*r+4)))
-            nhan_mui.append((tx,r,ty))
-            self.hop(("nt",i),tx,ty,[(s,m["mau"])],"#39434b",co=11,giua=True)
+        self.dich_mui=v["dich_mui"],v["xa_mui"],cfg["thang"]
+        self.ve_mui(v["mui"],cfg["thang"])
         self.ve_phe(cfg)
         ve_tran(self,tran)
         self.xong()
@@ -380,7 +409,7 @@ class Ve:
             self.net((k,3),"text",(xx-ri/2,g),"chu",text=phu,fill=nhom["chu"] if nhom and not da else "#70dabe" if t["tt"]=="Mở" else "#99a9b7",font=self.co_chu(10))
         if o in v["du"] and not self.co_tuyen:
             self.hop((k,"du"),xx,yy+cao+3,[(nhan_ngan(s),"#73ff8c") for s in v["du"][o].split("\n")],"#1d5a2a",("nhan","chu"),False,"#061a08",giua=True)
-        if cfg["hideout"] and t.get("thuong"):
+        if (cfg["hideout"] or cfg["tim"]==HO_THUONG) and t.get("thuong"):
             quy=ho_quy(t,cfg)                             # đáng giá thì nền vàng kèm giá, còn lại chỉ ghi tên
             self.hop((k,"ho"),t["x"],t["y"]-t["h"]/2-(30 if quy else 26)*ti,[("★ "+"   ".join(filter(None,(t["thuong"],quy and chu_div(t["gia_ho"])))),"#1a1405" if quy else "#ffe699")],
                 "#ffffff" if quy else "#8a7434",("nhan","chu"),False,"#ffcc33" if quy else "#1a1405",giua=True,co=15 if quy else 12)
@@ -756,7 +785,7 @@ class Atlas:
                     self.panel=None
                 else:
                     self.panel.nhip(bool(g) or self.ngoai)
-            if anh and (cfg["thanh"] or cfg["ho_bao"] and any(ho_quy(x,cfg) for x in anh[1]["nodes"])):
+            if anh and (cfg["thanh"] or cfg["ho_ds"] and cfg["ho_bao"] and any(ho_quy(x,cfg) for x in anh[1]["nodes"])):
                 if not self.thanh:
                     from tui_atlas_bang import Thanh
                     self.thanh=Thanh(self)
@@ -764,7 +793,7 @@ class Atlas:
             elif self.thanh:
                 self.thanh.an()
             if anh and cfg["phe"]: self.hoi_phe()
-            if (anh or self.panel) and cfg["ho_bao"]: self.hoi_gia()
+            if (anh or self.panel) and (cfg["ho_bao"] or cfg["ho_duong"] or self.panel and self.panel.trang=="Hideout"): self.hoi_gia()
             if not anh and not tran:
                 if self.cua and self.cu:
                     self.cua.withdraw()
@@ -782,7 +811,7 @@ class Atlas:
                 if but.goc!=(0,0):
                     u,v=but.goc
                     but.cv.move("atlas",-u,-v)
-                    but.doi_tia(0,0)
+                    but.doi_tia(0,0,False)
                     but.goc=0,0
                 but.ky_the=None
                 but.phe=self.m.dat.get("atlas_phe") or {}

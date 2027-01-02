@@ -923,7 +923,7 @@ class QuetVung:
         self.gia_khoa.update(gia)
         tien = sum(self.gia_khoa.get(p,0) for p in self.diem_trung)
         a,b = self.so_cot
-        txt = f"{no};{day};{self.cfg_rune.get('tam',1)}|{len(self.lo_trinh)-1}/{self.so_bom} quả  •  Cột {a}/{b}"
+        txt = f"{no};{day};{self.cfg_rune.get('tam',1)}|{TEN_CHE_DO.get(self.cfg_rune.get('mode'),'')}  •  {len(self.lo_trinh)-1}/{self.so_bom} quả  •  Cột {a}/{b}"
         if b and not self.doc_duoc:
             txt += "   •   Chưa đọc được ô rune"
         txt += f"  •  Đợt quái {sum(len(c[2]['runes']) for c in self.chon.values()) if party and self.chon else self.so_dot}/{self.tong_dot}"
@@ -933,7 +933,7 @@ class QuetVung:
                 txt += "  •  Lan "+", ".join(lan)
         elif tien and self.div:
             txt += f"  •  {so_gon(tien)}D"
-        self.tom_tat = TEN_CHE_DO.get(self.cfg_rune.get("mode"),"")+"  •  "+txt+getattr(self,"ghi_them","")+("  •  "+self.can_lai+", bấm nút để tính lại" if self.can_lai else "")
+        self.tom_tat = txt+getattr(self,"ghi_them","")+("  •  "+self.can_lai+", bấm nút để tính lại" if self.can_lai else "")
         # Vẽ cả tuyến cho tới khi bãi nổ. Quả đã đặt đánh dấu ✓, hoàn tác thì dấu tự mất.
         toi = buoc_toi(self.lo_trinh,[self.nho[i] for i in qua if i not in self.dat_goc and i in self.nho],no)
         self.net_rune = [(u,v,w,"bom:"+("+" if not i and self.da_dat else str(i)+"✓"*(0<i<=toi))) for i,(u,v,w,*_) in enumerate(self.lo_trinh)]
@@ -2349,7 +2349,7 @@ class Bang:
         import tkinter as tk
         self.tk, self.f, self.gui = tk, cha, gui
         self.nhom, self.muc = "cd", "plug"
-        self.loi, self.chon, self.giu, self.phu = "", None, "", set()
+        self.loi, self.chon = "", None
         self.trang, self.xoa = 0, None
         self.cg, self.cg_gui, self.go, self.dv = None, None, "", "div"
         self.cs, self.o = None, ""
@@ -2864,44 +2864,43 @@ class Bang:
                     L(h, "bị chiếm", "#ff8f70", 12, padx=px(6)).pack(side="left")
             return L(than, "Bấm phím để đổi.", MO, 12).pack(anchor="w", pady=(px(3), 0))
         L(than, "Phím cho: " + dict(TEN_PHIM)[self.chon], VANG, 14, True).pack(anchor="w", pady=px(3))
-        h = hang()
-        for g in ("Ctrl", "Alt", "Shift"):
-            N(h, g, lambda g=g: self.phu.symmetric_difference_update({g}), g in self.phu, width=5).pack(side="left", padx=(0, px(5)))
-        L(than, "Nhấn luôn tổ hợp phím trên bàn phím, hoặc bấm chọn bên dưới.", MO, 12).pack(anchor="w")
+        L(than, "Nhấn phím muốn dùng trên bàn phím…", CHU, 15, True).pack(anchor="w", pady=px(4))
+        L(than, "Chữ và số thì giữ kèm Ctrl, Alt hoặc Shift. F1 tới F12, Insert, Home, PrintScreen, phím số bên phải… dùng một mình được.", MO, 12, wraplength=px(405)).pack(anchor="w")
+        L(than, "Esc: hủy. Backspace: không dùng phím.", MO, 12).pack(anchor="w", pady=(0, px(6)))
         than.bind("<KeyPress>", self.go_phim)
         than.bind("<KeyRelease>", lambda e: self.go_phim(e) if e.keycode == 0x2C else None)      # Windows không báo lúc nhấn PrintScreen, chỉ báo lúc thả
         than.focus_set()
-        bang = self.tk.Frame(than, bg=NEN_BANG)
-        bang.pack(anchor="w", pady=px(4))
-        for i, c in enumerate(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") + ["F%d" % i for i in range(1, 13)]):
-            N(bang, c, lambda c=c: self.__dict__.update(giu=c), c == self.giu, width=2).grid(row=i // 9, column=i % 9, padx=1, pady=1)
-        bang = self.tk.Frame(than, bg=NEN_BANG)
-        bang.pack(anchor="w", pady=(0, px(4)))
-        for i, c in enumerate([k for k in PHIM_LE if k[:3] != "Num"]):
-            N(bang, c, lambda c=c: self.__dict__.update(giu=c), c == self.giu, width=8).grid(row=i // 5, column=i % 5, padx=1, pady=1)
-        to = "+".join([g for g in ("Ctrl", "Alt", "Shift") if g in self.phu] + ([self.giu] if self.giu else []))
-        duoc = ma_phim(to)
         h = hang()
-        N(h, "Dùng " + to if duoc else "Chọn thêm Ctrl, Alt hoặc Shift" if self.giu else "Chọn một phím", (lambda: self.luu_phim(to)) if duoc else (lambda: None), bool(duoc)).pack(side="left", padx=(0, px(5)))
-        N(h, "Bỏ phím", lambda: self.luu_phim("")).pack(side="left", padx=(0, px(5)))
-        N(h, "Quay lại", lambda: setattr(self, "chon", None), phu=True).pack(side="left")
+        N(h, "Hủy", lambda: setattr(self, "chon", None), phu=True).pack(side="left", padx=(0, px(5)))
+        N(h, "Bỏ phím", lambda: self.luu_phim(""), phu=True).pack(side="left")
 
     def go_phim(self, e):
-        """Người chơi nhấn thẳng tổ hợp phím muốn dùng."""
+        """Người chơi nhấn thẳng tổ hợp phím muốn dùng, hợp lệ là nhận luôn."""
         m, k = e.keycode, ""
+        if not self.chon or m in (16, 17, 18, 20, 91, 92):       # mới giữ Ctrl, Alt, Shift: chờ phím chính
+            return
+        if m in (27, 8):
+            self.chay(lambda: self.luu_phim("") if m == 8 else setattr(self, "chon", None))
+            return "break"
         if 48 <= m <= 57 or 65 <= m <= 90:
             k = chr(m)
         elif 0x70 <= m <= 0x7B:
             k = "F%d" % (m - 0x6F)
         else:
             k = next((t for t, ma in PHIM_LE.items() if ma == m), "")
-        if k:
-            self.giu, self.phu = k, {t for t, b in (("Ctrl", 4), ("Alt", 0x20000), ("Shift", 1)) if e.state & b}
-            self.chay(lambda: None)
+        to = "+".join([t for t, b in (("Ctrl", 4), ("Alt", 0x20000), ("Shift", 1)) if e.state & b] + [k])
+
+        def nhan():
+            self.loi = ""
+            if ma_phim(to):
+                self.luu_phim(to)
+            else:
+                self.loi = "Phím %s cần giữ kèm Ctrl, Alt hoặc Shift." % k if k else "Phím này không dùng được. Nhấn phím khác."
+        self.chay(nhan)
+        return "break"
 
     def mo_phim(self, v):
-        *phu, k = str((self.d.get("phim") or {}).get(v) or "").split("+")
-        self.chon, self.phu, self.giu, self.loi = v, set(phu), k, ""
+        self.chon, self.loi = v, ""
 
     def luu_phim(self, to):
         self.dat(phim={self.chon: to})
