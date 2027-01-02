@@ -1,7 +1,7 @@
 """Atlas của Flip. Tk chỉ nhận kết quả đã đọc, không chạm vào tiến trình game."""
 import ctypes,json,threading,time,tempfile
 from pathlib import Path
-from tui_atlas_luat import mui_ten,nhat,sang,hieu_luc,doi_khoa,phan_bat,PHAN_CHON,HO_THUONG,CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
+from tui_atlas_luat import khop_tim,tinh_buoc_nho,mui_ten,nhat,sang,hieu_luc,doi_khoa,phan_bat,PHAN_CHON,HO_THUONG,CHINH,MUC_HIEN,SO,bang_gia,cau_hinh,chu_div,chuan_bi,ho_quy,muc_hien,dong_phe,ghi_ritual,mau_diem,mod_exp,nhan_ngan,qua_day,xuat_duoc
 
 NEN="#010203"
 LOP=("canh","duong","cham","nhan","chu","noi","noi_chu")
@@ -183,15 +183,16 @@ class Ve:
             self.net(("giua",),"oval",(x-4*ti,y-4*ti,x+4*ti,y+4*ti),"noi",True,fill="#f1f1ed",outline="#101214")
         nhan_mui=[]
         nhan_buoc=[]
-        for m in mui:
+        for m in sorted(mui,key=lambda m:bool(m.get("bam"))):     # map đang bấm chọn vẽ sau cùng, nằm trên các đường khác
+            bam=m.get("bam")
             i=m["o"]
             x,y,p,q=m["x"],m["y"],m["u"],m["v"]
             e,k=x-p*14*co,y-q*14*co
             if not thang and tia["hien"]:
-                self.net(("t",i),"line",(w/2+p*9*ti,h/2+q*9*ti,e,k),"noi",True,fill=self.to("tia","#a9aaa6"),width=max(1,round(1.5*ti*tia["net"]/100)))
+                self.net(("t",i),"line",(w/2+p*9*ti,h/2+q*9*ti,e,k),"noi",True,fill=m["mau"] if bam else self.to("tia","#a9aaa6"),width=max(1,round((1.5 if not bam else 4)*ti*tia["net"]/100)))
 
-            self.net(("n",i),"polygon",(x,y,e-q*7*co,k+p*7*co,e+q*7*co,k-p*7*co),"noi",True,fill=self.to("mui",m["mau"]),outline="#101214")
-            so="%d bước"%m["buoc"]
+            self.net(("n",i),"polygon",(x,y,e-q*7*co,k+p*7*co,e+q*7*co,k-p*7*co),"noi",True,fill=m["mau"] if bam else self.to("mui",m["mau"]),outline="#101214")
+            so="đã thấy" if m.get("nho") else "%d bước"%m["buoc"]
             rong=self.rong(so,11*kb["co"]/100,kb["dam"])+16
             cao=26*ti*kb["co"]/100
             for f in (.56,.40,.71,.28,.82,.18):
@@ -257,10 +258,12 @@ class Ve:
         def kd(ng,m,n):
             """Màu, độ dày, đậm nhạt của đường thuộc một phần. Màu riêng của phần thắng màu chung."""
             q=K["dg_"+ng]
+            if ng=="tim" and m==cfg["mau_chon"]: return m,n*q["net"]/100,100      # map đang bấm chọn luôn giữ màu riêng
             return q["mau"] or K["duong"]["mau"] or m,n*q["net"]/100,q["nhat"]
         xem=[x for x in v["xem"] if x["di"] and K["dg_"+x["ly"][3]]["hien"]]
         them=[x for x in v["them"] if K["dg_"+x[3]]["hien"]]
-        di=[(x["di"],*kd(x["ly"][3],x["ly"][0],day)) for x in xem if len(x["di"])>1]+[(p,*kd(ng,m,day*1.6)) for _,m,p,ng in them if p and len(p)>1]
+        da_bam={x[0] for x in them if x[3]=="tim"}        # đường của nó vẽ bằng màu chọn, khỏi vẽ thêm màu thường
+        di=[(x["di"],*kd(x["ly"][3],x["ly"][0],day)) for x in xem if len(x["di"])>1 and tuple(x["t"]["xy"]) not in da_bam]+[(p,*kd(ng,m,day*1.6)) for _,m,p,ng in them if p and len(p)>1]
         if cfg["thang"]:
             dich={tuple(x["t"]["xy"]):kd(x["ly"][3],x["ly"][0],day) for x in xem}
             dich.update({o:kd(ng,m,day*1.6) for o,m,p,ng in them})
@@ -595,6 +598,8 @@ class Atlas:
         self.doi=None
         self.chon={}                                      # đích bấm trong bảng: tên mục thành (ô, màu)
         self.tuyen_rt=[]
+        from tui_atlas_tinh import NhoMap
+        self.nho=NhoMap(Path(__file__).parent/"cache"/"atlas_nho.json")      # map đã thấy, còn nhớ sau khi mở lại game
         self.tran=None
         self.hinh_tran=[]
         self.cfg_raw,self.cfg_cu=0,cau_hinh(None)
@@ -712,6 +717,21 @@ class Atlas:
         """Cửa sổ game để đọc. Mở từ trang cài đặt thì đọc cả khi game ở nền."""
         return self.m.m.game() if self.ngoai else self.m.m.truoc()
 
+    def nho_map(self,a):
+        """Nhớ map đang thấy và thêm vào a["nho"] các map khớp ô tìm mà game chưa nạp lại."""
+        cfg=self.hl
+        try:
+            self.nho.cap(a["nodes"],a["canh"])
+        except OSError as e:
+            self.loi(e)
+        if cfg["tim"] or cfg["tim_nd"] or cfg["tim_biome"]:
+            dich=self.data["dich"].get(cfg["ngon"],{})
+            def hop(t):
+                t["dich"]=[dich[x] for x in (t["ten"],*t["nd"]) if x in dich]
+                return bool(khop_tim(t,cfg))
+            a["nho"]=self.nho.tim(a,self.data,(cfg["tim"],tuple(cfg["tim_nd"]),tuple(cfg["tim_biome"]),cfg["ngon"]),hop)
+            tinh_buoc_nho(self.nho,a["nho"])
+
     def doc_tran(self,bo,dt,kh,a):
         """Conquerors nằm ngoài bảng Atlas nên đọc riêng, mỗi nửa giây."""
         cfg=self.hl
@@ -766,6 +786,7 @@ class Atlas:
                     a=bo.doc_bang(kh[2:])
                     loi=bo.loi
                     if a and self.bat():
+                        self.nho_map(a)
                         chuan_bi(a,self.hl,self.data,self.chuot(kh),self.dich_chon())
                         self.ghi_nk(a)
                     if self.guong:
@@ -811,6 +832,8 @@ class Atlas:
             self.anh=None
             self.hinh_tran=[]
             if self.guong: self.guong.nk.xoa()
+            try: self.nho.luu()
+            except OSError as e: self.loi(e)
             self.chay=False
 
     def xuat(self):

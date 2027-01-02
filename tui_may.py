@@ -2242,16 +2242,19 @@ class BangCot(Khung):
             b.configure(font=("Segoe MDL2 Assets", -px(12)), padx=px(4) - 4, pady=px(3) - 5, bg=NEN)
         self.n.update_idletasks()
         ds, chan, nhac = self.d.get("bang") or ((), "", "")
+        tong = len(ds)
+        if g["loc"]:                                           # 1: cột có thưởng đủ mức người chơi gõ; 2: thêm cột có rune đẹp
+            ds = tuple(x for x in ds if x[7] >= g["tu"] or g["loc"] == 2 and any(d >= g["dep"] for _, d in x[3]))
         hg = tk.Frame(self.f, bg=NEN)
         hg.pack(fill="x")
         tk.Frame(hg, bg=NEN, width=self.n.winfo_reqwidth() + 4, height=self.n.winfo_reqheight()).pack(side="right")
         L(hg, "Rune trên map", VANG, 13, True).pack(side="left")
-        L(hg, "%d cột" % len(ds), MO, 11).pack(side="left", padx=(8, 0))
+        L(hg, "%d/%d cột  •  %stừ %g div" % (len(ds), tong, "rune đẹp hoặc " if g["loc"] == 2 else "", g["tu"]) if g["loc"] else "%d cột" % tong, MO, 11).pack(side="left", padx=(8, 0))
         o = tk.Frame(self.f, bg=NEN)
         o.pack(fill="x")
         cot = [0, 1, 2] + ([3] if any(x[5] and x[7] >= g["tu"] for x in ds[:g["dai"]]) else [])
         for i, t in enumerate(("Quả", "Wave", "Rune lan được", "Thưởng")):
-            if i in cot:
+            if ds and i in cot:
                 L(o, t, MO, 11).grid(row=0, column=i, sticky="w", padx=(0, px(12)))
         for n, (so, tt, wave, rune, chon, mon, gia, div) in enumerate(ds[:g["dai"]], 1):
             mo = tt in ("✓", "không nối")
@@ -2273,6 +2276,8 @@ class BangCot(Khung):
                 f.grid(row=n, column=3, sticky="ew", padx=(0, px(4)))
                 L(f, gia, g["noi_mau"] if div >= g["noi"] else g["gia"], 12, div >= g["noi"]).pack(side="left")
                 L(f, "  " + (mon if len(mon) < 27 else mon[:25] + "…"), MO, 11).pack(side="left")
+        if not ds:
+            L(self.f, "Chưa có cột nào đạt mức đã đặt", MO).pack(anchor="w")
         if len(ds) > g["dai"]:
             L(self.f, "và %d cột nữa" % (len(ds) - g["dai"]), MO, 11).pack(anchor="w")
         if chan:

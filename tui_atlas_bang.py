@@ -2,7 +2,7 @@
 import threading,time
 import tkinter as tk
 from tkinter import colorchooser
-from tui_atlas_luat import chuan_bi,hieu_luc,phan_bat,doi_phan,doi_khoa,PHAN,KIEU_PHAN,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
+from tui_atlas_luat import chu_buoc,loi_tim,chuan_bi,hieu_luc,phan_bat,doi_phan,doi_khoa,PHAN,KIEU_PHAN,ds_hideout,dong_hideout,FALLEN,HO_THUONG,BUOC,CHINH,KIEU,KIEU_COT,kieu_goc,MAP_GOC,MUC_HIEN,SO,TRONG_SO,cau_hinh,chu_div,dong_phe,ds_ho,duong,goi_mon,khop_mon,ho_quy,muc_hien,goi_y,ket_qua,mang,nhan_ngan,ten_muc,tuyen_ritual,xep_tuyen
 from tui_so import GoSo
 
 NEN,NEN2,NUT,CHU,MO,VANG,XANH="#131c23","#1b262f","#273541","#e8edf1","#93a3b0","#ffe5ac","#7fd8c4"
@@ -243,6 +243,9 @@ class Bang:
         self.N(h,("▾ " if loc else "▸ ")+"Lọc theo biome, nội dung"+("  (%d)"%n if (n:=len(c["tim_nd"])+len(c["tim_biome"])) else ""),lambda:(self.mo_ra.symmetric_difference_update({"loc"}),self.lai())).pack(side="left")
         gy.pack(fill="x")
         self.L(self.f,"Gõ tên map hoặc nội dung rồi bấm một kết quả để vẽ đường tới đó. Tìm nhiều thứ thì cách nhau bằng dấu phẩy.",MO,wraplength=600).pack(anchor="w")
+        h=self.H()
+        self.mau(h,c["mau_chon"],lambda m:self.luu(mau_chon=m)).pack(side="left",padx=(0,6))
+        self.L(h,"Màu đường tới map bạn bấm chọn").pack(side="left")
         e.focus_set()
         def lam():
             a=self.a
@@ -261,19 +264,20 @@ class Bang:
                 if loc: self.luoi(o,[(" %s  %d"%(self.at.dich(n),dem.get(n,0)),lambda n=n:self.doi_ds("tim_nd",n),n in c["tim_nd"],n) for n in ten])
                 if not a: self.cho(o,"kết quả")
                 if a and (c["tim"] or c["tim_nd"] or c["tim_biome"]):
-                    self.L(o,"%d map khớp, gần nhất trước. Bấm để vẽ đường tới đó."%len(kq) if kq else "Không có map chưa xong nào khớp trong vùng Atlas đã tải.",VANG,True).pack(anchor="w",pady=(6,0))
+                    self.L(o,loi_tim(a,c,kq),VANG,True,wraplength=640).pack(anchor="w",pady=(6,0))
+                if kq: self.luoi(o,[(("✓  " if c["tim_gan"]==v else "     ")+"Xếp theo: "+s,lambda v=v:self.luu(tim_gan=v),c["tim_gan"]==v) for v,s in XEP_TIM],2)
                 for b,t in kq[:40]:
                     self.dong_map(o,b,t)
             kq=ket_qua(a,c) if a and phan_bat(c,"Tìm map") else []
             gan=tuple((b,t["xy"],t["ten"],tuple(t["nd"])) for b,t in kq)
-            return (tuple(sorted(dem.items())),tuple(sorted(bi.items())),tuple(c["tim_nd"]),tuple(c["tim_biome"]),c["tim"],gan,bool(a) or self.at.lydo,self.at.chon.get("tim")),ve
+            return (tuple(sorted(dem.items())),tuple(sorted(bi.items())),tuple(c["tim_nd"]),tuple(c["tim_biome"]),c["tim"],c["tim_gan"],gan,bool(a) or self.at.lydo,self.at.chon.get("tim")),ve
         self.khoi(lam)
 
     def dong_map(self,o,b,t):
         """Một kết quả tìm: bấm để vẽ đường tới map đó, bấm lại để bỏ."""
         xy=tuple(t["xy"])
-        self.N(o,"%s   %s   %s"%("%d map"%b if b>=0 else "chưa có đường",self.at.dich(t["ten"]),", ".join(map(self.at.dich,t["nd"]))),
-            lambda:self.chon_dich("tim",xy,"#7fd8c4"),self.at.chon.get("tim",(None,))[0]==xy,anchor="w").pack(fill="x",pady=1)
+        self.N(o,"%s   %s   %s"%(chu_buoc(b,t),self.at.dich(t["ten"]),", ".join(map(self.at.dich,t["nd"]))),
+            lambda:self.chon_dich("tim",xy,self.cfg["mau_chon"]),self.at.chon.get("tim",(None,))[0]==xy,anchor="w").pack(fill="x",pady=1)
 
     def doi_ds(self,k,v):
         ds=self.cfg[k]
@@ -786,7 +790,7 @@ class Bang:
         for k,ten in (("co","Cỡ chung"),("dam","Độ đậm chung")):
             self.L(h,ten,VANG,True).pack(side="left",padx=(0,4))
             self.dem(h,k,c[k],*SO[k][1:],lambda v,k=k:self.luu(**{k:v}),"%%, từ %d tới %d    "%SO[k][1:],"left")
-        self.N(self.H(),"Đưa cỡ, màu, độ đậm và nét của mọi phần về ban đầu",lambda:self.luu(co=SO["co"][0],dam=SO["dam"][0],mau_canh=MAU_CANH,kieu=cau_hinh(None)["kieu"])).pack(side="left")
+        self.N(self.H(),"Đưa cỡ, màu, độ đậm và nét của mọi phần về ban đầu",lambda:self.luu(co=SO["co"][0],dam=SO["dam"][0],mau_canh=MAU_CANH,mau_chon=cau_hinh(None)["mau_chon"],kieu=cau_hinh(None)["kieu"])).pack(side="left")
         h=self.H(pady=(14,2))
         self.N(h,"Tắt cài đặt nâng cao" if c["nang_cao"] else "Cài đặt nâng cao",lambda:self.luu(nang_cao=not c["nang_cao"]),c["nang_cao"]).pack(side="left",padx=(0,6))
         self.N(h,"Báo lỗi",lambda:self.mo("Trạng thái")).pack(side="left",padx=(0,6))
@@ -896,6 +900,9 @@ def atlas_mau(d,w,h,cao):
     return {"nodes":ra,"canh":[(0,i,0,i+1,0) for i in range(4)],"wh":(w,h),"cao":cao,"che":[],"zoom":1.5,"tau":[],"nguoi":None,"ritual":None,"bug_ho":{}}
 
 
+XEP_TIM=(False,"Ít bước nhất"),(True,"Gần chỗ đang đứng")
+
+
 class Thanh:
     """Thanh tìm map tự hiện trên đầu màn hình khi mở Atlas. Kéo chữ "Tìm map" để dời."""
     def __init__(self,at):
@@ -983,7 +990,7 @@ class Thanh:
             self.bien.set(self.at.cfg["tim"])
         a=self.at.anh and self.at.anh[1]
         chon=self.at.chon.get("tim",(None,))[0]
-        ky=id(a),chon,cfg["tim"],cfg["ngon"],self.at.chon.get("hide"),cfg["ho_bao"],cfg["ho_div"],cfg["ho_ds"],cfg["ho_xa"],cfg["ho_duong"],cfg["tam_map"],tuple(cfg["phan"].values())
+        ky=id(a),chon,cfg["tim"],cfg["tim_gan"],cfg["mau_chon"],cfg["ngon"],self.at.chon.get("hide"),cfg["ho_bao"],cfg["ho_div"],cfg["ho_ds"],cfg["ho_xa"],cfg["ho_duong"],cfg["tam_map"],tuple(cfg["phan"].values())
         if a and ky!=self.ky:
             self.ky=ky
             self.ve(a,cfg,chon)
@@ -1004,9 +1011,9 @@ class Thanh:
         dich=self.at.dich
         ho=[] if not cfg["ho_ds"] else ds_hideout(a,cfg=cfg) if cfg["ho_duong"] else ds_ho(a,cfg)
         ho_chon=self.at.chon.get("hide",(None,))[0]
-        noi=(("%d map khớp, gần nhất trước. Bấm để vẽ đường tới đó."%len(kq) if kq else "Không có map chưa xong nào khớp trong vùng Atlas đã tải.") if tim else "",
-            [(("%d map"%b if b>=0 else "chưa có đường")+"   "+dich(t["ten"])+("   "+", ".join(map(dich,t["nd"])) if t["nd"] else ""),tuple(t["xy"]),tuple(t["xy"])==chon) for b,t in kq[:6]],
-            [(("★ " if ho_quy(t,cfg) else "")+dong_hideout(b,t),tuple(t["xy"]),tuple(t["xy"])==ho_chon) for b,t in ho],len(ho))
+        noi=(loi_tim(a,cfg,kq) if tim else "",
+            [(chu_buoc(b,t)+"   "+dich(t["ten"])+("   "+", ".join(map(dich,t["nd"])) if t["nd"] else "")+("   · ở xa" if t.get("nho") else ""),tuple(t["xy"]),tuple(t["xy"])==chon) for b,t in kq[:6]],
+            [(("★ " if ho_quy(t,cfg) else "")+dong_hideout(b,t),tuple(t["xy"]),tuple(t["xy"])==ho_chon) for b,t in ho],len(ho),cfg["tim_gan"],cfg["mau_chon"])
         if noi==getattr(self,"noi",None): return
         self.noi=noi
         for v in self.o.winfo_children(): v.destroy()
@@ -1026,8 +1033,15 @@ class Thanh:
                 khung.insert("end","\n")
                 nut.bind("<MouseWheel>",lambda e:khung.yview_scroll(-1 if e.delta>0 else 1,"units"))
         if khung is not self.o: khung.configure(state="disabled")
-        if noi[0]: tk.Label(self.o,text=noi[0],bg=NEN2,fg=MO,font=self.F(9),anchor="w").pack(fill="x")
+        if noi[0]: tk.Label(self.o,text=noi[0],bg=NEN2,fg=MO,font=self.F(9),anchor="w",justify="left",wraplength=round(440*self.co/100)).pack(fill="x")
         else: tk.Frame(self.o,bg=NEN2,height=1).pack()
+        if noi[1]:
+            g=tk.Frame(self.o,bg=NEN2)
+            g.pack(fill="x",pady=(2,4))
+            tk.Label(g,text="Xếp theo",bg=NEN2,fg=MO,font=self.F(9)).pack(side="left",padx=(0,6))
+            for v,s in XEP_TIM:
+                b=cfg["tim_gan"]==v
+                tk.Button(g,text=("✓ " if b else "")+s,command=lambda v=v:self.at.luu(tim_gan=v),bg=XANH if b else NUT,fg=NEN if b else CHU,bd=0,padx=8,font=self.F(9),cursor="hand2",takefocus=0).pack(side="left",padx=(0,5))
         for s,xy,b in noi[1]:
-            tk.Button(self.o,text=s,command=lambda xy=xy,b=b:self.at.chon.pop("tim",None) if b else self.at.chon.update(tim=(xy,XANH)),bg=XANH if b else NUT,fg=NEN if b else CHU,bd=0,
+            tk.Button(self.o,text=s,command=lambda xy=xy,b=b:self.at.chon.pop("tim",None) if b else self.at.chon.update(tim=(xy,cfg["mau_chon"])),bg=cfg["mau_chon"] if b else NUT,fg=NEN if b else CHU,bd=0,
                 anchor="w",padx=8,font=self.F(10),cursor="hand2",takefocus=0).pack(fill="x",pady=(0,3))

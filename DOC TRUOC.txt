@@ -332,6 +332,14 @@ BẢN 18.25
 - Thêm ghi chú bản quyền trong mã nguồn và mục giấy phép sử dụng tool ở cuối tài liệu này.
 - Bản chia sẻ tự kiểm tra mã có khớp bản chính thức trên GitHub không, báo nếu file bị sửa khác (phòng bản bị chèn thêm).
 
+BẢN 18.26
+- Atlas: tool tự nhớ các map đã thấy. Mở lại game vẫn tìm ra map ở xa, kèm số bước và mũi tên chỉ hướng. Chỉ nhớ từ bản này, nên hãy kéo Atlas qua chỗ map đó một lần.
+- Tìm map: mỗi kết quả ghi số bước, chọn xếp theo ít bước nhất hoặc gần chỗ đang đứng.
+- Tìm map: bấm vào một kết quả thì đường và mũi tên tới map đó đổi màu. Bấm Mở rộng để chọn màu khác.
+- Bảng Rune trên map có 3 cách hiện: tất cả, chỉ thưởng cao, rune đẹp hoặc thưởng cao. Mức divine và mức điểm đều gõ được.
+- Sửa: trang Bảng rune mọc thêm ô màu thừa mỗi lần bấm, và ô màu không đổi theo màu vừa chọn.
+- Các phần này chưa thử đầy đủ trong game thật. Thấy sai thì báo lại cho tác giả.
+
 GIẤY PHÉP TOOL (PHẦN CỦA TÁC GIẢ)
 Tổng hợp PoE © 2026-2027 Onehandbadluck. Bản quyền thuộc tác giả.
 Bạn được dùng tool miễn phí cho mục đích cá nhân và nhận bản cập nhật qua kênh chính thức.

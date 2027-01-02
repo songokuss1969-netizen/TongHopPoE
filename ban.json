@@ -1,11 +1,25 @@
 {
- "ban": "18.25",
+ "ban": "18.26",
  "moi": [
-  "Bảo mật: key YouTube, Gemini, Claude nay được mã hóa gắn theo tài khoản Windows của máy (file khoa.bin). Lần mở đầu tự chuyển từ khoa.txt rồi xóa bản cũ. Chép file sang máy khác không đọc được key.",
-  "Thêm ghi chú bản quyền trong mã nguồn và mục giấy phép sử dụng tool ở cuối tài liệu này.",
-  "Bản chia sẻ tự kiểm tra mã có khớp bản chính thức trên GitHub không, báo nếu file bị sửa khác (phòng bản bị chèn thêm)."
+  "Atlas: tool tự nhớ các map đã thấy. Mở lại game vẫn tìm ra map ở xa, kèm số bước và mũi tên chỉ hướng. Chỉ nhớ từ bản này, nên hãy kéo Atlas qua chỗ map đó một lần.",
+  "Tìm map: mỗi kết quả ghi số bước, chọn xếp theo ít bước nhất hoặc gần chỗ đang đứng.",
+  "Tìm map: bấm vào một kết quả thì đường và mũi tên tới map đó đổi màu. Bấm Mở rộng để chọn màu khác.",
+  "Bảng Rune trên map có 3 cách hiện: tất cả, chỉ thưởng cao, rune đẹp hoặc thưởng cao. Mức divine và mức điểm đều gõ được.",
+  "Sửa: trang Bảng rune mọc thêm ô màu thừa mỗi lần bấm, và ô màu không đổi theo màu vừa chọn.",
+  "Các phần này chưa thử đầy đủ trong game thật. Thấy sai thì báo lại cho tác giả."
  ],
  "nhat_ky": [
+  [
+   "18.26",
+   [
+    "Atlas: tool tự nhớ các map đã thấy. Mở lại game vẫn tìm ra map ở xa, kèm số bước và mũi tên chỉ hướng. Chỉ nhớ từ bản này, nên hãy kéo Atlas qua chỗ map đó một lần.",
+    "Tìm map: mỗi kết quả ghi số bước, chọn xếp theo ít bước nhất hoặc gần chỗ đang đứng.",
+    "Tìm map: bấm vào một kết quả thì đường và mũi tên tới map đó đổi màu. Bấm Mở rộng để chọn màu khác.",
+    "Bảng Rune trên map có 3 cách hiện: tất cả, chỉ thưởng cao, rune đẹp hoặc thưởng cao. Mức divine và mức điểm đều gõ được.",
+    "Sửa: trang Bảng rune mọc thêm ô màu thừa mỗi lần bấm, và ô màu không đổi theo màu vừa chọn.",
+    "Các phần này chưa thử đầy đủ trong game thật. Thấy sai thì báo lại cho tác giả."
+   ]
+  ],
   [
    "18.25",
    [
@@ -191,12 +205,6 @@
     "Thêm cảnh báo: Radar, Runecraft Helper, Auto Flask và chế độ Party đọc bộ nhớ game, Auto Flask còn tự bấm phím. Dùng có thể bị khóa tài khoản. Các phần này tắt sẵn.",
     "Sửa các câu giới thiệu cũ ghi sai là tool không đụng vào game."
    ]
-  ],
-  [
-   "18.6",
-   [
-    "Mức \"Chỉ tính đồ từ x div\" nhập bằng số, nằm trong Cài đặt của Profit map."
-   ]
   ]
  ],
  "tep": {
@@ -204,11 +212,11 @@
   "dangbuild.js": "25178446b19841bb2b2a74769080cc5257b63d172554adb6eb434d25905bf4c7",
   "tu_flip.py": "3c28940d99c55a9905871ea7a90b1bfe117f50608482e2ab61ba0e7218bd4f98",
   "tui_guong.py": "c3df27cd880d69dc8b560131d27ebc5e5d70b9f3f70ba24e6e77ae40d24f7ab0",
-  "tui_atlas.py": "31b1fed9b150b54c0044314ee7bc6aeb3dba733a12a474957cab969b1f3f48c6",
+  "tui_atlas.py": "c9d35e80a51ebaeb6e9d4c6aa2effd18c9b96fd51bed6e76fbd5416dafaa7440",
   "tui_atlas_doc.py": "1fcfb1b8a268c9541ed57ec7f181aab8f9aeda5ccef13a5449e5508b8df6f9f2",
-  "tui_atlas_tinh.py": "ea274346eedda55024bd21a45b636fec3f23506ab796fd5f4c49110778f5aad0",
-  "tui_atlas_luat.py": "c10594a0bb0e1ec4e2fd320dc817337421aff9c2a266480c3a344332f8d18475",
-  "tui_atlas_bang.py": "f823ea1bac7d607cb593d096700c3adca2a4be1a1d58549e2fd4e5e3486a19ff",
+  "tui_atlas_tinh.py": "653bcd9500c1828262fd56d774ed394e994ec12a985e29cf79e393a0e2418cff",
+  "tui_atlas_luat.py": "87226ad5b19b29b697be01a1b17ba62c6f6d46d2ef9225f84c101b2e737d13fe",
+  "tui_atlas_bang.py": "af7d7c9b605d7c005fd30389c3b33b72ba28d939dcb69441b5165f917b4ea2f7",
   "tui_atlas_tran.py": "a25be001456d7ec9192036ac257c650ae90396acf5649f29d23ef0fd0444639d",
   "tui_atlas_hinh.json": "2bd92876a8e850ed3749990d5cb67823bc7cbb94c338697372e9ec2a9cc6175c",
   "tui_atlas_ten.json": "07a3d8a6c9e7f40f74a9539288e4d16c8dd5e2a2a3d62ef9da1740913cfc6a6a",
@@ -221,7 +229,7 @@
   "tui_so.py": "ea45f722bc44fc4437630d06996a6fc8f13a8b6d3cbbe5baeaaa081fdad11b47",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "4db25cb9ace797422956d3773391073c3d2883ad5db3a67cab3a328333294496",
+  "flip_poe2.py": "f8691e354c68466f8f154867f900df3442e96e080b2433a3c19d01bd27e62df2",
   "overlay.py": "bf74b61853136ef7385a8422c51b2341fa4c0e7f913dfcd83fe4ac21062467c4",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "7a0b4abde07bf8116e3c225d3a67d512848c58b7882cf17238f38a324aac5276",
@@ -239,7 +247,7 @@
   "taisan.js": "a09623886280fe03b097f6929496db9542808eadfa211506b601dc13be863efa",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "785f1503bd815382d886ef90150fe2f59e98990ee908653c1c87e9ff1482df03",
+  "tui_may.py": "30a46e1dbcd15892d39ada30fec8ecdb66712534fcebe79c943e1afa081e5866",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -248,7 +256,7 @@
   "tui_gia.py": "fcbcae57ba81e5e11effcbc61fe835b1ddfd3a2927a77c7adf03c015495db7c4",
   "tui_link.py": "4c03061093029b8277c60a3d24bcfcfb95cb86d7c3fe6cb890fee28088b81412",
   "tui_link_tu.py": "57599454fe30be685e6c08d0ea83206845a98e987f0aa937781cd59d0244db2e",
-  "tui_rune.py": "5bb3f8434544bce2eac1a020426af638c2f2dc15c25f5393f925a86193349475",
+  "tui_rune.py": "6eb1674dfefdb2166bd93311fced48253affc42004660177c5ac0ec6c2b8e34e",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
   "caidatlop.js": "28f5a5ed855c5a195cbe28187e1dc9b9ab5a084c7222effee7d1becaa6ee9a69",
@@ -278,7 +286,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "8ea40741bb903c85eb647d597cebfef6c84556136b4278431df771bae30ddc38",
+  "DOC TRUOC.txt": "f409a0ed6896133fc7d4625d32c8616325bd2ce5c592b25eab58e066205204aa",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

@@ -1884,7 +1884,8 @@ def o_phim(b,than,L,N,hang,ma):
 
 
 # Bảng Rune trên map: {khóa: (tên, mặc định, nhỏ nhất, lớn nhất, đơn vị)}
-DS_SO = {"tu":("Hiện thưởng từ",1,0,1000,"divine, gõ 0 là hiện hết"),
+DS_SO = {"tu":("Mức thưởng từ",1,0,1000,"divine, gõ 0 là hiện hết"),
+         "dep":("Rune đẹp từ",25,1,100,"điểm, theo trang Điểm rune"),
          "noi":("Tô nổi từ",1,0,1000,"divine"),
          "co":("Cỡ chữ",100,60,250,"%, từ 60 tới 250"),
          "mo":("Độ đậm của bảng",85,30,100,"%, từ 30 tới 100"),
@@ -1897,7 +1898,7 @@ def cau_hinh_ds(q):
     """Cài đặt của bảng Rune trên map, luôn đủ khóa với giá trị dùng được."""
     from tui_wisp import mau
     q = q if isinstance(q,dict) else {}
-    r = {"diem":q.get("diem") is not False}
+    r = {"diem":q.get("diem") is not False,"loc":q["loc"] if type(q.get("loc")) is int and 0<q["loc"]<3 else 0}      # loc 0 mọi cột, 1 đủ mức thưởng, 2 rune đẹp hoặc đủ mức thưởng
     for k,(_,mac,a,b,_) in DS_SO.items():
         v = q.get(k)
         v = min(b,max(a,v)) if type(v) in (int,float) and v==v else mac
@@ -1920,12 +1921,17 @@ def bang_ds(b,than,L,N,hang,px,d):
     h = hang()
     N(h,"Bật" if cfg["diem"] else "Tắt",lambda v=not cfg["diem"]:dat(diem=v),cfg["diem"],width=3).pack(side="left",padx=(0,px(8)))
     L(h,"Ghi điểm cạnh tên rune").pack(side="left")
-    L(than,"Giá thưởng trong bảng","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
+    L(than,"Hiện những cột nào","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
+    h = hang()
+    for v,t in enumerate(("Tất cả","Chỉ thưởng cao","Rune đẹp hoặc thưởng cao")):
+        N(h,("✓  " if v==cfg["loc"] else "")+t,lambda v=v:dat(loc=v),v==cfg["loc"]).pack(side="left",padx=(0,px(8)))
     so("tu")
+    so("dep")
+    L(than,("Cột nào cũng hiện, thưởng thấp hơn mức này thì không ghi giá.","Cột có thưởng thấp hơn mức này bị ẩn hẳn khỏi bảng.","Chỉ hiện cột có rune đẹp, hoặc có thưởng đủ mức. Cột còn lại bị ẩn.")[cfg["loc"]],"#9eb1bf",12).pack(anchor="w")
     so("noi")
     L(than,"Màu","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
     L(than,"Bấm vào tên để đổi màu.","#9eb1bf",12).pack(anchor="w")
-    luoi = b.tk.Frame(than,bg=than.cget("bg"))
+    luoi = b.tao_o(b.tk.Frame,than,bg=than.cget("bg"))         # tao_o: vẽ lại thì dùng lại ô cũ, không sinh ô thừa
     luoi.pack(fill="x")
     for i,(k,(ten,_)) in enumerate(DS_MAU.items()):
         def doi(k=k):
@@ -1933,9 +1939,9 @@ def bang_ds(b,than,L,N,hang,px,d):
             v = colorchooser.askcolor(cfg[k],parent=b.f.winfo_toplevel())[1]
             if v:
                 dat(**{k:v})
-        h = b.tk.Frame(luoi,bg=than.cget("bg"))
+        h = b.tao_o(b.tk.Frame,luoi,bg=than.cget("bg"))
         h.grid(row=i//2,column=i%2,sticky="w",padx=(0,px(14)),pady=px(2))
-        b.tk.Frame(h,bg=cfg[k],width=px(24),height=px(24),highlightthickness=1,highlightbackground="#4a5864").pack(side="left",padx=(0,px(6)))
+        b.tao_o(b.tk.Frame,h,bg=cfg[k],width=px(24),height=px(24),highlightthickness=1,highlightbackground="#4a5864").pack(side="left",padx=(0,px(6)))
         N(h,ten,doi).pack(side="left")
     L(than,"Khung bảng","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
     for k in ("co","mo","dai"):

@@ -38,7 +38,7 @@ TRONG_SO = {"+25% Tribute":10,"+Favours":25,"+Free Reroll":20,"+Monster Packs":2
 
 # Năm khóa đầu giữ như bản cũ. "xong", "khoa", "mo" là ẩn.
 MAC = {"xong":True,"khoa":False,"mo":False,"canh":False,"diem":False,"nd":True,"debug":False,
-    "bien":True,"the":True,"duong":True,"muiten":True,"tim_duong":True,"unique":False,"lineage":False,"arbiter":False,
+    "bien":True,"the":True,"duong":True,"muiten":True,"tim_duong":True,"tim_gan":False,"unique":False,"lineage":False,"arbiter":False,
     "vung":True,"tau":True,"bien_trong":True,"ritual":True,"ritual_bang":True,"ho_duong":True,"ho_xa":True,"ho_ds":True,"hideout":True,"hideout_bug":True,
     "tran":True,"tran_bang":False,"doi":True,"tuyen":True,"tuyen_mo":False,"so_node":False,
     "thanh":True,"icon":True,"phe":False,"ho_bao":True,"nang_cao":False,"phe_gon":True,"nhat_ky":False,"thang":False}
@@ -213,6 +213,7 @@ def cau_hinh(q):
     r["ban"]=BAN
     r["ngon"]=chu(q.get("ngon"),30)
     r["mau_canh"]=mau(q.get("mau_canh"),"#bda673")
+    r["mau_chon"]=mau(q.get("mau_chon"),"#39ff14")          # đường tới map đã bấm trong kết quả tìm
     b=q.get("mau_biome")
     r["mau_biome"]={chu(k):mau(v,"") for k,v in list(b.items())[:60] if chu(k) and mau(v,"")} if isinstance(b,dict) else {}
     return r
@@ -310,7 +311,43 @@ def ket_qua(a,cfg):
             p=duong(tuple(t["xy"]),truoc,nguon)
             if not cfg["tam_map"] or p and len(p)-1<=cfg["tam_map"]:
                 ra.append((len(p)-1 if p else -1,t))
-    return sorted(ra,key=lambda x:(x[0]<0,x[0],x[1]["ten"],x[1]["xy"]))
+    ra+=[(t.get("buoc",-1),t) for t in nho_khop(a,cfg)]
+    u,v=a.get("nguoi") or (a["wh"][0]/2,a["wh"][1]/2)
+    gan=(lambda t:(t["x"]-u)**2+(t["y"]-v)**2 if t.get("huong",True) else 1e18) if cfg["tim_gan"] else lambda t:0
+    return sorted(ra,key=lambda x:(gan(x[1]),x[0]<0,x[0],x[1]["ten"],x[1]["xy"]))
+
+
+def nho_khop(a,cfg):
+    """Map khớp ô tìm đã thấy trước đây mà game chưa nạp lại, theo đúng giới hạn số bước."""
+    return [t for t in a.get("nho",()) if khop_tim(t,cfg) and (not cfg["tam_map"] or 0<=t.get("buoc",-1)<=cfg["tam_map"])]
+
+
+def tinh_buoc_nho(nho,ds):
+    """Ghi số bước cho các map đã thấy trước đây, đi theo các map và đường nối đã nhớ."""
+    if not ds or not nho.nay: return
+    if getattr(nho,"mang",(None,))[0]!=nho.lan:
+        o=nho.nay[1]
+        nguon={k for k,v in list(o.items()) if v[2]=="Mở"}
+        cut={k for k,v in list(o.items()) if v[2]=="Khóa cổng" or v[0].lower()=="ritualleagueboss" and v[2]!="Xong"}
+        nho.mang=nho.lan,lan(do_thi(nho.nay[2]),nguon,(),cut),nguon
+    for t in ds:
+        p=duong(tuple(t["xy"]),*nho.mang[1:])
+        t["buoc"]=len(p)-1 if p else -1
+
+
+def chu_buoc(b,t):
+    return "%d bước"%b if b>=0 else "chưa rõ số bước" if t.get("nho") else "chưa có đường"
+
+
+def loi_tim(a,cfg,kq):
+    """Câu tóm tắt dưới ô tìm."""
+    xa=sum(bool(t.get("nho")) for _,t in kq)
+    if kq:
+        s="%d map khớp. Số bước tính từ map mở được gần nhất."%len(kq)
+        return s+(" %d map ở xa game chưa nạp lại, kéo Atlas theo mũi tên để tới."%xa if xa else " Bấm để vẽ đường tới đó.")
+    an=cfg["tam_map"] and sum(t["tt"]!="Xong" and bool(khop_tim(t,cfg)) and not an_ho_xa(a,t,cfg) for t in a["nodes"])
+    if an: return "%d map khớp nhưng chưa có đường hoặc xa hơn %d bước. Bấm Mở rộng → Chỉ đường → Hiện tất cả."%(an,cfg["tam_map"])
+    return "Chưa thấy map nào khớp. Game chỉ nạp vùng đã kéo tới, hãy kéo Atlas ra xung quanh."
 
 
 def goi_y(s,d,dich,n=8):
@@ -486,12 +523,12 @@ def mui_ten(ds,w,h,xa,le=22,lech=(0,0)):
             continue
         dx,dy=px-w/2,py-h/2
         k=((dx*2/w)**2+(dy*2/h)**2)**.5
-        if xa and k>xa and not co_thuong(t):
+        if xa and k>xa and not co_thuong(t) and not t.get("nho"):
             continue
         ten=x["ten"] if x["ly"][1]=="Tìm map" else x["ly"][1]
         k=min((w/2-le)/abs(dx) if dx else 1e9,(h/2-le)/abs(dy) if dy else 1e9)
         d=(dx*dx+dy*dy)**.5
-        ra.append(dict(o=tuple(t["xy"]),ten=ten,mau=x["ly"][0],buoc=x["buoc"],x=w/2+dx*k,y=h/2+dy*k,u=dx/d,v=dy/d))
+        ra.append(dict(o=tuple(t["xy"]),ten=ten,mau=x["ly"][0],bam=bool(x.get("bam")),buoc=x["buoc"],nho=bool(t.get("nho")) and t.get("buoc",-1)<0,x=w/2+dx*k,y=h/2+dy*k,u=dx/d,v=dy/d))
     return ra
 
 
@@ -907,7 +944,7 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         p=duong(tuple(o),truoc,nguon)
         if tuple(o) in ds and not an_ho_xa(a,ds[tuple(o)],cfg) and ds[tuple(o)]["tt"]!="Xong" and (not cfg["tam_map"] or p and len(p)-1<=cfg["tam_map"]):
             ng=(ng or ["muc"])[0]
-            them.append((tuple(o),cfg["kieu"]["dg_"+ng]["mau"] or m,p,ng))
+            them.append((tuple(o),cfg["mau_chon"] if ng=="tim" else cfg["kieu"]["dg_"+ng]["mau"] or m,p,ng))
     hien={(x[0]>>4,x[1]>>4) for x in a.get("tau",()) if x[2]}
     suong={}
     for x in a.get("tau",()):
@@ -915,9 +952,17 @@ def chuan_bi(a,cfg,d,chuot=None,chon=()):
         if k not in hien and tuple(x[:2]) in ds:
             suong.setdefault(k,tuple(x[:2]))
     dich_mui=[x for x in xem if x["ly"]] if cfg["muiten"] and not rieng else []
+    bam={tuple(o) for o,_,*ng in chon if (ng or ["muc"])[0]=="tim"}
+    dich_mui=[dict(x,bam=True,ly=(cfg["mau_chon"],*x["ly"][1:])) if tuple(x["t"]["xy"]) in bam else x for x in dich_mui]
+    if phan_bat(cfg,"Chỉ đường") and not rieng:               # map đã thấy mà game chưa nạp: chỉ có mũi tên, chưa biết số bước
+        for t in sorted(nho_khop(a,cfg),key=lambda t:(t.get("buoc",-1)<0,t.get("buoc",-1)))[:40]:
+            o,fa=tuple(t["xy"]),cfg["tim"]==FALLEN
+            if t["huong"] and (o in bam or cfg["muiten"] and (fa or cfg["tim_duong"])):
+                ng="muc" if fa else "tim"
+                dich_mui.append(dict(t=t,ten=t["ten"],bam=o in bam,ly=(cfg["mau_chon"] if o in bam else cfg["kieu"]["dg_"+ng]["mau"] or ("#ffce59" if fa else "#ffffff"),"Fallen Skies" if fa else "Tìm map",0,ng),noi=True,buoc=max(0,t.get("buoc",-1)),di=None))
     xa_mui=0 if cfg["tam_map"] else cfg["muiten_xa"]
     a["ve"]=dict(ds=ds,xem=xem,du=du,rieng=rieng,vung=vu,map_nhom=map_nhom,dich_mui=dich_mui,xa_mui=xa_mui,mui=mui_ten(dich_mui,w,h,xa_mui),
-        them=them,suong=suong,dich=dich,nhom_quan=nhom,muon=muon)
+        them=them,bam=bam,suong=suong,dich=dich,nhom_quan=nhom,muon=muon)
     return a["ve"]
 
 
@@ -952,7 +997,7 @@ def dong_phe(p):
 
 def xuat_duoc(a):
     """Bản ghi để gửi đi: bỏ phần tính thêm và tên chủ hideout."""
-    r={k:v for k,v in a.items() if k not in ("ve","mang","du_doan","bug_ho")}
+    r={k:v for k,v in a.items() if k not in ("ve","mang","du_doan","bug_ho","nho")}
     r["nodes"]=[{k:v for k,v in t.items() if k not in ("chu","dich","gia_ho")} for t in a["nodes"]]
     if r.get("ritual"):
         r["ritual"]=dict({k:v for k,v in r["ritual"].items() if k!="chu"},bang=[[*k,v] for k,v in r["ritual"]["bang"].items()])
