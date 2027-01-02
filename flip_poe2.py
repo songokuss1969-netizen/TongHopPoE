@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.22"
+VERSION = "18.23"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -2691,7 +2691,7 @@ def tm_su(x):
             k = [v for v in d["dat"].get("khoa", []) if v != x["k"]]
             d["dat"]["khoa"] = k + [x["k"]] if x["khoa"] else k
             tm_ghi()
-        elif su == "cho_moi" and x.get("k") in tui_doc.LV_TRANG + ("pm", "banh"):
+        elif su == "cho_moi" and x.get("k") in tui_doc.LV_TRANG + ("pm", "banh", "rune_ds"):
             d["dat"].setdefault("vt", {})[x["k"]] = x["xy"]
             tm_ghi()
         elif su in ("hien", "cho_moi", "co_moi"):
@@ -2894,14 +2894,19 @@ def post_theomap(q):
             if isinstance(q.get("link_cfg"), dict):
                 import tui_link
                 d["dat"]["link_cfg"] = tui_link.cau_hinh(q["link_cfg"])
+            if isinstance(q.get("rune_ds_cfg"), dict):
+                import tui_rune
+                d["dat"]["rune_ds_cfg"] = tui_rune.cau_hinh_ds(q["rune_ds_cfg"])
             if isinstance(q.get("radar_an"), list):
                 d["dat"]["radar_an"] = [k for k in TM_RADAR if k in q["radar_an"]]
-            for k in ("hien", "an_map", "tu_luu", "ne", "nhac_act", "nhac_exp", "nut", "pm_bao", "pm_do", "party", "radar_do", "radar_quai", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_chon", "rune_hud", "rune_uu"):
+            for k in ("hien", "an_map", "tu_luu", "ne", "nhac_act", "nhac_exp", "nut", "pm_bao", "pm_do", "party", "radar_do", "radar_quai", "radar_lon", "rune_gia", "rune_map", "rune_ds", "rune_bom", "rune_dat", "rune_chon", "rune_hud", "rune_tam", "rune_uu"):
                 if k in q:
                     d["dat"][k] = bool(q[k])
             for k, a, b in (("co", 60, 180), ("mo", 30, 100), ("giay", 0, 120), ("pm_so", 0, 10), ("radar_zoom", 30, 250), ("rune_so", 1, 30), ("rune_day", 10, 180), ("rune_no", 5, 80), ("rune_mo", 15, 100)):
                 if isinstance(q.get(k), (int, float)):
                     d["dat"][k] = int(min(b, max(a, q[k])))
+            if isinstance(q.get("rune_gia_tu"), (int, float)) and q["rune_gia_tu"] == q["rune_gia_tu"]:
+                d["dat"]["rune_gia_tu"] = round(min(1000, max(0, q["rune_gia_tu"])), 4)
             if isinstance(q.get("pm_loc"), str):
                 d["dat"]["pm_loc"] = q["pm_loc"][:120]
             if isinstance(q.get("pm_league"), str) and (not q["pm_league"] or q["pm_league"] in _nj["ds"]):
@@ -2938,7 +2943,7 @@ def post_theomap(q):
                     raise bantin.NewsError("Khung nhắc đang khóa. Bấm ổ khóa ở góc khung để mở trước.")
                 d["dat"]["cho"] = q["cho"]
                 d["dat"]["vt"] = {k: v for k, v in d["dat"].get("vt", {}).items() if k in d["dat"].get("khoa", []) + ["banh"]}      # xếp lại, khung đã khóa thì để yên
-            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "guong_cfg", "atlas_cfg", "wisp_cfg", "macro_cfg", "cat_cfg", "nhat_cfg", "gia_cfg", "link_cfg", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_mo", "rune_chon", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
+            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "guong_cfg", "atlas_cfg", "wisp_cfg", "macro_cfg", "cat_cfg", "nhat_cfg", "gia_cfg", "link_cfg", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_gia_tu", "rune_map", "rune_ds", "rune_ds_cfg", "rune_bom", "rune_dat", "rune_mo", "rune_chon", "rune_hud", "rune_tam", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
             if any(k in q for k in ("plugin", "nhac_act", "nhac_exp", "an_map")):
                 tm_ve_lai()
         elif lam == "chinh":

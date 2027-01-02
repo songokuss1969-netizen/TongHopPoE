@@ -1883,15 +1883,78 @@ def o_phim(b,than,L,N,hang,ma):
         h.o_phim.f.pack(side="left")
 
 
+# Bảng Rune trên map: {khóa: (tên, mặc định, nhỏ nhất, lớn nhất, đơn vị)}
+DS_SO = {"tu":("Hiện thưởng từ",1,0,1000,"divine, gõ 0 là hiện hết"),
+         "noi":("Tô nổi từ",1,0,1000,"divine"),
+         "co":("Cỡ chữ",100,60,250,"%, từ 60 tới 250"),
+         "mo":("Độ đậm của bảng",85,30,100,"%, từ 30 tới 100"),
+         "dai":("Hiện nhiều nhất",14,3,40,"cột")}
+DS_MAU = {"r75":("Rune từ 75 điểm","#ffc833"),"r50":("Rune từ 50 điểm","#d880ff"),"r1":("Rune dưới 50 điểm","#8cbfff"),"phu":("Chữ phụ, rune 0 điểm","#a89c88"),
+          "gia":("Giá thưởng","#ece4d6"),"noi_mau":("Giá được tô nổi","#ffe500"),"dau":("Tiêu đề, số quả","#e8c77c"),"chu":("Số wave","#ece4d6"),"nen":("Nền bảng","#14100c")}
+
+
+def cau_hinh_ds(q):
+    """Cài đặt của bảng Rune trên map, luôn đủ khóa với giá trị dùng được."""
+    from tui_wisp import mau
+    q = q if isinstance(q,dict) else {}
+    r = {"diem":q.get("diem") is not False}
+    for k,(_,mac,a,b,_) in DS_SO.items():
+        v = q.get(k)
+        v = min(b,max(a,v)) if type(v) in (int,float) and v==v else mac
+        r[k] = round(v,4) if k in ("tu","noi") else int(v)
+    r.update({k:mau(q.get(k),mac) for k,(_,mac) in DS_MAU.items()})
+    return r
+
+
+def bang_ds(b,than,L,N,hang,px,d):
+    """Trang Bảng rune: mọi thứ của bảng Rune trên map nằm ở đây."""
+    cfg = cau_hinh_ds(d.get("rune_ds_cfg"))
+    def dat(**k):
+        b.dat(rune_ds_cfg={**cau_hinh_ds(b.d.get("rune_ds_cfg")),**k})
+    def so(k):
+        ten,_,a,z,don = DS_SO[k]
+        h = hang()
+        L(h,ten,width=17,anchor="w").pack(side="left")
+        b.o_so(h,"ds_"+k,cfg[k],lambda v:dat(**{k:v}),a,z,don,nguyen=k not in ("tu","noi"))
+    b.ve_co(L,N,hang,px,d,(("rune_ds","Bảng danh sách rune trên map",True),))
+    h = hang()
+    N(h,"Bật" if cfg["diem"] else "Tắt",lambda v=not cfg["diem"]:dat(diem=v),cfg["diem"],width=3).pack(side="left",padx=(0,px(8)))
+    L(h,"Ghi điểm cạnh tên rune").pack(side="left")
+    L(than,"Giá thưởng trong bảng","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
+    so("tu")
+    so("noi")
+    L(than,"Màu","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
+    L(than,"Bấm vào tên để đổi màu.","#9eb1bf",12).pack(anchor="w")
+    luoi = b.tk.Frame(than,bg=than.cget("bg"))
+    luoi.pack(fill="x")
+    for i,(k,(ten,_)) in enumerate(DS_MAU.items()):
+        def doi(k=k):
+            from tkinter import colorchooser
+            v = colorchooser.askcolor(cfg[k],parent=b.f.winfo_toplevel())[1]
+            if v:
+                dat(**{k:v})
+        h = b.tk.Frame(luoi,bg=than.cget("bg"))
+        h.grid(row=i//2,column=i%2,sticky="w",padx=(0,px(14)),pady=px(2))
+        b.tk.Frame(h,bg=cfg[k],width=px(24),height=px(24),highlightthickness=1,highlightbackground="#4a5864").pack(side="left",padx=(0,px(6)))
+        N(h,ten,doi).pack(side="left")
+    L(than,"Khung bảng","#7fd8c4",14,True).pack(anchor="w",pady=(px(8),0))
+    for k in ("co","mo","dai"):
+        so(k)
+    N(hang(),"Về mặc định",lambda:b.dat(rune_ds_cfg=cau_hinh_ds(None)),phu=True).pack(side="left")
+    return True
+
+
 def bang_diem(b,than,L,N,hang,px,d):
     trang = getattr(b,"trang_rune",0)
     cfg = cau_hinh(d.get("rune_cfg"))
     mode = cfg["mode"]
     h = hang()
-    for i,t in enumerate(("Hiển thị","Điểm rune","Cách nối")):
+    for i,t in enumerate(("Hiển thị","Điểm rune","Cách nối","Bảng rune")):
         N(h,t,lambda j=i:setattr(b,"trang_rune",j),i==trang).pack(side="left",padx=(0,5))
     def dat(k,v):
         b.dat(rune_cfg={**cau_hinh(b.d.get("rune_cfg")),k:v})
+    if trang==3:
+        return bang_ds(b,than,L,N,hang,px,d)
     if trang!=2:
         h = hang()
         L(h,"Đang nối theo: "+TEN_CHE_DO[mode],"#7fd8c4",13,True).pack(side="left")

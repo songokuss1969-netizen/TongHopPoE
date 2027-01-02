@@ -1,15 +1,23 @@
 {
- "ban": "18.22",
+ "ban": "18.23",
  "moi": [
-  "Flame Link (mới, tắt sẵn): trong map mà không có Flame Link thì hiện thông báo nhỏ. Bạn bấm Flame Link thì chuột tự nhảy vào squire rồi về chỗ cũ.",
-  "Loot Value (mới, tắt sẵn): ghi giá poe.ninja cạnh đồ dưới đất, trong Stash, thưởng Ritual và Currency Exchange.",
-  "Pickup Helper: thêm kiểu nhấn để bật / tắt, và lọc Chỉ nhặt món đáng giá theo mức Chaos hoặc Divine bạn gõ.",
-  "Atlas: mỗi phần có công tắc bật tắt riêng, chỉnh màu, cỡ chữ, độ dày nét, đậm nhạt ngay trong phần đó.",
-  "Trang web có mục Đăng build: dán mã Path of Building, viết guide kèm ảnh, video, rồi gửi bài cho bạn bè bằng một file.",
-  "Flame Link và Pickup Helper tự di chuột, bấm thay bạn; Loot Value và Flame Link đọc bộ nhớ game. Có thể làm tài khoản bị khóa.",
-  "Các phần này mới thử bằng dữ liệu giả, chưa thử với game thật."
+  "Runecraft Helper có bảng Rune trên map: mọi cột Expedition chưa nổ, quả thứ mấy, số wave, rune lan được kèm điểm và thưởng. Kéo để dời, có ổ khóa và dấu X.",
+  "Trang Bảng rune: tự chọn 9 màu, gõ mức thưởng được hiện và mức được tô nổi, chỉnh cỡ chữ, độ đậm, số cột.",
+  "Thưởng hiện trên bản đồ: gõ từ mấy divine mới hiện, không còn cố định 1 divine. Gõ 0 là hiện hết.",
+  "Tự đọc mod tăng tầm dây và vùng nổ của map, tablet. Grand Expedition và Logbook tự dùng tầm lớn hơn, không cần gõ số.",
+  "Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Thấy sai thì báo lại cho tác giả."
  ],
  "nhat_ky": [
+  [
+   "18.23",
+   [
+    "Runecraft Helper có bảng Rune trên map: mọi cột Expedition chưa nổ, quả thứ mấy, số wave, rune lan được kèm điểm và thưởng. Kéo để dời, có ổ khóa và dấu X.",
+    "Trang Bảng rune: tự chọn 9 màu, gõ mức thưởng được hiện và mức được tô nổi, chỉnh cỡ chữ, độ đậm, số cột.",
+    "Thưởng hiện trên bản đồ: gõ từ mấy divine mới hiện, không còn cố định 1 divine. Gõ 0 là hiện hết.",
+    "Tự đọc mod tăng tầm dây và vùng nổ của map, tablet. Grand Expedition và Logbook tự dùng tầm lớn hơn, không cần gõ số.",
+    "Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Thấy sai thì báo lại cho tác giả."
+   ]
+  ],
   [
    "18.22",
    [
@@ -190,12 +198,6 @@
     "Cộng tiền vào từng map cho món tool không tự đếm được. Trong game: bảng chỉnh, Profit map, Các map, bấm + Tiền rồi Ctrl+C lên món, tool tự tra giá, cả unique. Trên web: nút Cộng tiền ở mỗi map.",
     "Lọc đồ rác: không tính currency có giá một cái dưới x div. Đồ vẫn nằm trong sổ nên đổi mức lúc nào cũng tính lại được."
    ]
-  ],
-  [
-   "18.3",
-   [
-    "Profit map tính cả cost: giá map, số tablet, giá tablet, mỗi tablet chạy được mấy map. Cost nhân theo số map đã chạy, trừ ra lãi thật và lãi mỗi giờ. Nhập được trong game (Profit map, mục Cost) và trên web (Sổ profit, mục Theo map), hai bên chung một sổ."
-   ]
   ]
  ],
  "tep": {
@@ -213,14 +215,14 @@
   "tui_atlas_ten.json": "07a3d8a6c9e7f40f74a9539288e4d16c8dd5e2a2a3d62ef9da1740913cfc6a6a",
   "tui_cat.py": "45e96829b7911b24ea8bc04e29025737fab0aa1d6fcfa2b627359a658b16dad4",
   "tui_chup.py": "9ca903c9e8fde4c55ae47bfa993f86f547bfb4ad82163167cd27105bb1b0c3fb",
-  "tui_huong.py": "ebb6ee402825f590ba14e6d36e8d6acdfb3c8855553cbc457c4135c5d92965c8",
+  "tui_huong.py": "054f3b02ef962673b0f44b879460c3495c9838b4b99636411100b0235157a89d",
   "tui_macro.py": "9061428f10007e0fd0b09448f1e4d296bfccc6a8eeaeed8c8edf9ce02efee9a0",
   "tui_nhat.py": "28c4d449578316e0a91e6aeaa23e1d6e0074d44bc234af9118cfa7ba6f7f69bb",
   "tui_phim.py": "45d9e3a42ecd1fd71a182bef8c572c8e698ab2befbcf168e9be740795deeac7b",
   "tui_so.py": "ea45f722bc44fc4437630d06996a6fc8f13a8b6d3cbbe5baeaaa081fdad11b47",
   "tui_wisp.py": "c47450ae0f6fa0d1eeae639ffc7be32e63caeb90bcd557a8396f3bfa11f98ea4",
   "tui_atlas.json": "8b5f58e211d19f55145d119240af63e423da2043ec5f384e1ad760397d999973",
-  "flip_poe2.py": "1bbcb81ad6356464a2676d850601ad29b330f3967e28831ca10271f1f51d7469",
+  "flip_poe2.py": "94d53dd73d8804ef20de48646a5266118ef9f7c0384193b4e20185d213a9e8f8",
   "overlay.py": "bf74b61853136ef7385a8422c51b2341fa4c0e7f913dfcd83fe4ac21062467c4",
   "overlay.ico": "0b120a050caa22e86ee13f0cb54dd3a035be54d11da693b85dce0ca138167aad",
   "bantin.py": "ba6eddcdb16ceb4a1dd31ba30d959451adad1669ff3366bad39c835f45a50a27",
@@ -238,7 +240,7 @@
   "taisan.js": "a09623886280fe03b097f6929496db9542808eadfa211506b601dc13be863efa",
   "theomap.js": "48e39e7425dde93d3ce1123e83057251768e127c15f57918e7092a1464fbd869",
   "tui_doc.py": "aaaa018e452ed365974f20608625c7d4c5ca21ccca48f1e6d13298a55808e3d7",
-  "tui_may.py": "acf7a63d3ff4abda83872b6abe670c15c7fbd3b5613d95ccd109088ae8ced0c4",
+  "tui_may.py": "a3b8db3183a552750a2449516fa78c3da290d54e62d0c0787055489a9029d2d8",
   "tui_mau.bin": "51359777067c45c5d3c89dcb2a9515f2bd006ae5121223b303550104e5028fa0",
   "tui_ruong.json": "5565d0304d992f52251166de9da24de1342815c89cee668d1019cfad54719ce1",
   "tui_act.json": "3d6e82ae557b0c2170a06a958a4e1f17110e0530aa052ba09a61179c398f6a40",
@@ -247,7 +249,7 @@
   "tui_gia.py": "fcbcae57ba81e5e11effcbc61fe835b1ddfd3a2927a77c7adf03c015495db7c4",
   "tui_link.py": "4c03061093029b8277c60a3d24bcfcfb95cb86d7c3fe6cb890fee28088b81412",
   "tui_link_tu.py": "57599454fe30be685e6c08d0ea83206845a98e987f0aa937781cd59d0244db2e",
-  "tui_rune.py": "b0f9364b55be48a2933701a10891bf49620fefcfc221e97042b5a334e8176b29",
+  "tui_rune.py": "5bb3f8434544bce2eac1a020426af638c2f2dc15c25f5393f925a86193349475",
   "expedition.js": "047365f30a7ae9851a3bbc868a4aa4838b0e0a65b9520d93050e8dc207298f3c",
   "theoact.js": "1e175686171cfc38b69cc0ec4fa1ad8046ef992133780834b67ca6cfef7950e0",
   "caidatlop.js": "28f5a5ed855c5a195cbe28187e1dc9b9ab5a084c7222effee7d1becaa6ee9a69",
@@ -277,7 +279,7 @@
   "kenh.json": "828285f6f412c96294b9eaa6781bba40face859c5b521cdd576d6a47f6320d1b",
   "nhu_cau.json": "108363f98b9c3f4ccea42e4aa69b4b0f4973f2fed06624474a91d31ec5ee6b3f",
   "phi_vang.json": "98aa426705c9a7ac812a3d7dd6d341eb056c44732f2e90252c257de48add07e3",
-  "DOC TRUOC.txt": "14d59389992894b8fad1b9b623e961300c853adc88d890ef6a3c27aed24f60a1",
+  "DOC TRUOC.txt": "585b32bcbd1f791c8c5b4ab19a3292c5e5a39a1207bc710b1154e82e4e0e6b64",
   "hinh/bieu-tuong.webp": "c8ab8fcda95fe6fca9a655b2a9ec16e7ee744e0c957e520ba4cf2c3dc24dcbc9",
   "hinh/bvp-latin-400.woff2": "c8b8062da2274f44195934db94ebd8e27ba86b12d84871a5411a39b13b715ba2",
   "hinh/bvp-latin-600.woff2": "f180fe1d3146101fe60fc6a76815b33820f1faff1a7f97c991aa4b89dc8d5acb",

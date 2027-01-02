@@ -317,6 +317,13 @@ BẢN 18.22
 - Flame Link và Pickup Helper tự di chuột, bấm thay bạn; Loot Value và Flame Link đọc bộ nhớ game. Có thể làm tài khoản bị khóa.
 - Các phần này mới thử bằng dữ liệu giả, chưa thử với game thật.
 
+BẢN 18.23
+- Runecraft Helper có bảng Rune trên map: mọi cột Expedition chưa nổ, quả thứ mấy, số wave, rune lan được kèm điểm và thưởng. Kéo để dời, có ổ khóa và dấu X.
+- Trang Bảng rune: tự chọn 9 màu, gõ mức thưởng được hiện và mức được tô nổi, chỉnh cỡ chữ, độ đậm, số cột.
+- Thưởng hiện trên bản đồ: gõ từ mấy divine mới hiện, không còn cố định 1 divine. Gõ 0 là hiện hết.
+- Tự đọc mod tăng tầm dây và vùng nổ của map, tablet. Grand Expedition và Logbook tự dùng tầm lớn hơn, không cần gõ số.
+- Các phần này mới thử bằng dữ liệu giả, chưa thử đầy đủ với game thật. Thấy sai thì báo lại cho tác giả.
+
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
