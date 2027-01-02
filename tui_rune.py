@@ -114,23 +114,8 @@ class Rune:
                     dem += r > 145 and g > r * .55 and g < r * .88 and bl < r * .5
         return dem / n if n else 0
 
-    def do_lech(self, px):
-        """Bảng nằm lệch vài điểm ảnh so với chỗ đã đo thì tìm cột rune đầu tiên. None nếu không thấy."""
-        n, tot = self.net(px), []
-        for lech in range(-16, 25, 2):
-            d = []
-            for y in range(20, H - 20, 3):
-                v, s = self.o(n, DAU + lech, y, 27, 0, 0)
-                d.append(max(sum(map(mul, m, v)) for m in self.mau[27]) / s if s > 27 * 9 else 0)
-            d.sort(reverse=True)
-            tot.append((sum(d[:12]), lech))
-        tot = max(tot)
-        return tot[1] if tot[0] > 12 * .36 else None
-
-    def doc(self, px, lech=0):
-        """[(y tâm dòng, [rune], rune lan hoặc None, [(tên thưởng, số)], chắc)]"""
-        n = self.net(px)
-        x0 = DAU + lech
+    def cot_dau(self, n, x0):
+        """Các dòng có rune ở cột đầu: [(độ giống, y)]."""
         cot = []
         for y in range(18, H - 18, 2):
             v, s = self.o(n, x0, y, 27, 0, 0)
@@ -139,30 +124,63 @@ class Rune:
         for d, y in sorted(cot, reverse=True):
             if d < .34:
                 break
-            if all(abs(y - q) > 30 for q in dong):
-                dong.append(y)
+            if all(abs(y - q) > 30 for _, q in dong):
+                dong.append((d, y))
+        return dong
+
+    lech = 0                     # chỗ thật của cột đầu so với chỗ đã đo, nhớ lại cho lần đọc sau
+
+    def tim_dong(self, n):
+        """Cột đầu lệch một điểm ảnh là so không ra, nên dò hai bên rồi canh lại theo dòng rõ nhất."""
+        tot = [], 0
+        for lech in dict.fromkeys((self.lech, 0, -2, 2, -4, 4, -6, 6, -8, 8)):
+            tot = max(tot, (self.cot_dau(n, DAU + lech), lech), key=lambda t: sum(d for d, _ in t[0]))
+            if tot[0] and max(tot[0])[0] >= .5:
+                break
+        dong, lech = tot
+        if dong:
+            dx = self.nhan(n, DAU + lech, max(dong)[1])[3]
+            if dx:
+                lech += dx
+                dong = self.cot_dau(n, DAU + lech) or dong
+            self.lech = lech
+        return [y for _, y in dong], lech
+
+    def co_khung(self, n, cx, cy):
+        return max(self.khung(n, cx + dx, cy + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+    def doc(self, px):
+        """[(y tâm dòng, [rune], rune lan hoặc None, [(tên thưởng, số)], chắc)]"""
+        n = self.net(px)
+        dong, lech = self.tim_dong(n)
+        x0 = DAU + lech
         ra = []
         for y in sorted(dong):
             d, i, cach, dx, dy = self.nhan(n, x0, y)
-            if d < .42 or cach < .04 or self.khung(n, x0 + dx, y + dy) < KHUNG:
+            if d < .42 or cach < .04 or self.co_khung(n, x0 + dx, y + dy) < KHUNG:
                 continue
             ds, diem, yy = [i], [d], y + dy
             lan = 0 if self.vang(px, x0 + dx, yy) > .2 else None
+            mo = False
             for k in range(1, 10):
                 cx = x0 + dx + k * BUOC
                 if cx + 16 > W:
                     break
                 v = self.vang(px, cx, yy) > .2
-                if self.khung(n, cx, yy) < KHUNG and not v:
+                vien = self.co_khung(n, cx, yy)
+                if vien < KHUNG and not v:
                     break
                 d, i, cach, _, _ = self.nhan(n, cx, yy)
-                if (d < .4 or cach < .04) and not v and self.khung(n, cx, yy) < 40:
+                if (d < .4 or cach < .04) and not v and vien < 40:
+                    mo = True
                     break
                 ds.append(i if d >= .4 and cach >= .04 else -2)       # có ô nhưng chưa chắc rune nào
                 diem.append(d)
                 if v:
                     lan = k
             ct = self.ct.get(tuple(ds), [])
+            if not ct and mo:                       # ô cuối mờ viền: tính là có ô, để công thức phân xử
+                ds.append(-2)
             if not ct and -2 in ds and ds.count(-2) <= 2:               # đoán ô chưa chắc bằng công thức duy nhất khớp phần còn lại
                 hop = [r for r in self.ct if len(r) == len(ds) and all(a == b or b == -2 for a, b in zip(r, ds))]
                 if len(hop) == 1:
@@ -193,13 +211,22 @@ class BangRune:
         threading.Thread(target=self.doc, daemon=True).start()
         lop.r.after(150, self.ve)
 
+    @staticmethod
+    def giu_dong(cu, moi):
+        """Con trỏ che một dòng thì vẫn giữ dấu của dòng đó, miễn là danh sách chưa cuộn hay đổi."""
+        khop = [(a, b) for a in cu for b in moi if abs(a[0]-b[0]) <= 4]
+        if len(khop) < len(moi) or any(a[1] != b[1] for a, b in khop):
+            return moi
+        return sorted(moi+[a for a in cu if all(abs(a[0]-b[0]) > 4 for b in moi)], key=lambda t: t[0])
+
     def doc(self):
         import time
         m = self.lop.may
         bo = cu = None
-        gia_luc = 0
+        ds, gia_luc, co_cot, doc_luc, hut = [], 0, -9, 0, 0
+        truoc = None
         while True:
-            time.sleep(.32)
+            time.sleep(.2)
             d = m.dat
             if not ((d.get("plugin") or {}).get("rune") and d.get("hien",True)):
                 self.kq = cu = None
@@ -210,12 +237,14 @@ class BangRune:
                 if not kh:
                     self.kq = cu = None
                     continue
-                if time.monotonic() >= gia_luc:
+                gio = time.monotonic()
+                if gio >= gia_luc:
                     self.gui(su="rune_gia")
-                    gia_luc = time.monotonic() + (600 if d.get("gia_rune") else 60)
-                if not (d.get("rune_gia",True) or d.get("rune_chon",True)) or ((d.get("rune_map",True) or d.get("rune_bom",True))
-                        and not any(k.startswith(("rune:Monolith","rune:Remnant")) for _,_,_,k in m.diem)):
-
+                    gia_luc = gio + (600 if d.get("gia_rune") else 60)
+                # Radar có lúc hụt cột một nhịp, nên vừa thấy cột trong 3 giây là vẫn coi như có.
+                if any(k.startswith(("rune:Monolith","rune:Remnant")) for _,_,_,k in m.diem):
+                    co_cot = gio
+                if not (d.get("rune_gia",True) or d.get("rune_chon",True)) or ((d.get("rune_map",True) or d.get("rune_bom",True)) and gio-co_cot > 3):
                     self.kq = cu = None
                     continue
                 x,y,w,cao = kh
@@ -226,11 +255,24 @@ class BangRune:
                 if not px or bo.giay(px) < .48:
                     self.kq = cu = None
                     continue
-                mau = (kh, px[::97])
-                if cu != mau:
-                    self.kq = None
-                    ds = [(yy,r,v,ct) for yy,r,v,ct,_ in bo.doc(px) if ct]
-                    cu = mau
+                mau = px[::97]
+                doi = H*W if not cu or cu[0] != kh else sum(abs(a-b) > 30 for a,b in zip(mau,cu[1]))
+                # Đổi nhiều là cuộn hay mở bảng khác: đọc ngay. Đổi ít là con trỏ hay hiệu ứng: thỉnh thoảng mới đọc.
+                # Dấu cũ vẫn hiện trong lúc đọc, đọc hụt thì thử lại chứ chưa xóa ngay.
+                # Còn đang động (mở bảng, cuộn, hay là cảnh game chứ không phải bảng) thì đợi đứng yên rồi mới đọc.
+                yen = truoc and sum(abs(a-b) > 30 for a,b in zip(mau,truoc)) <= 60
+                truoc = mau
+                if (doi > 60 and (yen or gio-doc_luc > 1.5) and (hut < 3 or gio-doc_luc > 1)
+                        or doi <= 60 and gio-doc_luc > (min(5,.4*2**hut) if hut else 1.5) and (hut or cu[1] != mau)):
+                    moi = [(yy,r,v,ct) for yy,r,v,ct,_ in bo.doc(px) if ct]
+                    if not cu or cu[0] != kh:
+                        ds = []
+                    hut = 0 if moi else hut+1
+                    if moi:
+                        ds = moi if doi > 60 else self.giu_dong(ds,moi)
+                    elif hut > 1:
+                        ds = []
+                    cu, doc_luc = (kh, mau), time.monotonic()
                 gia = d.get("gia_rune",{}) if time.time()-d.get("gia_rune_luc",0)<1800 else {}
                 cao, dep, chu, loi = None, None, "", []
                 if ds and d.get("rune_chon",True):

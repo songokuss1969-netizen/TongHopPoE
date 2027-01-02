@@ -1,7 +1,8 @@
 """Overlay PoE: chỗ mở riêng cho overlay, không cần mở trang web.
 
 Phần tính giá và giữ sổ vẫn là flip_poe2.py, dùng chung với web nên hai bên luôn thấy cùng một sổ:
-web đang mở thì nối vào đó, chưa mở thì tự chạy ngầm. Đóng cửa sổ này là tắt overlay, web không bị ảnh hưởng.
+web đang mở thì nối vào đó, chưa mở thì tự chạy ngầm. Bấm X là ẩn xuống khay cạnh đồng hồ, overlay vẫn chạy.
+Thoát hẳn (nút trong cửa sổ hoặc chuột phải ở khay) mới tắt overlay, web không bị ảnh hưởng.
 Khung nổi trong game do tui_may.py vẽ.
 """
 import math, re, struct
@@ -919,7 +920,7 @@ class CaiDat:
         trai.pack(side="left", fill="y")
         tk.Button(trai, text="‹  Quay lại", command=self.dong, bg=NEN2, fg=VANG, bd=0,
                   font=("Segoe UI", 11, "bold"), cursor="hand2").pack(anchor="w", padx=6, pady=(0,16))
-        for ma, ten in (("cd", "Cài đặt chung"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("guong", "Grand Mirror\nĐang phát triển\nĐừng dùng"), ("nk_at", "Nhật ký Atlas"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper")):
+        for ma, ten in (("cd", "Cài đặt chung"), ("hd", "Hướng dẫn"), ("lv", "Leveling"), ("pm", "Profit map"), ("af", "Auto Flask"), ("radar", "Radar"), ("rune", "Runecraft Helper"), ("atlas", "Atlas"), ("guong", "Grand Mirror\nĐang phát triển\nĐừng dùng"), ("nk_at", "Nhật ký Atlas"), ("wisp", "Ritual Wisp Alert"), ("nhat", "Pickup Helper"), ("cat", "Cất đồ Stash"), ("macro", "Macro click")):
             if ma in ("guong","nk_at") and not CO_GUONG:
                 continue
             if ma == "lv":
@@ -934,10 +935,13 @@ class CaiDat:
         self.phai.pack(side="left", fill="both", expand=True)
         self.tieu_de = tk.Label(self.phai, bg=NEN, fg=VANG, font=("Segoe UI", 14, "bold"), anchor="w")
         self.cong_tac = tk.Button(self.phai, command=self.doi, bd=0, padx=12, pady=6, cursor="hand2")
+        self.cach_dung = tk.Button(self.phai, text="Cách dùng", command=lambda: self.huong_dan(self.trang), bd=0, padx=12, pady=6, cursor="hand2",
+                                   bg=VIEN, fg=VANG, activebackground=NEN2, activeforeground=VANG)
         self.tieu_de.pack(fill="x", padx=16, pady=(16,8))
         self.khung = tk.Frame(self.phai, bg=NEN_BANG)
         self.bang = Bang(self.khung, self.gui)
         self.bang.flask = self.chu.flask
+        self.bang.mo_trang = set(self.nut) - {"cd", "hd"}
         self.chon("cd")
 
     def doi(self, ma=None):
@@ -953,14 +957,17 @@ class CaiDat:
         self.bang.ve()
 
     def hien_cong_tac(self):
-        if self.trang == "cd":
+        if self.trang in ("cd", "hd"):
             self.cong_tac.place_forget()
+            self.cach_dung.place_forget()
             return
         bat = self.bang.bat(self.trang)
         self.cong_tac.configure(text="Đang bật • Tắt" if bat else "Đã tắt • Bật", bg=XANH if bat else VIEN,
                                 fg=NEN if bat else CHU)
         self.cong_tac.place(relx=1, x=-16, y=14, anchor="ne")
         self.cong_tac.lift()
+        self.cach_dung.place(relx=1, x=-26 - self.cong_tac.winfo_reqwidth(), y=14, anchor="ne")
+        self.cach_dung.lift()
 
     def chon(self, ma):
         self.bang.so.chot_het()
@@ -980,11 +987,19 @@ class CaiDat:
             self.chu.flask.cua.pack_forget()
         self.khung.pack(fill="both", expand=True)
         b = self.bang
-        b.nhom, b.muc = ma, {"cd":"plug", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "guong":"guong", "nk_at":"nk_at", "wisp":"wisp", "nhat":"nhat"}[ma]
+        b.nhom, b.muc = ma, {"cd":"plug", "hd":"huong", "lv":"lua", "pm":"chay", "radar":"radar", "rune":"rune", "atlas":"atlas", "guong":"guong", "nk_at":"nk_at", "wisp":"wisp", "nhat":"nhat", "cat":"cat", "macro":"macro"}[ma]
         b.chon = b.xoa = b.cs = b.truoc = None
         b.trang = 0
         b.o = b.loi = b.go = ""
+        b.huong = None
         b.ve()
+
+    def huong_dan(self, ma=None):
+        """Mở trang Hướng dẫn, có mã thì vào thẳng bài của plugin đó."""
+        self.mo()
+        self.chon("hd")
+        self.bang.huong = ma
+        self.bang.ve()
 
     def ngung_nghe(self):
         if self.bang.cg_gui is not None:
@@ -1005,6 +1020,8 @@ class CaiDat:
             self.noi.lam(lam="dat", **x)
         elif su == "plugin":
             self.doi(x["ma"])
+        elif su == "mo_trang":
+            self.bang.f.after_idle(lambda: self.chon(x["ma"]))
         else:
             self.noi.lam(lam={"xoa_map":"xoa", "farm":"chon_farm"}.get(su, su), **x)
 
@@ -1055,6 +1072,113 @@ class CaiDat:
                 self.bang.ve()
 
 
+class Khay:
+    """Biểu tượng cạnh đồng hồ. Có cửa sổ ẩn và luồng riêng; việc người dùng bấm nằm trong self.viec: mo, doi, thoat."""
+    LOP = "FlipKhay_%d" % CONG
+    BAM, MO = 0x8001, 0x8002                 # BAM: Windows báo chuột trên biểu tượng; MO: icon ngoài desktop được bấm lần nữa
+
+    def __init__(self, hinh, ten, tt):
+        self.hinh, self.ten, self.tt = hinh, ten, tt
+        self.viec, self.co, self.h, self.da_nhac = [], False, None, False
+        self.xong = threading.Event()
+        self.luong = threading.Thread(target=self.chay, daemon=True)
+        self.luong.start()
+        self.xong.wait(3)
+
+    def chay(self):
+        try:
+            self.dung()
+        except (AttributeError, OSError) as e:
+            self.co = False
+            print(type(e).__name__)
+        self.xong.set()
+
+    def dung(self):
+        from ctypes import wintypes as w
+        P = ctypes.c_void_p
+        u, s, k = ctypes.WinDLL("user32", use_last_error=True), ctypes.WinDLL("shell32"), ctypes.WinDLL("kernel32")
+        HAM = ctypes.WINFUNCTYPE(ctypes.c_ssize_t, P, w.UINT, w.WPARAM, w.LPARAM)
+
+        class Lop(ctypes.Structure):
+            _fields_ = [("style", w.UINT), ("ham", HAM), ("a", ctypes.c_int), ("b", ctypes.c_int), ("inst", P), ("icon", P), ("tro", P), ("nen", P), ("menu", w.LPCWSTR), ("ten", w.LPCWSTR)]
+
+        class Tin(ctypes.Structure):         # NOTIFYICONDATAW
+            _fields_ = [("cb", w.DWORD), ("h", P), ("id", w.UINT), ("co", w.UINT), ("tin", w.UINT), ("icon", P), ("ten", w.WCHAR * 128), ("tt", w.DWORD), ("mat", w.DWORD),
+                        ("nd", w.WCHAR * 256), ("han", w.UINT), ("tieu_de", w.WCHAR * 64), ("loai", w.DWORD), ("guid", ctypes.c_byte * 16), ("to", P)]
+        for h, tra, ds in ((k.GetModuleHandleW, P, [w.LPCWSTR]), (u.DefWindowProcW, ctypes.c_ssize_t, [P, w.UINT, w.WPARAM, w.LPARAM]), (u.RegisterClassW, w.ATOM, [P]),
+                           (u.CreateWindowExW, P, [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD] + [ctypes.c_int] * 4 + [P] * 4), (u.DestroyWindow, w.BOOL, [P]),
+                           (u.LoadImageW, P, [P, w.LPCWSTR, w.UINT, ctypes.c_int, ctypes.c_int, w.UINT]), (u.LoadIconW, P, [P, P]), (u.CreatePopupMenu, P, []), (u.DestroyMenu, w.BOOL, [P]),
+                           (u.AppendMenuW, w.BOOL, [P, w.UINT, ctypes.c_size_t, w.LPCWSTR]), (u.SetMenuDefaultItem, w.BOOL, [P, w.UINT, w.UINT]),
+                           (u.TrackPopupMenu, ctypes.c_int, [P, w.UINT, ctypes.c_int, ctypes.c_int, ctypes.c_int, P, P]), (u.SetForegroundWindow, w.BOOL, [P]),
+                           (u.PostMessageW, w.BOOL, [P, w.UINT, w.WPARAM, w.LPARAM]), (u.GetMessageW, ctypes.c_int, [P, P, w.UINT, w.UINT]), (u.DispatchMessageW, ctypes.c_ssize_t, [P]),
+                           (s.Shell_NotifyIconW, w.BOOL, [w.DWORD, P])):
+            h.restype, h.argtypes = tra, ds
+        self.u = u
+        inst = k.GetModuleHandleW(None)
+        lai = u.RegisterWindowMessageW("TaskbarCreated")      # Explorer vừa mở lại: khay trống trơn, phải đặt biểu tượng lại
+        icon = u.LoadImageW(None, self.hinh, 1, u.GetSystemMetrics(49), u.GetSystemMetrics(50), 0x10) or u.LoadIconW(None, 32512)
+
+        def gui(viec, co=7, **x):
+            t = Tin(cb=ctypes.sizeof(Tin), h=self.h, id=1, co=co, tin=self.BAM, icon=icon, ten=self.ten, **x)
+            return bool(s.Shell_NotifyIconW(viec, ctypes.byref(t)))
+        self.bao = lambda tieu_de, nd: gui(1, 0x10, tieu_de=tieu_de, nd=nd, loai=1)
+
+        def menu():
+            d, m, p = self.tt(), u.CreatePopupMenu(), w.POINT()
+            u.AppendMenuW(m, 0, 1, "Mở cửa sổ")
+            u.AppendMenuW(m, 0 if d else 1, 2, "Tắt overlay" if not d or d["chay"] else "Bật lại overlay")
+            u.AppendMenuW(m, 0x800, 0, None)
+            u.AppendMenuW(m, 0, 3, "Thoát hẳn")
+            u.SetMenuDefaultItem(m, 1, 0)
+            u.GetCursorPos(ctypes.byref(p))
+            u.SetForegroundWindow(self.h)                     # thiếu dòng này thì bấm ra ngoài menu không tự đóng
+            n = u.TrackPopupMenu(m, 0x100 | 0x80 | 0x2, p.x, p.y, 0, self.h, None)
+            u.PostMessageW(self.h, 0, 0, 0)
+            u.DestroyMenu(m)
+            if n:
+                self.viec.append({1: "mo", 2: "doi", 3: "thoat"}[n])
+
+        def ham(h, tin, a, b):
+            if tin == self.BAM:
+                if b == 0x202:
+                    self.viec.append("mo")
+                elif b == 0x205:
+                    menu()
+            elif tin == self.MO:
+                self.viec.append("mo")
+            elif tin == lai:
+                self.co = gui(0)
+            elif tin == 0x10:                                 # WM_CLOSE, do tat() gửi
+                gui(2)
+                self.co = False
+                u.DestroyWindow(h)
+            elif tin == 2:
+                u.PostQuitMessage(0)
+            else:
+                return u.DefWindowProcW(h, tin, a, b)
+            return 0
+        self.ham = HAM(ham)                                   # giữ lại, mất là Windows gọi vào chỗ trống
+        u.RegisterClassW(ctypes.byref(Lop(ham=self.ham, inst=inst, ten=self.LOP)))
+        self.h = u.CreateWindowExW(0, self.LOP, self.ten + " khay", 0, 0, 0, 0, 0, None, None, inst, None)
+        if not self.h:
+            raise OSError("khay")
+        self.co = gui(0)
+        self.xong.set()
+        m = w.MSG()
+        while u.GetMessageW(ctypes.byref(m), None, 0, 0) > 0:
+            u.DispatchMessageW(ctypes.byref(m))
+
+    def nhac(self, tieu_de, nd):
+        if not self.da_nhac:
+            self.da_nhac = True
+            self.bao(tieu_de, nd)
+
+    def tat(self):
+        if self.h:
+            self.u.PostMessageW(self.h, 0x10, 0, 0)
+            self.luong.join(2)
+
+
 class CuaSo:
     def __init__(self, noi):
         import tkinter as tk
@@ -1096,7 +1220,12 @@ class CuaSo:
         self.flask = AutoFlask(r, noi)
         self.cai_dat = CaiDat(self)
         N("Cài đặt chung", self.cai_dat.mo)
-        L(f, "Thu nhỏ cửa sổ này rồi chơi. Đóng lại là tắt overlay.", MO, 13).pack(fill="x", pady=(px(14), 0))
+        N("Hướng dẫn", self.cai_dat.huong_dan)
+        a = tk.Frame(f, bg=NEN)
+        a.pack(fill="x", pady=(px(14), 0))
+        L(a, "Bấm X để ẩn xuống cạnh đồng hồ, overlay vẫn chạy.", MO, 13, rong=px(270)).pack(side="left")
+        tk.Button(a, text="Thoát hẳn", command=self.dong, bd=0, relief="flat", cursor="hand2", font=("Segoe UI", -px(13)), padx=px(12), pady=px(6),
+                  bg="#29333c", fg=CHU, activebackground="#374450", activeforeground=CHU).pack(side="right")
         g = tk.Frame(f, bg=NEN)
         g.pack(fill="x", pady=(px(8), 0))
         self.cap_chu = L(g, "", MO, 13, rong=px(225))
@@ -1106,7 +1235,9 @@ class CuaSo:
         self.cap_nut.pack(side="right")
         self.cap_chu.bind("<Button-1>", lambda e: self.cap_xem and self.cap_xem())
         self.cap_lam, self.cap_xem, self.ban = None, None, capnhat.so_ban(HERE)
-        r.protocol("WM_DELETE_WINDOW", self.dong)
+        r.protocol("WM_DELETE_WINDOW", self.an)
+        self.khay = Khay(os.path.join(HERE, "overlay.ico"), TEN, lambda: self.noi.tt)
+        self.nghe_khay()
         self.ve()
         r.update_idletasks()
         r.geometry("+%d+%d" % ((r.winfo_screenwidth() - r.winfo_reqwidth()) // 2, (r.winfo_screenheight() - r.winfo_reqheight()) // 3))
@@ -1162,8 +1293,38 @@ class CuaSo:
             self.nb.configure(state="disabled")
             self.noi.bat(not d["chay"])
 
+    def an(self):
+        """Nút X: ẩn cửa sổ, overlay vẫn chạy. Không có biểu tượng ở khay thì chỉ thu nhỏ, để còn chỗ bấm mở lại."""
+        if self.cai_dat.cua is not None:
+            self.cai_dat.bang.so.chot_het()
+            self.cai_dat.ngung_nghe()
+        if not self.khay.co:
+            self.r.iconify()
+            return
+        self.r.withdraw()
+        self.khay.nhac("Overlay vẫn đang chạy", "Bấm biểu tượng này để mở lại cửa sổ. Bấm chuột phải để tắt hẳn.")
+
+    def hien(self):
+        self.r.deiconify()
+        self.r.lift()
+        self.r.focus_force()
+
+    def nghe_khay(self):
+        """Khay chạy ở luồng riêng, tk chỉ được gọi từ luồng này."""
+        while self.khay.viec:
+            v = self.khay.viec.pop(0)
+            if v == "thoat":
+                self.dong()
+                return
+            if v == "mo":
+                self.hien()
+            elif v == "doi" and not self.noi.viec:
+                self.doi()
+        self.r.after(100, self.nghe_khay)
+
     def dong(self):
         self.r.withdraw()
+        self.khay.tat()
         self.flask.ngat()
         self.flask.chot()
         self.noi.tat()
@@ -1203,6 +1364,12 @@ def mot_ban():
             return True
         k.CloseHandle(mot_ban.giu)
         time.sleep(.25 if "--mo-lai" in sys.argv else 0)
+    u.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
+    h = u.FindWindowW(Khay.LOP, None)
+    if h:                                    # cửa sổ có thể đang ẩn ở khay: nhờ chính nó hiện ra
+        u.AllowSetForegroundWindow(-1)
+        u.PostMessageW(h, Khay.MO, 0, 0)
+        return False
     h = u.FindWindowW("TkTopLevel", TEN)
     if h:
         u.ShowWindow(h, 9)

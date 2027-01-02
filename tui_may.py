@@ -1436,6 +1436,9 @@ class May:
                     if v == "an":
                         self.dat["hien"] = not self.dat.get("hien", True)
                         noi(su="hien", hien=self.dat["hien"])
+                    elif v=="cat":
+                        import tui_cat
+                        tui_cat.doi(self)
                     elif v=="atlas":
                         self.mo_atlas=True
                     elif v == "chinh":
@@ -1872,6 +1875,8 @@ class Lop:
         self.pm = Khung(self, "pm")
         self.k = {"chinh": self.chinh, "pm": self.pm}
         self.b = BanhRang(self)
+        from tui_cat import NutCat
+        self.nut_cat = NutCat(self)
         self.radar = Radar(self)
         from tui_rune import BangRune, VongDat
         self.rune = BangRune(self, noi)
@@ -1882,6 +1887,8 @@ class Lop:
         self.wisp = Wisp(self)
         from tui_nhat import NhatDo
         self.nhat = NhatDo(self, noi)
+        from tui_macro import Macro
+        self.macro = Macro(may)
         self.r.after(200, self.nhip)
 
     @property
@@ -2002,18 +2009,18 @@ def mau_tien(t):
 
 
 VIEC = (("boss", "Mẹo đánh boss"), ("duong", "Thứ tự đi map"), ("khu", "Việc trong khu"), ("thuong", "Thưởng còn thiếu"), ("exp", "Farm exp ở đâu"))
-PHIM_CUA = {"atlas": (("atlas", "Tìm map & chỉ đường"),), "lv": VIEC, "pm": (("farm", "Bắt đầu, dừng farm"), ("pm", "Bật, tắt bảng")), "cd": (("an", "Ẩn, hiện overlay"), ("chinh", "Mở bảng này"))}
-TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"]
+PHIM_CUA = {"cat": (("cat","Cất đồ / Dừng"),), "atlas": (("atlas", "Tìm map & chỉ đường"),), "lv": VIEC, "pm": (("farm", "Bắt đầu, dừng farm"), ("pm", "Bật, tắt bảng")), "cd": (("an", "Ẩn, hiện overlay"), ("chinh", "Mở bảng này"))}
+TEN_PHIM = PHIM_CUA["lv"] + PHIM_CUA["pm"] + PHIM_CUA["cd"] + PHIM_CUA["atlas"] + PHIM_CUA["cat"]
 CO_LV = (("nhac_act", "Nhắc thưởng ở khu mới", True), ("nhac_exp", "Báo khi bị trừ exp", True))
 CO_PM = (("pm_bao", "Báo nhanh mỗi map", True), ("pm_do", "Hiện đồ rơi của map mới nhất", True), ("tu_luu", "Tự ghi rương vào Tài sản", True))
-NHOM = {"guong":("Grand Mirror",()), "nk_at":("Nhật ký Atlas",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
+NHOM = {"hd": ("Hướng dẫn", ()), "macro": ("Macro click", ()), "cat": ("Cất đồ Stash", ()), "guong":("Grand Mirror",()), "nk_at":("Nhật ký Atlas",()), "atlas": ("Atlas", ()), "rune": ("Runecraft Helper", ()), "radar": ("Radar", ()), "wisp": ("Ritual Wisp Alert", ()), "nhat": ("Pickup Helper", ()), "lv": ("Leveling", (("xem", "Xem nhanh"), ("thuong", "Thưởng"), ("lua", "Cài đặt"))), "pm": ("Profit map", (("chay", "Farm"), ("map", "Các map"), ("cost", "Cost")) + (("farm", "Cách farm"),) * COST_FARM + (("cpm", "Cài đặt"),)),
         "cd": ("Cài đặt chung", (("plug", "Plugin"), ("hinh", "Giao diện"), ("phim", "Phím tắt"), ("gioi", "Giới thiệu")))}
-PLUGIN = (("guong","Grand Mirror","Đang phát triển – Đừng dùng"), ("nk_at","Nhật ký Atlas","Ghi thay đổi trên máy"), ("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
+PLUGIN = (("macro","Macro click","Giữ Ctrl + chuột trái để click liên tục"), ("cat","Cất đồ Stash","Ctrl + click từng ô túi"), ("guong","Grand Mirror","Đang phát triển – Đừng dùng"), ("nk_at","Nhật ký Atlas","Ghi thay đổi trên máy"), ("atlas","Atlas","Bản đồ Endgame"), ("rune", "Runecraft Helper", "Expedition"), ("lv", "Leveling", "Thưởng, đường đi, boss, exp"), ("pm", "Profit map", "Tiền đồ từng map, mỗi giờ"),
           ("wisp", "Ritual Wisp Alert", "Vòng tầm của wisp"), ("nhat", "Pickup Helper", "Giữ phím để tự nhặt đồ dưới đất"),
           ("af", "Auto Flask", "Bình máu và mana"), ("radar", "Radar", "Quái, người chơi, rương và cổng"))
 CO_GUONG = os.path.isfile(os.path.join(HERE, "tui_guong.py"))      # thiếu tệp này thì không hiện Grand Mirror và Nhật ký Atlas
 PLUGIN = tuple(x for x in PLUGIN if CO_GUONG or x[0] not in ("guong","nk_at"))
-CO = (("an_map", "Ẩn khi đang trong map", False), ("ne", "Né khi mở túi đồ", True), ("nut", "Hiện nút bánh răng", True))
+CO = (("an_map", "Ẩn khi đang trong map", False), ("ne", "Né khi mở túi đồ", True), ("nut", "Hiện nút bánh răng (kéo để dời chỗ)", True))
 
 
 TABLET = ("Breach", "Delirium", "Ritual", "Expedition", "Abyss", "Irradiated", "Overseer", "Temple", "Khác")
@@ -2023,11 +2030,33 @@ class BanhRang:
     def __init__(self, lop):
         import tkinter as tk
         self.tk, self.lop, self.may = tk, lop, lop.may
-        self.nut_vt = None
+        self.nut_vt, self.keo = None, None
         self.n = self.cua_so(.6)
         self.banh = tk.Label(self.n, text="\u2699", bg=NEN, fg=VANG, bd=0, padx=4, pady=0, cursor="hand2")
         self.banh.pack()
-        self.banh.bind("<ButtonRelease-1>", lambda e: self.may.ve.put({"chinh": True}))
+        self.banh.bind("<Button-1>", self.bam)
+        self.banh.bind("<B1-Motion>", self.di)
+        self.banh.bind("<ButtonRelease-1>", self.tha)
+
+    def bam(self, e):
+        self.keo = [e.x_root - self.n.winfo_x(), e.y_root - self.n.winfo_y(), e.x_root, e.y_root, None]
+
+    def di(self, e):
+        k = self.keo
+        if k and (k[4] or abs(e.x_root - k[2]) + abs(e.y_root - k[3]) > 4):      # bấm nhẹ một cái thì không tính là kéo
+            k[4] = e.x_root - k[0], e.y_root - k[1]
+            self.n.geometry("+%d+%d" % k[4])
+
+    def tha(self, e):
+        k, self.keo = self.keo, None
+        if k and not k[4]:
+            self.may.ve.put({"chinh": True})
+        elif k:
+            x, y, W, H = self.lop.kh or (0, 0, self.n.winfo_screenwidth(), self.n.winfo_screenheight())
+            xy = [0] + [round(min(1, max(0, v)), 4) for v in ((k[4][0] - x) / W, (k[4][1] - y) / H)]
+            self.may.dat["vt"] = {**(self.may.dat.get("vt") or {}), "banh": xy}
+            self.nut_vt = None
+            noi(su="cho_moi", k="banh", xy=xy)
 
     def cua_so(self, mo):
         c, u = self.tk.Toplevel(self.lop.r), self.may.m.u
@@ -2043,12 +2072,13 @@ class BanhRang:
 
     def nhip(self, kh):
         d = self.may.dat
+        if self.keo:
+            return
         if kh and d.get("nut", True) and d.get("hien", True):
             x, y, W, H = kh
             co = max(13, round(16 * H / 1080))
-            a, b = self.lop.vt or (x + 6, y + round(H * .3))
-            phai = a - x > W / 2
-            vt = (min(a + (self.lop.r.winfo_width() if self.lop.hien else 0), x + W) - co - 10 if phai else a, b - co - 10 if b - co - 10 > y else b + (self.lop.r.winfo_height() + 4 if self.lop.hien else 0), co)
+            _, a, b = (d.get("vt") or {}).get("banh") or (0, .7, 0)      # mép trên, giữa thanh máu boss và bản đồ nhỏ; mép trái là khung party
+            vt = (max(x, min(x + round(a * W), x + W - self.n.winfo_reqwidth())), max(y, min(y + round(b * H), y + H - self.n.winfo_reqheight())), co)
             if vt != self.nut_vt:
                 self.nut_vt = vt
                 self.banh.configure(font=("Segoe UI Symbol", -co))
@@ -2285,6 +2315,21 @@ class Bang:
                 h = hang()
                 N(h, "Xem", lambda i=i: self.__dict__.update(truoc=i, trang=0)).pack(side="right")
                 L(h, "%s   %d map   lãi %s" % (t["luc"], t["map"], t["lai"])).pack(side="left")
+        if not chay and (tong or truoc):
+            self.ve_xoa_het(L, N, hang, px)
+
+    def ve_xoa_het(self, L, N, hang, px):
+        """Xóa mọi map đã ghi. Hỏi lại một lần rồi mới xóa."""
+        h = hang()
+        if self.xoa != "het":
+            return N(h, "Xóa hết dữ liệu farm", lambda: setattr(self, "xoa", "het"), phu=True).pack(side="left", pady=(px(8), 0))
+        L(h, "Xóa mọi map, loot và tổng kết, cả trên trang web? Cost và cài đặt vẫn giữ.", "#ff8f70", 13, True, wraplength=px(430)).pack(anchor="w", pady=(px(8), px(4)))
+
+        def xoa():
+            self.__dict__.update(xoa=None, trang=0, truoc=None)
+            self.gui(su="xoa_het")
+        N(h, "Xóa hết", xoa).pack(side="left", padx=(0, px(6)))
+        N(h, "Thôi", lambda: setattr(self, "xoa", None), True).pack(side="left")
 
     def ve_loot(self, than, L, N, hang, px, d):
         """Loot của một map: món được tính, món bị bỏ qua và vì sao."""
@@ -2434,15 +2479,27 @@ class Bang:
     def bat(self, ma):
         if ma == "af":
             return self.flask.bat
-        return (self.d.get("plugin") or {}).get(ma, ma not in ("radar", "rune", "atlas", "guong", "nk_at", "wisp", "nhat"))
+        return (self.d.get("plugin") or {}).get(ma, ma not in ("macro", "cat", "radar", "rune", "atlas", "guong", "nk_at", "wisp", "nhat"))
 
-    def ve_nk_at(self,*args):
-        from tui_guong import cai_nhat
-        cai_nhat(self,*args)
+    def ve_huong(self, *args):
+        from tui_huong import ve
+        ve(self, *args)
+
+    def ve_macro(self, *args):
+        from tui_macro import cai_dat
+        cai_dat(self, *args)
+
+    def ve_cat(self,*args):
+        import tui_cat
+        tui_cat.cai_dat(self,*args)
 
     def ve_guong(self,*args):
         from tui_guong import cai_dat
         cai_dat(self,*args)
+
+    def ve_nk_at(self,*args):
+        from tui_guong import cai_nhat
+        cai_nhat(self,*args)
 
     def ve_atlas(self, *args):
         from tui_atlas import cai_dat
@@ -2525,7 +2582,7 @@ class Bang:
                 if "chinh" in (d.get("khoa") or []):
                     self.loi = "Khung nhắc đang khóa. Bấm ổ khóa ở góc khung để mở trước."
                     return
-                self.dat(cho=v, vt={m: t for m, t in (d.get("vt") or {}).items() if m in (d.get("khoa") or [])})
+                self.dat(cho=v, vt={m: t for m, t in (d.get("vt") or {}).items() if m in (d.get("khoa") or []) + ["banh"]})
             N(h, t, cho, d.get("cho", "trai") == v).pack(side="left", padx=(0, px(4)))
         L(than, "Kéo khung để dời. Góc khung có ổ khóa và dấu X.", MO, 12, wraplength=px(300)).pack(anchor="w", pady=(px(2), px(6)))
         self.ve_co(L, N, hang, px, d, CO)

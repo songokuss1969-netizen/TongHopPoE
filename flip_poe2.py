@@ -16,7 +16,7 @@ import bantin
 import capnhat
 import tui_doc
 
-VERSION = "18.17"
+VERSION = "18.18"
 KHACH = capnhat.config()["khach"]      # bản gửi cho người khác: không có phần AI, không đọc hay lưu key
 if KHACH:
     bantin.load_keys = lambda *a: {}
@@ -1748,9 +1748,9 @@ _tm_khoa = threading.RLock()
 _tm = {"p": None, "tt": {}, "lop": None, "loi": "", "d": None, "tui": None, "dang": None, "ngu": 0}
 TM_BO = re.compile(r"Waystone \(|Uncut |Scroll of Wisdom$")
 TM_CHO = ("giua", "trai", "phai", "tu")
-TM_PHIM = {"atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M"}
+TM_PHIM = {"cat":"S", "atlas":"A", "boss": "B", "duong": "R", "khu": "K", "thuong": "T", "exp": "E", "pm": "P", "farm": "F", "an": "H", "chinh": "M"}
 TM_RADAR = ("quai", "magic", "rare", "boss", "than", "ban", "npc", "ruong", "den", "cong", "thang", "dau", "act", "loi")      # các loại dấu trên radar, trùng LOAI_RADAR của tui_may.py
-TM_PLUGIN = {"guong":(), "nk_at":(), "atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
+TM_PLUGIN = {"macro":(), "cat":("cat",), "guong":(), "nk_at":(), "atlas":("atlas",), "wisp": (), "nhat": (), "rune": (), "radar": (), "lv": ("boss", "duong", "khu", "thuong", "exp"), "pm": ("pm", "farm")}      # plugin và các phím của nó; tắt plugin thì nhả luôn phím
 TM_TRONG = {"dau": "", "phu": "", "ds": [], "dong": [], "chan": ""}
 TM_TO = re.compile(r"(?=.*(?:\+|F\d))(?:(?:Ctrl|Alt|Shift)\+){0,3}(?:[A-Z0-9]|F(?:[1-9]|1[0-2]))")
 TM_ACT = re.compile(r"(C_)?[GP]\d")
@@ -2017,7 +2017,7 @@ def tm_farm(bat, tiep=False):
                 m.update({k: cu[k] for k in ("them", "tru", "nhan", "cost") if k in cu})
                 d["map"][d["map"].index(cu)] = m
         else:
-            tu = m["id"] if m and not cu else gio
+            tu = m["id"] if m and not cu and m["id"] != _tm.get("da_xoa") else gio      # map vừa bị xóa sổ thì không lôi loot cũ của nó ra lại
             d["buoi"] = (d["buoi"] + [{"tu": tu}])[-50:]
             d["phien"] = tu
         d["dat"]["plugin"] = {**d["dat"].get("plugin", {}), "pm": True}
@@ -2192,7 +2192,7 @@ def tm_pm_tien(m, div):
 
 def tm_bat(p):
     """Plugin đang bật hay không. Chưa chỉnh lần nào thì coi như bật."""
-    return tm_doc()["dat"].get("plugin", {}).get(p, p not in ("guong","nk_at","atlas", "wisp", "nhat")) is not False
+    return tm_doc()["dat"].get("plugin", {}).get(p, p not in ("macro","cat","guong","nk_at","atlas", "wisp", "nhat")) is not False
 
 
 def tm_phim_gui():
@@ -2643,7 +2643,7 @@ def tm_su(x):
             k = [v for v in d["dat"].get("khoa", []) if v != x["k"]]
             d["dat"]["khoa"] = k + [x["k"]] if x["khoa"] else k
             tm_ghi()
-        elif su == "cho_moi" and x.get("k") in tui_doc.LV_TRANG + ("pm",):
+        elif su == "cho_moi" and x.get("k") in tui_doc.LV_TRANG + ("pm", "banh"):
             d["dat"].setdefault("vt", {})[x["k"]] = x["xy"]
             tm_ghi()
         elif su in ("hien", "cho_moi", "co_moi"):
@@ -2831,6 +2831,12 @@ def post_theomap(q):
             if isinstance(q.get("wisp_cfg"), dict):
                 import tui_wisp
                 d["dat"]["wisp_cfg"] = tui_wisp.cau_hinh(q["wisp_cfg"])
+            if "macro_cfg" in q:
+                import tui_macro
+                d["dat"]["macro_cfg"] = tui_macro.cau_hinh(q["macro_cfg"])
+            if "cat_cfg" in q:
+                import tui_cat
+                d["dat"]["cat_cfg"]=tui_cat.cau_hinh(q["cat_cfg"])
             if isinstance(q.get("nhat_cfg"), dict):
                 import tui_nhat
                 d["dat"]["nhat_cfg"] = tui_nhat.cau_hinh(q["nhat_cfg"])
@@ -2877,8 +2883,8 @@ def post_theomap(q):
                 if "chinh" in d["dat"].get("khoa", []):
                     raise bantin.NewsError("Khung nhắc đang khóa. Bấm ổ khóa ở góc khung để mở trước.")
                 d["dat"]["cho"] = q["cho"]
-                d["dat"]["vt"] = {k: v for k, v in d["dat"].get("vt", {}).items() if k in d["dat"].get("khoa", [])}      # xếp lại, khung đã khóa thì để yên
-            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "guong_cfg", "atlas_cfg", "wisp_cfg", "nhat_cfg", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_mo", "rune_chon", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
+                d["dat"]["vt"] = {k: v for k, v in d["dat"].get("vt", {}).items() if k in d["dat"].get("khoa", []) + ["banh"]}      # xếp lại, khung đã khóa thì để yên
+            tm_gui(dat={**{k: d["dat"][k] for k in ("hien", "an_map", "cho", "co", "mo", "giay", "ne", "nut", "nhac_act", "nhac_exp", "tu_luu", "vt", "khoa", "plugin", "pm_bao", "pm_do", "pm_so", "pm_loc", "loc", "party", "guong_cfg", "atlas_cfg", "wisp_cfg", "macro_cfg", "cat_cfg", "nhat_cfg", "rune_cfg", "rune_so", "rune_day", "rune_no", "radar_zoom", "radar_do", "radar_quai", "radar_an", "radar_lon", "rune_gia", "rune_map", "rune_bom", "rune_dat", "rune_mo", "rune_chon", "rune_hud", "rune_uu") if k in d["dat"]}, "phim": tm_phim_gui()})
             if any(k in q for k in ("plugin", "nhac_act", "nhac_exp", "an_map")):
                 tm_ve_lai()
         elif lam == "chinh":
@@ -2961,6 +2967,16 @@ def post_theomap(q):
                         m["f"] = f
         elif lam == "xoa":
             d["map"] = [m for m in d["map"] if m["id"] != q.get("id")]
+        elif lam == "xoa_het":                               # xóa mọi map, loot và các lần farm. Cost, cách farm và cài đặt vẫn giữ
+            if tm_farm_tu():
+                raise bantin.NewsError("Đang farm. Bấm Dừng farm rồi mới xóa hết được.")
+            try:
+                os.makedirs(CACHE, exist_ok=True)
+                bantin.write_json(os.path.join(CACHE, "theo_map_truoc_xoa.json"), d)      # lỡ tay thì còn bản này để lấy lại
+            except OSError:
+                raise bantin.NewsError("Chưa sao lưu được nên chưa xóa. Thử lại.")
+            _tm["da_xoa"] = _tm["dang"]["id"] if _tm["dang"] and any(m["id"] == _tm["dang"]["id"] for m in d["map"]) else None
+            d["map"], d["buoi"], d["phien"] = [], [], int(time.time() * 1000)
         elif lam in ("bo", "tinh"):                          # bỏ một món đọc sai khỏi map, hoặc tính lại món đã bỏ, món nghi trùng
             m, n = tm_tim(q.get("id")), str(q.get("mon") or "")
             if lam == "bo" and n in tm_dem(m):
@@ -2973,7 +2989,7 @@ def post_theomap(q):
         elif lam != "bat":
             raise bantin.NewsError("Không rõ việc cần làm.")
         tm_ghi()
-        if lam in ("dat", "farm_chay", "farm", "xoa", "bo", "tinh", "cost", "them", "bo_them", "gia_them"):
+        if lam in ("dat", "farm_chay", "farm", "xoa", "xoa_het", "bo", "tinh", "cost", "them", "bo_them", "gia_them"):
             tm_pm_ve()
         return tm_xem()
 
@@ -4214,7 +4230,7 @@ def post_settings(q):
     return {"thu": bantin.test_keys() if q.get("thu") else {}, **bantin.view(game_arg(q))}
 
 
-SHARE = ["tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_nhat.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
+SHARE = ["tui_guong.py", "tui_atlas.py", "tui_atlas_doc.py", "tui_atlas_tinh.py", "tui_atlas_luat.py", "tui_atlas_bang.py", "tui_atlas_tran.py", "tui_atlas_hinh.json", "tui_atlas_ten.json", "tui_cat.py", "tui_huong.py", "tui_macro.py", "tui_nhat.py", "tui_so.py", "tui_wisp.py", "tui_atlas.json", "Chay Flip PoE2.bat", "flip_poe2.py", "overlay.py", "overlay.ico", "bantin.py", "capnhat.py", "cap_nhat.json", "giaodien.html", "maycraft.js", "bancraft.js", "craft.json", "ten_mon.json", "anh_mon.json", "farm.js", "atlas.json", "bangia.js", "sofarm.js", "taisan.js", "theomap.js", "tui_doc.py", "tui_may.py", "tui_mau.bin", "tui_ruong.json", "tui_act.json", "tui_rune.json", "tui_flask.py", "tui_rune.py", "expedition.js", "theoact.js", "caidatlop.js", "tracuu.js", "tracuu.json", "timnhanh.js", "soflip.js", "dinhgia.js", "locdo.js", "meta.js", "muctieu.js", "soatdo.js", "xuong.js", "nho.js", "wiki.js", "pob.js", "pob_may.py", "pob_may.lua", "pob_cay.json", "wiki.json", "wiki_gem.json", "wiki_vi.json", "gem.json", "kehoach.js", "twink.json", "truyen.json", "kenh.json", "nhu_cau.json", "phi_vang.json", "DOC TRUOC.txt"]
 
 
 # ---------------------------------------------------------------- giọng đọc cốt truyện: máy đọc của Google, tạo một lần rồi giữ trong thư mục truyen

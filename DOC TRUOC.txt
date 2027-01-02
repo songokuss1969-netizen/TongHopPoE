@@ -2,7 +2,7 @@ TỔNG HỢP POE
 Tác giả: Onehandbadluck
 
 CẢNH BÁO: CÓ THỂ BỊ KHÓA TÀI KHOẢN GAME
-Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ.
+Radar, Runecraft Helper, Atlas, Grand Mirror, Nhật ký Atlas, Ritual Wisp Alert, Pickup Helper, Auto Flask và Profit map lúc đang farm đọc bộ nhớ của game. Auto Flask còn tự bấm phím bình máu, mana, Pickup Helper còn tự di và bấm chuột để nhặt đồ. Cất đồ Stash và Macro click không đọc bộ nhớ nhưng tự bấm chuột.
 Dùng các phần này có thể làm tài khoản Path of Exile bị khóa. Chúng tắt sẵn trên máy mới, nhưng chỉ mở trang Auto Flask ra là tool đã đọc bộ nhớ. Không muốn rủi ro thì đừng mở hay bật các phần này, hoặc chỉ dùng trang web.
 
 CÁCH CHẠY
@@ -266,6 +266,17 @@ BẢN 18.17
 - Thêm Grand Mirror trong Overlay PoE: đếm số map lân cận quanh từng điểm trên Atlas và xếp hạng vị trí đặt gương. Phần này đang phát triển nên vẫn ghi Đừng dùng, tắt sẵn.
 - Thêm Nhật ký Atlas, tắt sẵn. Grand Mirror cần bật kèm phần này: bạn xác nhận điểm đặt được bằng Ctrl + Shift + F8, điểm bị chặn bằng Ctrl + Shift + F7.
 - Nhật ký chỉ lưu trên máy bạn, không ghi ảnh, tên tài khoản hay chat. Số của Grand Mirror là ước tính, chưa được thử với game thật.
+
+BẢN 18.18
+- Thêm mục Hướng dẫn trong cửa sổ Overlay PoE: cách dùng từng plugin, phím tắt và cách xử lý khi không chạy. Trang của mỗi plugin có nút Cách dùng, bấm là tới đúng bài.
+- Profit map có nút Xóa hết dữ liệu farm ở cuối mục Farm, hỏi lại rồi mới xóa. Xóa mọi map, loot và tổng kết, cả trên trang web. Cost và cài đặt vẫn giữ.
+- Plugin mới Cất đồ Stash, tắt sẵn: mở Stash và túi thì có hai nút cạnh túi. Tự chia tab cất theo Affinity, Vào tab này cất hết vào tab đang mở. Đánh dấu được ô muốn giữ lại. Nhấn Esc hoặc kéo chuột để dừng.
+- Plugin mới Macro click, tắt sẵn: giữ Ctrl rồi giữ chuột trái thì click liên tục, chỉnh delay từ 20 tới 1000 ms.
+- Nút bánh răng chuyển lên mép trên màn hình, không còn che nút ở khung party. Nắm kéo được sang chỗ khác, tool nhớ chỗ đó.
+- Bảng Runeshape Combinations: sửa lỗi dấu lúc hiện lúc không. Tool tự dò khi bảng lệch vài điểm ảnh và giữ dấu trong lúc đọc lại.
+- Bấm X ở cửa sổ Overlay PoE là ẩn xuống cạnh đồng hồ, overlay vẫn chạy. Muốn tắt thì bấm Thoát hẳn.
+- Cất đồ Stash và Macro click tự bấm chuột trong game, có thể làm tài khoản bị khóa.
+- Các phần mới này chưa được thử với game thật.
 
 GIẤY PHÉP PHẦN CỦA NGƯỜI KHÁC
 Path of Building (pob.zip): Copyright (c) 2016 David Gowor
